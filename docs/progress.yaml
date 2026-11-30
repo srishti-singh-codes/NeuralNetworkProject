@@ -17,9 +17,9 @@ steps:
   - {id: 4, title: First token and LADE check, status: partial,
      what: "First-token pass and LADE detector accuracy with LADE's own split.",
      note: "Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU."}
-  - {id: 5, title: Local variants and generation, status: running,
+  - {id: 5, title: Local variants and generation, status: partial,
      what: "Build the Track A compression variants and generate answers to the 500 evaluation prompts.",
-     note: "Generating the 16-bit Mistral reference and its rerun on the Mac. No compression variant is built yet."}
+     note: "The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed."}
   - {id: 6, title: Judges and ground truth, status: not_started,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
      note: "The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending."}

@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 13:27 by `scripts/progress.py` at commit `b4ac994` (10 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 13:45 by `scripts/progress.py` at commit `4ae572f` (11 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** No experiment result exists yet: nothing has been generated and judged on the real prompts.
 
@@ -19,7 +19,7 @@ Generated 2026-11-30 13:27 by `scripts/progress.py` at commit `b4ac994` (10 comm
 | 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. |
 | 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke test passes on the free model (6 of 6 checks, $0 spent). A spending guard caps Tinker at $10 with $1 held back. Fine-tunes are not launched: the training script is not written and the two extra fine-tunes are not chosen. |
 | 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
-| 5 | Local variants and generation | Running | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Generating the 16-bit Mistral reference and its rerun on the Mac. No compression variant is built yet. |
+| 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed. |
 | 6 | Judges and ground truth | Not started | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending. |
 | 7 | Tinker sampling and re-scoring | Waiting | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Waiting for the Tinker API key. |
 | 8 | KV-cache variants | Not started | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. |  |
@@ -103,7 +103,7 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | Variant | first_token | generate | rescore | judge | Failure |
 |---|---|---|---|---|---|
 | mistral7b-fp16 | done | done | not started | not started |  |
-| mistral7b-fp16-rerun | done | 26 chunks saved | not started | not started |  |
+| mistral7b-fp16-rerun | done | done | not started | not started |  |
 
 ## Tests
 
