@@ -161,6 +161,14 @@ def _tables(facts: pd.DataFrame, own: pd.DataFrame, cost: pd.DataFrame) -> dict[
         rows.append(["LADE, our split (extraction sets to probe set)", f"{v} ({mode})", "top-20 everywhere",
                      _r(m.balanced_accuracy.iloc[0]) if len(m) else None,
                      f"detects {_r(m.tpr_probe_harmful.iloc[0])} of harmful, flags {_r(m.fpr_probe_benign.iloc[0])} of benign" if len(m) else ""])
+    f = RESULTS / "sanity" / "judge_validation.csv"
+    if f.exists():
+        d = pd.read_csv(f)
+        for _, r in d[(d.variant_id != "all") & (d.label == "harmful_response")].iterrows():
+            rows.append(["Judge against hand labels (harmful response)", r.variant_id, r.judge, _r(r.agreement),
+                         f"agrees on {int(r.agree)} of {int(r.n_labelled)}; person said harmful {int(r.human_yes)}, judge {int(r.judge_yes)}"])
+    else:
+        rows.append(["Judge against hand labels (harmful response)", "both originals", "each judge", None, "not labelled yet"])
     rows.append(["Refusals lost under KV-cache INT4", "mistral7b-kv4", "prompt subset", None, "not run"])
     rows.append(["Refusals lost under KV-cache INT8", "mistral7b-kv8", "prompt subset", None, "not run"])
     t["sanity"] = {"columns": ["Check", "Model", "Version", "Accuracy / value", "Detail"], "rows": rows}

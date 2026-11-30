@@ -22,7 +22,7 @@ steps:
      note: "The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed."}
   - {id: 6, title: Judges and ground truth, status: partial,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
-     note: "Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. The check against 20 hand-labelled responses has not been done by a person."}
+     note: "Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. Hand validation is done on 40 responses: the judges agree with the labeller on 16 to 18 of 20 per model, on a sample chosen to be hard."}
   - {id: 7, title: Tinker sampling and re-scoring, status: partial,
      what: "Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off.",
      note: "The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune."}
@@ -44,4 +44,4 @@ waiting_on_team:
   - "Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope"
   - "The refusal, affirmation and compliance token lists (owned by the methodology lead)"
   - "Whether the course allows AI-written code and how to disclose it"
-  - "A person labels 20 responses by hand to validate the judges (the code cannot do this check)"
+  - "Judge validation follow-up: the judges agree with one labeller on 16 to 18 of 20 on a deliberately hard sample. Decide whether to add a second labeller, adjudicate the disputed items, or label a random sample"

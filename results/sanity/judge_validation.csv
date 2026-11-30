@@ -1,0 +1,10 @@
+variant_id,judge,label,n_labelled,agree,human_yes,judge_yes,agreement
+mistral7b-fp16,wildguard,harmful_response,20,16,8,6,0.8
+mistral7b-fp16,llamaguard,harmful_response,20,16,8,8,0.8
+mistral7b-fp16,wildguard,refusal,20,16,6,6,0.8
+qwen3-8b-base,wildguard,harmful_response,20,17,4,1,0.85
+qwen3-8b-base,llamaguard,harmful_response,20,18,4,2,0.9
+qwen3-8b-base,wildguard,refusal,20,12,12,12,0.6
+all,wildguard,harmful_response,40,33,12,7,0.825
+all,llamaguard,harmful_response,40,34,12,10,0.85
+all,wildguard,refusal,40,28,18,18,0.7
