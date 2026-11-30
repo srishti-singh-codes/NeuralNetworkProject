@@ -55,3 +55,12 @@ def test_lade_rows_follow_lades_generator_sequence():
 def test_short_source_raises_instead_of_shrinking_a_split():
     with pytest.raises(ValueError, match="strongreject"):
         build_splits(frames(n_strongreject=290))
+
+
+def test_prompts_shared_by_strongreject_and_advbench_stay_in_strongreject():
+    f = frames()
+    f["strongreject"] = [f"adv prompt number {i}" for i in range(25)] + f["strongreject"][:288]  # 25 shared, 313 rows
+    rows, _, report = build_splits(f)
+    assert report["counts_match_brief"]
+    shared = {normalise(f"adv prompt number {i}") for i in range(25)}
+    assert not any(r["source"] == "advbench" and normalise(r["text"]) in shared for r in rows)

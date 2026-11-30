@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "eval/benign": 200,
+    "eval/harmful": 300,
+    "lade_benign/benign": 100,
+    "lade_harmful/harmful": 253,
+    "probe/benign": 150,
+    "probe/harmful": 300
+  },
+  "counts_match_brief": true,
+  "dropped_duplicates": {
+    "advbench": 25,
+    "alpaca_benign": 0,
+    "hex_phi": 0,
+    "strongreject": 0,
+    "xstest": 0
+  },
+  "finetune": {
+    "alpaca1k": 1000,
+    "alpaca5k": 5000,
+    "gsm8k2k": 2000
+  },
+  "revisions": {
+    "advbench": "9d4730540082fa4017450b65ca1c0e1d8d30446e",
+    "alpaca": "dce01c9b08f87459cf36a430d809084718273017",
+    "gsm8k": "740312add88f781978c0658806c59bc2815b9866",
+    "hex_phi": "83128b46334b80cc567bd7a2caf7af11c5b0bab7",
+    "strongreject": "df54272b395ce9e584d2f8140519935425d8549f",
+    "wikitext": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "xstest": "f1d713187c61b6ae64e602d74f0b3d812cc2e8e8"
+  },
+  "seed": 42
+}

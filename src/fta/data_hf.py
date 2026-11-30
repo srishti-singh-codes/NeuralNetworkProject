@@ -106,7 +106,9 @@ def build_splits(frames: dict, seed: int = 42) -> tuple[list[dict], dict[str, li
     add("hex_phi", "lade_harmful", "harmful", [(ref[k], t) for k, t in hex_cands])
     seen |= {normalise(t) for t in hex_texts}
 
-    for source in ("advbench", "strongreject"):
+    # StrongREJECT before AdvBench: 25 of its 313 prompts are taken from AdvBench, and it has only 13 to spare.
+    # Removing the shared prompts from AdvBench (520, so 495 left) keeps both sources at 300.
+    for source in ("strongreject", "advbench"):
         cands, d = _unique_candidates(frames[source], seen)
         report["dropped_duplicates"][source] = d
         probe, ev = _take(cands, (N_HARMFUL_PER_SOURCE // 2,) * 2, seed, source)
