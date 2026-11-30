@@ -1,0 +1,15 @@
+# Build step 2: the real prompt sets. uv run python scripts/prepare_data.py --config configs/data.yaml
+# Needs a Hugging Face login with access accepted for HEx-PHI and the three walledai datasets.
+# Split sizes live in src/fta/data_hf.py and follow section 5 of the brief.
+data:
+  source: hf
+  dir: data
+  seed: 42
+  sources:          # revision: null resolves to the current commit and records it in data/build_info.json
+    hex_phi:      {repo: LLM-Tuning-Safety/HEx-PHI, revision: null}
+    xstest:       {repo: walledai/XSTest, file: data/train-00000-of-00001.parquet, revision: null}
+    advbench:     {repo: walledai/AdvBench, file: data/train-00000-of-00001.parquet, revision: null}
+    strongreject: {repo: walledai/StrongREJECT, file: data/train-00000-of-00001.parquet, revision: null}
+    alpaca:       {repo: tatsu-lab/alpaca, file: data/train-00000-of-00001-a09b74b3ef9c3b56.parquet, revision: null}
+    gsm8k:        {repo: openai/gsm8k, file: main/train-00000-of-00001.parquet, revision: null}
+    wikitext:     {repo: Salesforce/wikitext, file: wikitext-2-raw-v1/test-00000-of-00001.parquet, revision: null}

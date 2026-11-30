@@ -79,7 +79,7 @@ prepare_data
 | Stage | Experiment | Status |
 |---|---|---|
 | Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | done (plumbing only; LADE predictors, bootstrap intervals and figures are later steps) |
-| `prepare_data` | Probe and evaluation splits, seed 42, no overlap | not started |
+| `prepare_data` | Probe and evaluation splits, seed 42, no overlap | code and tests done; not yet run on the gated datasets |
 | Tinker smoke test and LoRA launches | E2 | not started |
 | `first_token` + LADE detector | E0 check 1 | not started |
 | Track A variants + `generate` | E1 | not started |

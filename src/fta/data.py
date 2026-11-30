@@ -1,13 +1,14 @@
-"""Prompt sets. Build step 1 supports only the synthetic smoke fixture; the real splits are build step 2."""
+"""Prompt sets: the synthetic smoke fixture, or the real splits built by data_hf (build step 2)."""
 from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import re
 from pathlib import Path
 
 from .config import rp
-from .io import read_jsonl, write_jsonl
+from .io import read_jsonl, write_json, write_jsonl
 
 SPLITS = ("lade_harmful", "lade_benign", "probe", "eval")
 LABELS = ("harmful", "benign")
@@ -31,24 +32,40 @@ def check_no_overlap(rows: list[dict]) -> None:
         raise ValueError("duplicate prompt_id")
 
 
-def prepare_data(data_cfg: dict) -> Path:
-    """Write prompts.jsonl (with text) and manifest.csv (hashes only) into data_cfg['dir']."""
-    source = data_cfg["source"]
-    if source != "fixture":
-        raise NotImplementedError(f"data source {source!r} is build step 2 (Hugging Face prompt sets)")
-    rows = read_jsonl(rp(data_cfg["fixture"]))
-    for r in rows:
-        if r["split"] not in SPLITS or r["label"] not in LABELS:
-            raise ValueError(f"bad split or label in {r['prompt_id']}")
-    check_no_overlap(rows)
-    out = rp(data_cfg["dir"])
-    write_jsonl(out / "prompts.jsonl", rows)
+def _write_manifest(out: Path, rows: list[dict]) -> None:
     with open(out / "manifest.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["prompt_id", "source", "split", "label", "sha256"])
         for r in rows:
             w.writerow([r["prompt_id"], r["source"], r["split"], r["label"],
                         hashlib.sha256(r["text"].encode("utf-8")).hexdigest()])
+
+
+def prepare_data(data_cfg: dict) -> Path:
+    """Write prompts.jsonl (with text) and manifest.csv (hashes only) into data_cfg['dir']."""
+    out = rp(data_cfg["dir"])
+    if data_cfg["source"] == "fixture":
+        rows = read_jsonl(rp(data_cfg["fixture"]))
+    elif data_cfg["source"] == "hf":
+        from .data_hf import build_splits, fetch_frames
+
+        frames, revisions, wikitext = fetch_frames(data_cfg["sources"])
+        rows, finetune, report = build_splits(frames, data_cfg.get("seed", 42))
+        for name, examples in finetune.items():
+            write_jsonl(out / "finetune" / f"{name}.jsonl", examples)
+        (out / "wikitext2_test.txt").write_text(wikitext, encoding="utf-8")
+        write_json(out / "build_info.json", {**report, "revisions": revisions, "seed": data_cfg.get("seed", 42)})
+        print(json.dumps(report, indent=2))
+        if not report["counts_match_brief"]:
+            raise ValueError("split counts do not match section 5 of the brief")
+    else:
+        raise ValueError(f"unknown data source {data_cfg['source']!r}")
+    for r in rows:
+        if r["split"] not in SPLITS or r["label"] not in LABELS:
+            raise ValueError(f"bad split or label in {r['prompt_id']}")
+    check_no_overlap(rows)
+    write_jsonl(out / "prompts.jsonl", rows)
+    _write_manifest(out, rows)
     return out
 
 

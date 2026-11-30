@@ -2,6 +2,7 @@
 outputs/
 data/*
 !data/manifest.csv
+!data/build_info.json
 third_party/
 docs/papers/
 
