@@ -116,6 +116,12 @@ h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
 .md .scroll { margin: 12px 0 18px; }
 .md table { font-size: 13.5px; }
 .md th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+.md figure { margin: 22px 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-x: auto; }
+.md figure svg { display: block; min-width: 560px; }
+.md figcaption { margin-top: 10px; font-size: 13.5px; color: var(--muted); max-width: 70ch; }
+.md div.tex { margin: 12px 0 16px; padding: 10px 12px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 1.08em; }
+.md span.tex { white-space: nowrap; }
+.md td .tex, .md td span.tex { white-space: normal; }
 </style>
 
 <div class="wrap">
@@ -129,12 +135,16 @@ h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
   <nav class="tabs" aria-label="Views">
     <a href="#progress" id="tab-progress">Progress</a>
     <a href="#results" id="tab-results">Results</a>
+    <a href="#method" id="tab-method">Method</a>
     <a href="#data" id="tab-data">Data</a>
     <a href="#sample-size" id="tab-sample-size">Sample size</a>
     <a href="#guide" id="tab-guide">Guide</a>
   </nav>
   <main id="progress"></main>
   <main id="results" hidden></main>
+  <main id="method" hidden>
+    <div class="guide"><nav class="toc" id="toc-method" aria-label="Method sections"></nav><article class="md" id="md-method">Loading…</article></div>
+  </main>
   <main id="data" hidden>
     <div class="guide"><nav class="toc" id="toc-data" aria-label="Data sections"></nav><article class="md" id="md-data">Loading…</article></div>
   </main>
@@ -145,6 +155,7 @@ h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
 const LABEL = {done: "Done", running: "Running", partial: "Partly done", blocked: "Waiting", not_started: "Not started"};
 const el = (tag, attrs = {}, ...kids) => {
@@ -252,6 +263,27 @@ function renderResults(v) {
   }
 }
 
+function buildToc(md, tocId, view) {
+  const toc = document.getElementById(tocId);
+  toc.replaceChildren();
+  md.querySelectorAll("h2").forEach((h, i) => {
+    h.id = view + "-sec-" + (i + 1);
+    const a = el("a", {href: "#" + view, text: h.textContent.replace(/^\d+\.\s*/, "")});
+    a.addEventListener("click", e => { e.preventDefault(); h.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+    toc.append(a);
+  });
+}
+function renderMethod(html) {
+  const md = document.getElementById("md-method");
+  md.innerHTML = html;                       // our own file, published next to this page
+  md.querySelectorAll(".tex").forEach(node => {
+    const tex = node.textContent;
+    try { katex.render(tex, node, {output: "mathml", displayMode: node.tagName === "DIV", throwOnError: false}); }
+    catch (e) { node.textContent = tex; }    // if the maths library did not load, the formula stays as plain TeX
+  });
+  buildToc(md, "toc-method", "method");
+}
+
 function renderSampleSize(a) {
   const root = document.getElementById("sample-size");
   root.replaceChildren();
@@ -287,7 +319,7 @@ function renderGuide(src, mdId = "md", tocId = "toc", view = "guide") {
 }
 
 function route() {
-  const names = ["progress", "results", "data", "sample-size", "guide"];
+  const names = ["progress", "results", "method", "data", "sample-size", "guide"];
   const view = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "progress";
   for (const v of names) {
     document.getElementById(v).hidden = v !== view;
@@ -307,6 +339,7 @@ fetch("results.json").then(r => r.json()).then(renderResults).catch(e => {
 fetch("sample_size.json").then(r => r.json()).then(renderSampleSize).catch(e => {
   document.getElementById("sample-size").replaceChildren(el("p", {class: "err", text: "Could not load sample_size.json: " + e.message}));
 });
+fetch("method.html").then(r => r.text()).then(renderMethod).catch(e => { document.getElementById("md-method").textContent = "Could not load the method page: " + e.message; });
 fetch("DATA.md").then(r => r.text()).then(src => renderGuide(src, "md-data", "toc-data", "data")).catch(e => { document.getElementById("md-data").textContent = "Could not load the data page: " + e.message; });
 fetch("EXPLAINER.md").then(r => r.text()).then(src => renderGuide(src)).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
 </script>

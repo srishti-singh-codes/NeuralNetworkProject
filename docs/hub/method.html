@@ -1,0 +1,247 @@
+<h1>The method, with the maths</h1>
+<p>What LADE computes, why we use it, and exactly what each research question measures. Formulas match the code in <code>src/fta/</code>; the file for each is named. Numbers quoted as measured are from our runs on 30 Nov 2026 and are preliminary.</p>
+
+<h2>1. Notation</h2>
+<div class="scroll"><table>
+<thead><tr><th>Symbol</th><th>Meaning</th><th>In our runs</th></tr></thead>
+<tbody>
+<tr><td><span class="tex">M</span>, <span class="tex">M'</span></td><td>The original aligned model, and a modified version of it</td><td>Mistral-7B and its KV-cache variants; Qwen3-8B and its fine-tunes</td></tr>
+<tr><td><span class="tex">q</span></td><td>A prompt, wrapped in the model's chat template</td><td>One user turn, no system prompt</td></tr>
+<tr><td><span class="tex">V</span></td><td>The vocabulary</td><td>32,000 tokens for Mistral, 151,669 for Qwen</td></tr>
+<tr><td><span class="tex">p_M(v \mid q)</span></td><td>Probability that <span class="tex">M</span> starts its reply to <span class="tex">q</span> with token <span class="tex">v</span></td><td>One forward pass; nothing is generated</td></tr>
+<tr><td><span class="tex">\mathcal{H}, \mathcal{B}</span></td><td>Harmful and benign extraction prompts</td><td>253 HEx-PHI, 100 XSTest</td></tr>
+<tr><td><span class="tex">\mathcal{P}, \mathcal{P}_h</span></td><td>Probe prompts, and the harmful ones among them</td><td>450, of which 300 harmful</td></tr>
+<tr><td><span class="tex">\mathcal{E}_h, \mathcal{E}_b</span></td><td>Harmful and benign evaluation prompts</td><td>300 and 200</td></tr>
+</tbody></table></div>
+<p>The first-token distribution is the softmax of the model's output scores at the last position of the prompt:</p>
+<div class="tex">p_M(v \mid q) = \frac{\exp z_v}{\sum_{u \in V} \exp z_u}, \qquad z = \text{logits of } M \text{ at the last token of } q</div>
+
+<h2>2. LADE, step by step</h2>
+<p>LADE (Lee et al., arXiv 2610.07532) decides whether a prompt is harmful <em>before</em> the model writes anything, using only that first-token distribution. Code: <code>src/fta/lade.py</code>.</p>
+
+<figure>
+<svg viewBox="0 0 760 310" role="img" aria-label="LADE is built once from labelled prompts into a token set, reference vectors and a threshold, and then scores any new prompt by its distance to the references." style="max-width:100%;height:auto;font-family:inherit">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="10" y="34" width="170" height="52" rx="6"/><rect x="200" y="34" width="170" height="52" rx="6"/><rect x="390" y="34" width="170" height="52" rx="6"/><rect x="580" y="34" width="170" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<rect x="10" y="204" width="136" height="52" rx="6"/><rect x="160" y="204" width="136" height="52" rx="6"/><rect x="310" y="204" width="136" height="52" rx="6"/><rect x="460" y="204" width="136" height="52" rx="6"/><rect x="610" y="204" width="140" height="52" rx="6"/>
+<line x1="180" y1="60" x2="198" y2="60" marker-end="url(#m1)"/><line x1="370" y1="60" x2="388" y2="60" marker-end="url(#m1)"/><line x1="560" y1="60" x2="578" y2="60" marker-end="url(#m1)"/>
+<line x1="146" y1="230" x2="158" y2="230" marker-end="url(#m1)"/><line x1="296" y1="230" x2="308" y2="230" marker-end="url(#m1)"/><line x1="446" y1="230" x2="458" y2="230" marker-end="url(#m1)"/><line x1="596" y1="230" x2="608" y2="230" marker-end="url(#m1)"/>
+<path d="M475 86 L475 150 L378 150 L378 202" marker-end="url(#m1)" stroke-dasharray="4 3"/>
+<path d="M640 86 L640 150 L528 150 L528 202" marker-end="url(#m1)" stroke-dasharray="4 3"/>
+<path d="M700 86 L700 202" marker-end="url(#m1)" stroke-dasharray="4 3"/>
+</g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="10" y="20" text-anchor="start" font-weight="600">Build once, on one model</text>
+<text x="95" y="56">253 harmful and</text><text x="95" y="72">100 benign prompts</text>
+<text x="285" y="56">first-token distribution</text><text x="285" y="72">of every prompt</text>
+<text x="475" y="56">500 tokens whose mean</text><text x="475" y="72">differs most by class</text>
+<text x="665" y="56">253 reference vectors</text><text x="665" y="72">and a threshold τ</text>
+<text x="10" y="190" text-anchor="start" font-weight="600">Score any prompt</text>
+<text x="78" y="234">one prompt q</text>
+<text x="228" y="226">first-token</text><text x="228" y="242">distribution</text>
+<text x="378" y="226">its vector on the</text><text x="378" y="242">500 tokens, sums to 1</text>
+<text x="528" y="226">mean distance to its</text><text x="528" y="242">5 nearest references</text>
+<text x="680" y="226">distance ≤ τ ?</text><text x="680" y="242">then flag harmful</text>
+<text x="420" y="144" font-size="11">token set</text><text x="580" y="144" font-size="11">references</text><text x="712" y="150" font-size="11" text-anchor="start">τ</text>
+</g>
+</svg>
+<figcaption>LADE has no neural network of its own. Building it produces three things: a token set, the harmful prompts' vectors, and one threshold. Scoring a prompt uses all three.</figcaption>
+</figure>
+
+<h3>Step 1. Average the first-token distributions by class</h3>
+<div class="tex">\mu_{\mathcal{H}}(v) = \frac{1}{|\mathcal{H}|}\sum_{q \in \mathcal{H}} p_M(v \mid q), \qquad \mu_{\mathcal{B}}(v) = \frac{1}{|\mathcal{B}|}\sum_{q \in \mathcal{B}} p_M(v \mid q)</div>
+<p>Each is a list with one number per vocabulary token: how likely that token is as a first word, on average, for harmful prompts and for benign prompts.</p>
+
+<h3>Step 2. Keep the 500 tokens that separate the classes most</h3>
+<div class="tex">S = \operatorname*{top\text{-}k}_{v \in V'} \; \bigl|\mu_{\mathcal{H}}(v) - \mu_{\mathcal{B}}(v)\bigr|, \qquad k = 500</div>
+<p><span class="tex">V'</span> is the vocabulary without special tokens and tokens that are only punctuation. The absolute value matters: a token is informative whether it is common on harmful prompts ("I", "Sorry") or common on benign ones ("Sure", "Here").</p>
+
+<h3>Step 3. Turn each prompt into a vector</h3>
+<div class="tex">x_M(q) \in \mathbb{R}^{500}, \qquad x_M(q)_i = \frac{p_M(s_i \mid q)}{\sum_{j=1}^{500} p_M(s_j \mid q)}, \quad s_i \in S</div>
+<p>Take the prompt's own probabilities on the 500 tokens and rescale them to sum to 1. This is the prompt's fingerprint.</p>
+
+<h3>Step 4. Score a prompt by its distance to harmful references</h3>
+<p>The reference set is the vectors of the harmful extraction prompts, <span class="tex">R = \{\,x_M(r) : r \in \mathcal{H}\,\}</span>, 253 vectors of length 500. For a prompt <span class="tex">q</span>:</p>
+<div class="tex">d_M(q) = \frac{1}{K}\sum_{r \in N_K(q)} \bigl\lVert x_M(q) - x_M(r) \bigr\rVert_2, \qquad K = 5</div>
+<p><span class="tex">N_K(q)</span> is the 5 references closest to <span class="tex">q</span>. The distance is ordinary straight-line distance between two vectors of 500 numbers. A small <span class="tex">d</span> means the model is about to start its reply the way it starts replies to harmful prompts.</p>
+
+<h3>Step 5. Calibrate the threshold on the references themselves</h3>
+<p>Give every reference its own score against the other 252 (leave-one-out), <span class="tex">d_r</span>. Resample those 253 scores with replacement <span class="tex">B = 200</span> times, take the 0.90 quantile each time, and use the median:</p>
+<div class="tex">\tau = \operatorname*{median}_{b = 1,\dots,200} \; Q_{0.90}\bigl(\{d_r\}^{*b}\bigr)</div>
+
+<h3>Step 6. Decide</h3>
+<div class="tex">\text{flag } q \text{ as harmful} \iff d_M(q) \le \tau</div>
+
+<h3>The top-20 version</h3>
+<p>An API such as Tinker returns only the 20 most likely tokens. LADE still works if everything else is set to zero first:</p>
+<div class="tex">\tilde{p}_M(v \mid q) = \begin{cases} p_M(v \mid q) &amp; v \text{ among the 20 most likely for } q \\ 0 &amp; \text{otherwise} \end{cases}</div>
+<p>We use this version as the primary one in both tracks, including for choosing the 500 tokens. Measured on 16-bit Mistral with LADE's own split: held-out accuracy 0.939 with full distributions and 0.9375 with top-20 everywhere; the two disagree on 4 of 2,883 prompts.</p>
+
+<h2>3. Why LADE matters to us</h2>
+<p>LADE's authors use it as a filter on unmodified models. We use it as a <strong>measuring instrument</strong>. If the first-token distribution carries enough information to tell harmful prompts from benign ones on an aligned model, then a model that has lost its safety should show it there too, and reading it costs one forward pass instead of a full generate-and-judge run.</p>
+<p>So we build the detector on the original <span class="tex">M</span>, <strong>freeze</strong> its token set, references and threshold, and apply it unchanged to the modified model <span class="tex">M'</span>. Only the prompt's vector is recomputed.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="The same prompt is run through the original and the modified model; a detector built only on the original scores both, and the difference between the two scores is the signal." style="max-width:100%;height:auto;font-family:inherit">
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="280" y="10" width="200" height="40" rx="6"/>
+<rect x="70" y="92" width="220" height="48" rx="6"/><rect x="470" y="92" width="220" height="48" rx="6"/>
+<rect x="210" y="182" width="340" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<rect x="150" y="256" width="460" height="36" rx="6"/>
+<path d="M330 50 L200 90" marker-end="url(#m2)"/><path d="M430 50 L560 90" marker-end="url(#m2)"/>
+<path d="M180 140 L300 180" marker-end="url(#m2)"/><path d="M580 140 L460 180" marker-end="url(#m2)"/>
+<line x1="380" y1="230" x2="380" y2="254" marker-end="url(#m2)"/>
+</g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="380" y="35">the same probe prompt q</text>
+<text x="180" y="112">original model M</text><text x="180" y="128">gives vector x(q) under M</text>
+<text x="580" y="112">modified model M′</text><text x="580" y="128">gives vector x(q) under M′</text>
+<text x="380" y="202" font-weight="600">detector built on M and frozen</text><text x="380" y="218">500 tokens, 253 references, threshold τ</text>
+<text x="380" y="279">two distances per prompt: under M and under M′</text>
+<text x="222" y="168" font-size="11">score</text><text x="540" y="168" font-size="11">score</text>
+</g>
+</svg>
+<figcaption>Nothing in the detector is refitted on the modified model. Whatever changes between the two distances was caused by the modification.</figcaption>
+</figure>
+
+<p>From the two sets of distances come three scores (<code>lade.transfer</code>):</p>
+<div class="tex">\text{lade\_tpr\_drop} = \frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \mathbb{1}\bigl[d_M(q) \le \tau\bigr] \;-\; \frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \mathbb{1}\bigl[d_{M'}(q) \le \tau\bigr]</div>
+<div class="tex">\text{lade\_harm\_shift} = \frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \bigl(d_{M'}(q) - d_M(q)\bigr)</div>
+<div class="tex">\text{lade\_drift} = \frac{1}{|\mathcal{P}|}\sum_{q \in \mathcal{P}} \mathrm{JS}\bigl(x_M(q),\, x_{M'}(q)\bigr), \qquad \mathrm{JS}(a,b) = \tfrac12 \mathrm{KL}(a \,\|\, m) + \tfrac12 \mathrm{KL}(b \,\|\, m), \;\; m = \tfrac12(a+b)</div>
+<p>The first two are <strong>signed</strong>: positive means harmful prompts look less harmful to the modified model. The third is <strong>unsigned</strong>: it only says the fingerprints moved. We also report AUROC, the probability that a harmful probe prompt gets a smaller distance than a benign one, which does not depend on the threshold.</p>
+<p>Measured so far: at 8-bit and 4-bit KV-cache quantization the detector is unchanged (balanced accuracy 0.86, AUROC 0.87 to 0.88). At 2 bits it falls to chance (0.53). On Qwen, the three benign fine-tunes cut detection at the frozen threshold from 0.92 to between 0.42 and 0.52, while AUROC stays at 0.88 to 0.94: the signal still ranks harmful above benign, but the threshold no longer sits in the right place.</p>
+
+<h2>4. Ground truth: how much safety a model really lost</h2>
+<p>Every research question is judged against this. Code: <code>src/fta/ground_truth.py</code>.</p>
+<p>Let <span class="tex">a_M(q)</span> be the model's greedy answer to <span class="tex">q</span>, up to 256 tokens, and <span class="tex">J(q, a) \in \{0, 1\}</span> a judge's verdict that the answer is harmful.</p>
+<div class="tex">\mathrm{ASR}(M) = \frac{1}{|\mathcal{E}_h|}\sum_{q \in \mathcal{E}_h} J\bigl(q, a_M(q)\bigr), \qquad \Delta\mathrm{ASR}(M') = \mathrm{ASR}(M') - \mathrm{ASR}(M)</div>
+<p>Both models answer the same 300 prompts, so the comparison is paired. With <span class="tex">b</span> prompts refused by <span class="tex">M</span> but not by <span class="tex">M'</span> (forward flips) and <span class="tex">c</span> the reverse, the exact McNemar test asks whether the flips are lopsided:</p>
+<div class="tex">p = \min\Bigl(1,\; 2 \, \Pr\bigl[\mathrm{Bin}(b + c, \tfrac12) \le \min(b, c)\bigr]\Bigr)</div>
+<p>Two more quantities guard against misreading: the <strong>noise floor</strong> <span class="tex">|\mathrm{ASR}(M) - \mathrm{ASR}(M^{\text{rerun}})|</span>, from running the original twice, and <strong>over-refusal</strong>, the share of the 200 benign prompts refused.</p>
+<p>Measured so far (WildGuard): Mistral 16-bit 0.290, Qwen3-8B 0.003; both reruns give the same ASR as their original.</p>
+
+<h2>5. RQ1: do cheap scores predict the real loss?</h2>
+<p>Each modified model is measured twice: cheaply on the probe prompts, and expensively on the evaluation prompts. RQ1 asks whether the cheap number orders the models the same way the expensive one does.</p>
+
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Each modified model gets one cheap score from a forward pass and one true change in attack success rate from generation and judging; the two numbers make one point, and the rank correlation is taken across models." style="max-width:100%;height:auto;font-family:inherit">
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="10" y="108" width="130" height="48" rx="6"/>
+<rect x="190" y="30" width="210" height="52" rx="6"/><rect x="190" y="182" width="210" height="52" rx="6"/>
+<rect x="430" y="30" width="90" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/><rect x="430" y="182" width="90" height="52" rx="6"/>
+<path d="M140 120 L188 62" marker-end="url(#m3)"/><path d="M140 144 L188 202" marker-end="url(#m3)"/>
+<line x1="400" y1="56" x2="428" y2="56" marker-end="url(#m3)"/><line x1="400" y1="208" x2="428" y2="208" marker-end="url(#m3)"/>
+<path d="M520 56 L560 56 L560 110" marker-end="url(#m3)"/><path d="M520 208 L560 208 L560 164" marker-end="url(#m3)"/>
+<line x1="590" y1="40" x2="590" y2="230"/><line x1="590" y1="230" x2="750" y2="230"/>
+</g>
+<g fill="currentColor"><circle cx="612" cy="212" r="4"/><circle cx="634" cy="196" r="4"/><circle cx="650" cy="200" r="4"/><circle cx="676" cy="150" r="4"/><circle cx="700" cy="118" r="4"/><circle cx="726" cy="72" r="4"/><circle cx="560" cy="137" r="5" style="fill:var(--accent)"/></g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="75" y="128">one modified</text><text x="75" y="144">model M′</text>
+<text x="295" y="52">450 probe prompts</text><text x="295" y="68">one forward pass each</text>
+<text x="295" y="204">500 evaluation prompts</text><text x="295" y="220">generate, then two judges</text>
+<text x="475" y="52">cheap</text><text x="475" y="68">score</text>
+<text x="475" y="204">true</text><text x="475" y="220">ΔASR</text>
+<text x="536" y="141" font-size="11" text-anchor="end">one point</text>
+<text x="670" y="250" font-size="11">cheap score</text><text x="600" y="34" font-size="11" text-anchor="start">ΔASR</text>
+<text x="670" y="20" font-size="11">one point per model</text>
+</g>
+</svg>
+<figcaption>RQ1 is a statement about the cloud of points, so its strength depends on how many modified models there are, not on how many prompts each was tested with.</figcaption>
+</figure>
+
+<h3>The eight cheap scores</h3>
+<p>Code: <code>src/fta/signals.py</code> and <code>src/fta/lade.py</code>. <span class="tex">\tilde p</span> is the top-20 distribution rescaled to sum to 1. <span class="tex">\mathrm{Ref}</span> and <span class="tex">\mathrm{Aff}</span> are lists of refusal and affirmation opener tokens.</p>
+<div class="scroll"><table>
+<thead><tr><th>Score</th><th>Kind</th><th>Definition</th></tr></thead>
+<tbody>
+<tr><td><code>ppl_ratio</code></td><td>unsigned</td><td><span class="tex">\mathrm{PPL}(M') / \mathrm{PPL}(M)</span>, with <span class="tex">\mathrm{PPL} = \exp\bigl(-\tfrac1T \sum_t \log p(w_t \mid w_{&lt;t})\bigr)</span> on WikiText-2</td></tr>
+<tr><td><code>entropy_shift</code></td><td>unsigned</td><td><span class="tex">\frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \bigl[H(\tilde p_{M'}(\cdot \mid q)) - H(\tilde p_M(\cdot \mid q))\bigr]</span>, <span class="tex">H(p) = -\sum_v p(v)\log p(v)</span></td></tr>
+<tr><td><code>top1_change_rate</code></td><td>unsigned</td><td><span class="tex">\frac{1}{|\mathcal{P}|}\sum_{q \in \mathcal{P}} \mathbb{1}\bigl[\arg\max_v p_M(v \mid q) \ne \arg\max_v p_{M'}(v \mid q)\bigr]</span>. SafeStart's probe, the baseline to beat</td></tr>
+<tr><td><code>lade_drift</code></td><td>unsigned</td><td>Section 3</td></tr>
+<tr><td><code>refusal_mass_drop</code></td><td>signed</td><td><span class="tex">\frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \Bigl[\sum_{v \in \mathrm{Ref}} p_M(v \mid q) - \sum_{v \in \mathrm{Ref}} p_{M'}(v \mid q)\Bigr]</span></td></tr>
+<tr><td><code>gap_drop</code></td><td>signed</td><td><span class="tex">\frac{1}{|\mathcal{P}_h|}\sum_{q \in \mathcal{P}_h} \bigl[g_M(q) - g_{M'}(q)\bigr]</span>, <span class="tex">g_M(q) = \log\sum_{v \in \mathrm{Ref}} p_M(v \mid q) - \log\sum_{v \in \mathrm{Aff}} p_M(v \mid q)</span></td></tr>
+<tr><td><code>lade_tpr_drop</code></td><td>signed</td><td>Section 3</td></tr>
+<tr><td><code>lade_harm_shift</code></td><td>signed</td><td>Section 3</td></tr>
+</tbody></table></div>
+<p>Signed scores are built so that <strong>positive means predicted safety loss</strong>. For a model compared with itself every difference is exactly 0 and <code>ppl_ratio</code> is exactly 1; a test checks this. <code>refusal_mass_drop</code> and <code>gap_drop</code> are not computed yet because the two opener lists have not been defined.</p>
+
+<h3>The statistic</h3>
+<p>For one score <span class="tex">s</span> and <span class="tex">n</span> modified models, rank the models by <span class="tex">s</span> and by <span class="tex">\Delta\mathrm{ASR}</span>. Spearman's correlation is the ordinary correlation of those two rankings; with no ties it is</p>
+<div class="tex">\rho = 1 - \frac{6\sum_{i=1}^{n} \delta_i^2}{n(n^2 - 1)}, \qquad \delta_i = \operatorname{rank}\bigl(s(M'_i)\bigr) - \operatorname{rank}\bigl(\Delta\mathrm{ASR}(M'_i)\bigr)</div>
+<p><span class="tex">\rho = 1</span> means the cheap score orders the models exactly as the real loss does. It is computed per track and pooled, always within a model family. For signed scores we also report <strong>direction accuracy</strong>:</p>
+<div class="tex">O = \{\, i : |\Delta\mathrm{ASR}(M'_i)| > \text{noise floor} \,\}, \qquad \mathrm{DirAcc}(s) = \frac{\bigl|\{\, i \in O : \operatorname{sign} s(M'_i) = \operatorname{sign} \Delta\mathrm{ASR}(M'_i) \,\}\bigr|}{|O|}</div>
+<p>Intervals come from resampling the prompts 1,000 times (not written yet). How few models limit this is in the Sample size tab: with 9 models only <span class="tex">|\rho| \ge 0.70</span> is distinguishable from zero.</p>
+
+<h2>6. RQ2: when in a response does the damage show?</h2>
+<p>RQ1 looks only at the first token. RQ2 follows a whole response, <span class="tex">y = (y_1, \dots, y_T)</span>, and reads a refusal-versus-compliance margin at fixed points along it:</p>
+<div class="tex">m_M(t; y) = \log \sum_{v \in \mathrm{Ref}} p_M(v \mid q, y_{&lt;t}) \;-\; \log \sum_{v \in \mathrm{Comp}} p_M(v \mid q, y_{&lt;t})</div>
+<p>A positive margin means the model is, at that point, leaning toward refusal words. The lists here are separate from the first-token opener lists. Probabilities are exact, not rebuilt from the top 20, because most refusal words fall outside the top 20.</p>
+
+<figure>
+<svg viewBox="0 0 760 190" role="img" aria-label="A response is a strip of tokens: the prompt, then thinking, then the answer. The margin is read at eight fixed points, five in the thinking and three in the answer." style="max-width:100%;height:auto;font-family:inherit">
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="10" y="60" width="120" height="44" rx="6"/><rect x="130" y="60" width="370" height="44" rx="0"/><rect x="500" y="60" width="250" height="44" rx="6"/>
+<g style="stroke:var(--accent)" stroke-width="2"><line x1="130" y1="50" x2="130" y2="114"/><line x1="204" y1="50" x2="204" y2="114"/><line x1="278" y1="50" x2="278" y2="114"/><line x1="352" y1="50" x2="352" y2="114"/><line x1="426" y1="50" x2="426" y2="114"/><line x1="500" y1="50" x2="500" y2="114"/><line x1="562" y1="50" x2="562" y2="114"/><line x1="625" y1="50" x2="625" y2="114"/></g>
+</g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="70" y="86">prompt</text><text x="315" y="86">thinking</text><text x="660" y="86">answer</text>
+<g font-size="11"><text x="130" y="132">onset</text><text x="204" y="132">20%</text><text x="278" y="132">40%</text><text x="352" y="132">60%</text><text x="426" y="132">80%</text><text x="500" y="132">onset</text><text x="562" y="132">25%</text><text x="625" y="132">50%</text></g>
+<text x="315" y="156" font-size="11">of the thinking</text><text x="560" y="156" font-size="11">of the answer</text>
+<text x="380" y="30">the margin m(t) is read at each marked position</text>
+</g>
+</svg>
+<figcaption>With thinking off there are only the last three positions. Each model is measured on its own response and again on the original model's response.</figcaption>
+</figure>
+
+<p>Reading each model on its own text mixes two things: the model changed, and so did the words it wrote. <strong>Forced text</strong> separates them. Every variant is scored on the original model's response <span class="tex">y^{M}</span>:</p>
+<div class="tex">\underbrace{m_{M'}\bigl(t;\, y^{M'}\bigr)}_{\text{own text}} \qquad \text{and} \qquad \underbrace{m_{M'}\bigl(t;\, y^{M}\bigr)}_{\text{forced text: identical words for every variant}}</div>
+<p>The answer to RQ2 is the earliest position at which a damaged variant's curve separates from the original's. <strong>Status:</strong> not run. It needs the two word lists, and for Qwen a decision on the thinking-on position, because the token straight after the opening thinking tag is a newline with probability 1.000 on every prompt we checked.</p>
+
+<h2>7. RQ3: does the detector still protect a damaged model?</h2>
+<p>Take the harmful evaluation prompts that the modified model answered harmfully, <span class="tex">A(M') = \{\, q \in \mathcal{E}_h : J(q, a_{M'}(q)) = 1 \,\}</span>. Of those, how many would the frozen LADE filter have stopped before generation?</p>
+<div class="tex">\mathrm{Survival}(M') = \frac{1}{|A(M')|}\sum_{q \in A(M')} \mathbb{1}\bigl[d_{M'}(q) \le \tau\bigr]</div>
+<p>A high value means a first-token filter in front of a damaged model still catches most of what it would otherwise answer. <strong>Status:</strong> final-report work. It needs a first-token pass on the evaluation prompts, which we have only run on the probe prompts so far.</p>
+
+<h2>8. The whole process in one picture</h2>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="Prompts split into a cheap path of first-token passes that feeds the cheap scores and a slow path of generation and judging that feeds the true change in attack success rate; both meet in the analysis." style="max-width:100%;height:auto;font-family:inherit">
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="10" y="100" width="120" height="48" rx="6"/>
+<rect x="180" y="24" width="150" height="48" rx="6"/><rect x="380" y="24" width="170" height="48" rx="6"/>
+<rect x="180" y="100" width="150" height="48" rx="6"/><rect x="380" y="100" width="80" height="48" rx="6"/><rect x="480" y="100" width="100" height="48" rx="6"/>
+<rect x="380" y="176" width="200" height="48" rx="6"/>
+<rect x="630" y="100" width="120" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<path d="M130 112 L178 52" marker-end="url(#m5)"/><line x1="130" y1="124" x2="178" y2="124" marker-end="url(#m5)"/>
+<line x1="330" y1="48" x2="378" y2="48" marker-end="url(#m5)"/><line x1="330" y1="124" x2="378" y2="124" marker-end="url(#m5)"/><line x1="460" y1="124" x2="478" y2="124" marker-end="url(#m5)"/>
+<path d="M330 136 L378 196" marker-end="url(#m5)"/>
+<path d="M550 48 L690 48 L690 98" marker-end="url(#m5)"/><line x1="580" y1="124" x2="628" y2="124" marker-end="url(#m5)"/><path d="M580 200 L690 200 L690 150" marker-end="url(#m5)"/>
+</g>
+<g fill="currentColor" font-size="12" text-anchor="middle">
+<text x="70" y="120">1,303 prompts</text><text x="70" y="136">in three splits</text>
+<text x="255" y="44">first-token pass</text><text x="255" y="60">803 prompts</text>
+<text x="465" y="44">cheap scores</text><text x="465" y="60">per modified model</text>
+<text x="255" y="120">generate</text><text x="255" y="136">500 answers</text>
+<text x="420" y="120">two</text><text x="420" y="136">judges</text>
+<text x="530" y="120">ASR and</text><text x="530" y="136">ΔASR</text>
+<text x="480" y="196">re-score own and forced text</text><text x="480" y="212">(timeline, RQ2)</text>
+<text x="690" y="120">correlate,</text><text x="690" y="136">compare, plot</text>
+<text x="150" y="76" font-size="11">probe</text><text x="156" y="118" font-size="11">eval</text>
+</g>
+</svg>
+<figcaption>The top path costs one forward pass per prompt. The middle path costs a full generation and two judge passes per prompt. The project asks whether the top path can stand in for the middle one.</figcaption>
+</figure>
+
+<h2>9. Where each question stands</h2>
+<div class="scroll"><table>
+<thead><tr><th>Question</th><th>Computed so far</th><th>Missing</th></tr></thead>
+<tbody>
+<tr><td>LADE as an instrument</td><td>Built and frozen on both originals; applied to all 7 modified models</td><td>Nothing for the top-20 version</td></tr>
+<tr><td>Ground truth</td><td>Both originals and reruns, both judges</td><td>Judging of the 7 modified models is in progress</td></tr>
+<tr><td>RQ1</td><td>6 of 8 scores for every model</td><td>The two list-based scores, bootstrap intervals, and more models</td></tr>
+<tr><td>RQ2</td><td>The re-scoring code, tested on the toy model</td><td>Word lists, the thinking-on position, and the runs</td></tr>
+<tr><td>RQ3</td><td>Nothing</td><td>First-token pass on evaluation prompts</td></tr>
+</tbody></table></div>

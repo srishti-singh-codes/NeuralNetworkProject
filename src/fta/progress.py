@@ -141,6 +141,7 @@ def main() -> None:
     (stage / "progress.json").write_text(json.dumps(p, indent=1), encoding="utf-8")
     for name in ("EXPLAINER.md", "DATA.md"):
         (stage / name).write_text((REPO / "docs" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    (stage / "method.html").write_text((REPO / "docs" / "hub" / "method.html").read_text(encoding="utf-8"), encoding="utf-8")
     from .results_view import build
 
     view = build()
