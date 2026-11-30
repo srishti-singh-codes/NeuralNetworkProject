@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 17:23 by `scripts/progress.py` at commit `563a262` (26 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 17:27 by `scripts/progress.py` at commit `134962e` (27 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -109,7 +109,7 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 ## Tests
 
-48 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 16.
+49 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 17.
 
 ## Waiting on the team
 

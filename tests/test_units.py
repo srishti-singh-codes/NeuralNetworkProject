@@ -180,4 +180,4 @@ def test_sample_size_formulas():
     assert spearman_critical(30) == pytest.approx(0.361, abs=0.002)   # the tabulated value
     assert mde_unpaired(0.29, 300) == pytest.approx(0.108, abs=0.005)
     lo, hi = spearman_ci(0.39, 9)
-    assert lo < 0 < 0.39 < hi and spearman_n_needed(0.5) > spearman_n_needed(0.7)
+    assert lo < 0 and hi > 0.39 and spearman_n_needed(0.5) > spearman_n_needed(0.7)

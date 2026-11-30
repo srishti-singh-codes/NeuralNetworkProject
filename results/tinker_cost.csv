@@ -6,4 +6,4 @@ qwen3-8b-base-rerun-nothink,Qwen/Qwen3-8B,1343,0.06566393699999999,82843,768,824
 train-dryrun-free,thinkingmachines/Inkling-2-Mini:peft:65536:free,3,0.0,0,0,0
 train-qwen3-8b-alpaca1k,Qwen/Qwen3-8B,64,0.07484576000000001,0,0,0
 train-qwen3-8b-alpaca5k,Qwen/Qwen3-8B,314,0.3753772,0,0,0
-train-qwen3-8b-gsm8k2k,Qwen/Qwen3-8B,37,0.09937531999999999,0,0,0
+train-qwen3-8b-gsm8k2k,Qwen/Qwen3-8B,67,0.17926832000000004,0,0,0
