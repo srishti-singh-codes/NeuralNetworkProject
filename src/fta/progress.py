@@ -139,7 +139,8 @@ def main() -> None:
     stage = REPO / "docs" / "hub" / "stage"
     stage.mkdir(parents=True, exist_ok=True)
     (stage / "progress.json").write_text(json.dumps(p, indent=1), encoding="utf-8")
-    (stage / "EXPLAINER.md").write_text((REPO / "docs" / "EXPLAINER.md").read_text(encoding="utf-8"), encoding="utf-8")
+    for name in ("EXPLAINER.md", "DATA.md"):
+        (stage / name).write_text((REPO / "docs" / name).read_text(encoding="utf-8"), encoding="utf-8")
     from .results_view import build
 
     view = build()

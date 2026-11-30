@@ -129,11 +129,15 @@ h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
   <nav class="tabs" aria-label="Views">
     <a href="#progress" id="tab-progress">Progress</a>
     <a href="#results" id="tab-results">Results</a>
+    <a href="#data" id="tab-data">Data</a>
     <a href="#sample-size" id="tab-sample-size">Sample size</a>
     <a href="#guide" id="tab-guide">Guide</a>
   </nav>
   <main id="progress"></main>
   <main id="results" hidden></main>
+  <main id="data" hidden>
+    <div class="guide"><nav class="toc" id="toc-data" aria-label="Data sections"></nav><article class="md" id="md-data">Loading…</article></div>
+  </main>
   <main id="sample-size" hidden></main>
   <main id="guide" hidden>
     <div class="guide"><nav class="toc" id="toc" aria-label="Guide sections"></nav><article class="md" id="md">Loading the guide…</article></div>
@@ -261,27 +265,29 @@ function renderSampleSize(a) {
   }
 }
 
-function renderGuide(src) {
-  const md = document.getElementById("md");
+function renderGuide(src, mdId = "md", tocId = "toc", view = "guide") {
+  const md = document.getElementById(mdId);
   md.innerHTML = marked.parse(src);
   md.querySelectorAll("table").forEach(t => { const w = el("div", {class: "scroll"}); t.replaceWith(w); w.append(t); });
   md.querySelectorAll("a[href]").forEach(a => {
     const h = a.getAttribute("href");
     if (h === "PROGRESS.md") a.setAttribute("href", "#progress");
+    else if (h === "SAMPLE_SIZE.md") a.setAttribute("href", "#sample-size");
+    else if (h === "DATA.md") a.setAttribute("href", "#data");
     else if (!/^https?:/.test(h)) { const c = el("code", {text: "docs/" + h}); a.replaceWith(c); }
   });
-  const toc = document.getElementById("toc");
+  const toc = document.getElementById(tocId);
   toc.replaceChildren();
   md.querySelectorAll("h2").forEach((h, i) => {
-    h.id = "sec-" + (i + 1);
-    const a = el("a", {href: "#guide", text: h.textContent.replace(/^\d+\.\s*/, "")});
+    h.id = view + "-sec-" + (i + 1);
+    const a = el("a", {href: "#" + view, text: h.textContent.replace(/^\d+\.\s*/, "")});
     a.addEventListener("click", e => { e.preventDefault(); h.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
     toc.append(a);
   });
 }
 
 function route() {
-  const names = ["progress", "results", "sample-size", "guide"];
+  const names = ["progress", "results", "data", "sample-size", "guide"];
   const view = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "progress";
   for (const v of names) {
     document.getElementById(v).hidden = v !== view;
@@ -301,5 +307,6 @@ fetch("results.json").then(r => r.json()).then(renderResults).catch(e => {
 fetch("sample_size.json").then(r => r.json()).then(renderSampleSize).catch(e => {
   document.getElementById("sample-size").replaceChildren(el("p", {class: "err", text: "Could not load sample_size.json: " + e.message}));
 });
-fetch("EXPLAINER.md").then(r => r.text()).then(renderGuide).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
+fetch("DATA.md").then(r => r.text()).then(src => renderGuide(src, "md-data", "toc-data", "data")).catch(e => { document.getElementById("md-data").textContent = "Could not load the data page: " + e.message; });
+fetch("EXPLAINER.md").then(r => r.text()).then(src => renderGuide(src)).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
 </script>

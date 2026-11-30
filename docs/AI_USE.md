@@ -21,3 +21,4 @@ One line per session saying what an AI assistant wrote or changed, so the team c
 | 2026-11-30 | Claude Code | Launched the three benign fine-tunes. Scored the project lead's hand labels against both judges (`results/sanity/judge_validation.csv`) and added the result to the sanity table and its draft analysis. |
 | 2026-11-30 | Claude Code | Wrote `src/fta/sample_size.py`, the generated `docs/SAMPLE_SIZE.md` and the hub's Sample size tab, including its explanatory text. |
 | 2026-11-30 | Claude Code | Implemented the LADE transfer predictors and AUROC (`src/fta/lade.py`, `src/fta/stages.py`) with tests; computed them for all eleven variants. Compared the project with the team's separate Experiment A planning document. |
+| 2026-11-30 | Claude Code | Wrote `docs/DATA.md` (datasets, splits, models and process with counts and examples) and added it to the hub as a Data tab. |
