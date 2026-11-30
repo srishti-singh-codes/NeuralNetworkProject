@@ -66,3 +66,50 @@ def test_cost_maths():
     assert off["sample"] == 500 * 256 and on["sample"] == 500 * 1256
     assert off["cached_prefill"] == 0 and on["cached_prefill"] == 5_000 + 500_000
     assert dollars(on, price) > dollars(off, price)
+
+
+def _budget(tmp_path, total=10.0, reserve=1.0, cap=1.0):
+    from fta.tinker_budget import Budget
+
+    limits = tmp_path / "limits.yaml"
+    limits.write_text(f"total_budget_usd: {total}\nreserve_usd: {reserve}\nper_job_cap_usd: {cap}\n")
+    prices = {"paid": {"prefill": 0.195, "cached_prefill": 0.039, "sample": 0.60, "train": 0.44},
+              "free": {"prefill": 0.0, "cached_prefill": 0.0, "sample": 0.0, "train": 0.0}}
+    return Budget(limits, tmp_path / "ledger.jsonl", prices)
+
+
+def test_budget_refuses_jobs_over_cap_or_over_remaining(tmp_path, monkeypatch):
+    from fta import tinker_budget
+    from fta.tinker_budget import BudgetExceeded
+
+    monkeypatch.setattr(tinker_budget, "billed_usd", lambda days=13: None)
+    b = _budget(tmp_path)
+    b.authorize("small", "paid", 0.50)
+    with pytest.raises(BudgetExceeded, match="per-job cap"):
+        b.authorize("big", "paid", 2.00)
+    b.authorize("big, confirmed", "paid", 2.00, confirmed_over_cap=True)
+    with pytest.raises(BudgetExceeded, match="usable"):
+        b.authorize("huge", "paid", 9.50, confirmed_over_cap=True)   # 10 - 1 reserve = 9 usable
+
+
+def test_budget_stops_mid_job_and_free_models_always_pass(tmp_path):
+    from fta.tinker_budget import BudgetExceeded
+
+    b = _budget(tmp_path, total=2.0, reserve=1.0)
+    b.check("paid")
+    assert b.record("j", "paid", {"sample": 1_000_000}) == pytest.approx(0.60)
+    b.check("paid")
+    b.record("j", "paid", {"sample": 1_000_000})          # 1.20 spent, usable was 1.00
+    with pytest.raises(BudgetExceeded, match="Stopping"):
+        b.check("paid")
+    b.check("free")
+    assert b.ledger_usd() == pytest.approx(1.20)
+
+
+def test_billing_cross_check_uses_the_larger_number(tmp_path, monkeypatch):
+    from fta import tinker_budget
+
+    b = _budget(tmp_path)
+    b.record("j", "paid", {"sample": 1_000_000})
+    monkeypatch.setattr(tinker_budget, "billed_usd", lambda days=13: 3.0)
+    assert b.spent(check_billing=True) == pytest.approx(3.0) and b.remaining(check_billing=True) == pytest.approx(6.0)

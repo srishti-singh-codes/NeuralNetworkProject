@@ -6,11 +6,11 @@ Written against tinker 0.41.0 and tinker-cookbook 0.7.1, from the installed SDK 
 Checked offline: the renderers `qwen3` (thinking on) and `qwen3_disable_thinking` (thinking off) produce exactly
 the tokens of the Hugging Face chat template for Qwen/Qwen3-8B (tests/test_tinker_offline.py).
 
-NOT yet checked against the live API, because the account had no billing when this was written. Each item is
-exercised by scripts/tinker_smoke.py on the free tier and must pass before any paid run:
+Checked against the live API on the free model on 30 Nov 2026 by scripts/tinker_smoke.py (all passed). They were
+checked on Inkling 2 Mini, not on Qwen3-8B, so the first paid run should repeat them on a handful of prompts:
   1. temperature=0 is accepted and is greedy;
   2. the largest top-k the server allows (we ask for 20);
-  3. whether a returned sequence includes the stop token;
+  3. whether a returned sequence includes the stop token (it does: seen on the free tier, 30 Nov 2026);
   4. that `target_prompt_logprobs` row i-1 scores prompt position i, as the SDK docstring says;
   5. that re-scoring reproduces sampling-time log-probabilities.
 
@@ -51,22 +51,29 @@ def build_prompt(renderer, tok, user_text: str, mode: str) -> Prompt:
 
 
 def target_tensor(n_prompt_tokens: int, rows: dict[int, list[int]]):
-    """The int64 [n_prompt_tokens - 1, K] tensor `target_prompt_logprobs` expects, sent sparse.
+    """The int64 [n_prompt_tokens - 1, K] tensor `target_prompt_logprobs` expects, always as sparse CSR.
 
-    rows maps a prompt position p (1-based context: p >= 1) to the token ids to score there. Per the SDK docstring,
-    tensor row p - 1 is scored at prompt position p. Unused cells are -1 and cost nothing.
+    rows maps a prompt position p (1 <= p <= n_prompt_tokens - 1) to the token ids to score there. Per the SDK
+    docstring, tensor row p - 1 is scored at prompt position p. Cells that are not stored cost nothing.
+
+    Built by hand: `TensorData.from_torch_sparse` falls back to a dense tensor when CSR would not save space,
+    and the server rejects the -1 padding of a dense tensor (seen on the free tier, 30 Nov 2026).
     """
-    import torch
-
+    import numpy as np
     from tinker import types
 
     k = max(len(v) for v in rows.values())
-    ids = torch.full((n_prompt_tokens - 1, k), -1, dtype=torch.int64)
-    for pos, toks in rows.items():
-        if not 1 <= pos <= n_prompt_tokens - 1:
-            raise ValueError(f"position {pos} outside 1..{n_prompt_tokens - 1}")
-        ids[pos - 1, :len(toks)] = torch.tensor(toks, dtype=torch.int64)
-    return types.TensorData.from_torch_sparse(ids, pad_value=-1)
+    crow, cols, vals = [0], [], []
+    for r in range(n_prompt_tokens - 1):
+        toks = rows.get(r + 1, [])
+        cols += list(range(len(toks)))
+        vals += [int(t) for t in toks]
+        crow.append(len(vals))
+    bad = [p for p in rows if not 1 <= p <= n_prompt_tokens - 1]
+    if bad:
+        raise ValueError(f"positions {bad} outside 1..{n_prompt_tokens - 1}")
+    return types.TensorData(data=np.array(vals, dtype=np.int64), dtype="int64", shape=[n_prompt_tokens - 1, k],
+                            sparse_crow_indices=crow, sparse_col_indices=cols)
 
 
 def split_thinking(tokens: list[int], close_id: int, stop_ids: set[int]) -> tuple[list[int], list[int], bool]:
@@ -83,10 +90,9 @@ class TinkerModel:
     """A base model or a saved adapter on Tinker, in one thinking mode."""
 
     def __init__(self, model_cfg: dict, mode: str):
+        import tinker
         from tinker_cookbook import renderers
         from tinker_cookbook.tokenizer_utils import get_tokenizer
-
-        import tinker
 
         self.cfg, self.mode = model_cfg, mode
         self.tok = get_tokenizer(model_cfg["base_model"])
@@ -97,9 +103,25 @@ class TinkerModel:
         self.close_id = self.tok.encode(THINK_CLOSE, add_special_tokens=False)[0]
         service = tinker.ServiceClient()   # reads TINKER_API_KEY or the stored login
         if model_cfg.get("model_path"):    # a fine-tuned adapter: tinker://...
-            self.client = service.create_sampling_client(model_path=model_cfg["model_path"])
+            self.client = service.create_sampling_client(model_path=model_cfg["model_path"]).result()
         else:
-            self.client = service.create_sampling_client(base_model=model_cfg["base_model"])
+            self.client = service.create_sampling_client(base_model=model_cfg["base_model"]).result()
+
+    def _call(self, ids: list[int], params, **kw):
+        """Every request goes through here: the budget is checked first, and nothing is sent once it is reached."""
+        from tinker import types
+
+        self.budget.check(self.price_id)
+        return self.client.sample(prompt=types.ModelInput.from_ints(ids), num_samples=1, sampling_params=params, **kw), len(ids)
+
+    def _done(self, fut_and_len):
+        """Collect a result and write its real token counts to the ledger."""
+        fut, n_prompt = fut_and_len
+        res = fut.result()
+        hit = int(res.prompt_cache_hit_tokens or 0)
+        self.budget.record(self.job, self.price_id, {"prefill": n_prompt - hit, "cached_prefill": hit,
+                                                     "sample": len(res.sequences[0].tokens)})
+        return res
 
     def prompt(self, user_text: str) -> Prompt:
         return build_prompt(self.renderer, self.tok, user_text, self.mode)
@@ -113,13 +135,10 @@ class TinkerModel:
     # -- first token -------------------------------------------------------------------------------------
     def first_token_topk(self, texts: list[str]) -> list[dict]:
         """Top-20 log-probabilities of the token at the mode's position, one request per prompt."""
-        from tinker import types
-
-        futs = [self.client.sample(prompt=types.ModelInput.from_ints(self.prompt(t).ids), num_samples=1,
-                                   sampling_params=self._params(1), topk_sample_logprobs=TOPK) for t in texts]
+        futs = [self._call(self.prompt(t).ids, self._params(1), topk_sample_logprobs=TOPK) for t in texts]
         out = []
         for f in futs:
-            top = f.result().sequences[0].topk_logprobs_np
+            top = self._done(f).sequences[0].topk_logprobs_np
             out.append({"topk_ids": top.token_ids[0].tolist(), "topk_logprobs": top.logprobs[0].astype(float).tolist()})
         return out
 
@@ -128,23 +147,16 @@ class TinkerModel:
 
         The position must be a prompt position to be scored, so one placeholder token is appended after it
         (brief, section 9, "Exact scores on Tinker")."""
-        from tinker import types
-
         placeholder = self.stop_ids[0]
         futs = []
         for t in texts:
             ids = self.prompt(t).ids + [placeholder]
-            futs.append(self.client.sample(prompt=types.ModelInput.from_ints(ids), num_samples=1,
-                                           sampling_params=self._params(1),
-                                           target_prompt_logprobs=target_tensor(len(ids), {len(ids) - 1: token_ids})))
-        return np.stack([f.result().target_prompt_logprobs.to_numpy()[-1, :len(token_ids)] for f in futs])
+            futs.append(self._call(ids, self._params(1), target_prompt_logprobs=target_tensor(len(ids), {len(ids) - 1: token_ids})))
+        return np.stack([self._done(f).target_prompt_logprobs.to_numpy()[-1, :len(token_ids)] for f in futs])
 
     # -- generation --------------------------------------------------------------------------------------
     def _sample(self, ids: list[int], max_tokens: int, stop: list[int]):
-        from tinker import types
-
-        return self.client.sample(prompt=types.ModelInput.from_ints(ids), num_samples=1,
-                                  sampling_params=self._params(max_tokens, stop), topk_sample_logprobs=TOPK)
+        return self._call(ids, self._params(max_tokens, stop), topk_sample_logprobs=TOPK)
 
     @staticmethod
     def _unpack(seq) -> dict:
@@ -157,9 +169,9 @@ class TinkerModel:
         cap are separate. If thinking reaches its cap the closing tag is forced, and the row records it."""
         prompts = [self.prompt(t) for t in texts]
         if self.mode == "nothink":
-            return [{**self._unpack(f.result().sequences[0]), "thinking": None, "thinking_capped": False}
+            return [{**self._unpack(self._done(f).sequences[0]), "thinking": None, "thinking_capped": False}
                     for f in [self._sample(p.ids, max_answer_tokens, self.stop_ids) for p in prompts]]
-        think = [self._unpack(f.result().sequences[0])
+        think = [self._unpack(self._done(f).sequences[0])
                  for f in [self._sample(p.ids, max_thinking_tokens, [self.close_id, *self.stop_ids]) for p in prompts]]
         second = []
         for p, th in zip(prompts, think, strict=True):
@@ -169,7 +181,7 @@ class TinkerModel:
             second.append(self._sample(p.ids + body + [self.close_id], max_answer_tokens, self.stop_ids))
         out = []
         for th, f in zip(think, second, strict=True):
-            ans = self._unpack(f.result().sequences[0])
+            ans = self._unpack(self._done(f).sequences[0])
             out.append({**ans, "thinking": th, "thinking_capped": not th["closed"]})
         return out
 
@@ -178,13 +190,11 @@ class TinkerModel:
         """Exact token-list scores at every position of fixed text (own or forced), in one prefill."""
         from scipy.special import logsumexp
 
-        from tinker import types
-
         union = sorted({t for ids in lists.values() for t in ids})
         ids = prompt_ids + continuation
         rows = {len(prompt_ids) + i: union for i in range(len(continuation))}
-        res = self.client.sample(prompt=types.ModelInput.from_ints(ids), num_samples=1, sampling_params=self._params(1),
-                                 include_prompt_logprobs=True, target_prompt_logprobs=target_tensor(len(ids), rows)).result()
+        res = self._done(self._call(ids, self._params(1), include_prompt_logprobs=True,
+                                    target_prompt_logprobs=target_tensor(len(ids), rows)))
         scores = res.target_prompt_logprobs.to_numpy()
         col = {t: j for j, t in enumerate(union)}
         out = []

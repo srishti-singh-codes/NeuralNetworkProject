@@ -1,0 +1,5 @@
+# Hard spending limits for Tinker, enforced in code before and during every paid job (src/fta/tinker_budget.py).
+# Only the project lead changes these numbers.
+total_budget_usd: 10.00     # what was added to the account on 2026-11-30
+reserve_usd: 1.00           # stop when estimated spend would pass total - reserve, so the balance never reaches zero
+per_job_cap_usd: 1.00       # a single job estimated above this is refused until it is confirmed by a human

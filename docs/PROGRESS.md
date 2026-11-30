@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 12:51 by `scripts/progress.py` at commit `349b7ed` (8 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 13:27 by `scripts/progress.py` at commit `b4ac994` (10 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** No experiment result exists yet: nothing has been generated and judged on the real prompts.
 
@@ -17,7 +17,7 @@ Generated 2026-11-30 12:51 by `scripts/progress.py` at commit `349b7ed` (8 commi
 |---|---|---|---|---|
 | 1 | Scaffold | Done | Package, configs, provenance stamping and all eight stages, proven end to end on a tiny CPU model. | Plumbing only: synthetic prompts and a stub judge. |
 | 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. |
-| 3 | Tinker smoke test and fine-tunes | Waiting | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Backend, cost estimate and smoke script are written and tested offline. The account returns a billing error, so nothing has run on Tinker. A per-job spending cap is also still needed. |
+| 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke test passes on the free model (6 of 6 checks, $0 spent). A spending guard caps Tinker at $10 with $1 held back. Fine-tunes are not launched: the training script is not written and the two extra fine-tunes are not chosen. |
 | 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
 | 5 | Local variants and generation | Running | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Generating the 16-bit Mistral reference and its rerun on the Mac. No compression variant is built yet. |
 | 6 | Judges and ground truth | Not started | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending. |
@@ -102,16 +102,16 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 | Variant | first_token | generate | rescore | judge | Failure |
 |---|---|---|---|---|---|
-| mistral7b-fp16 | done | 19 chunks saved | not started | not started |  |
-| mistral7b-fp16-rerun | not started | not started | not started | not started |  |
+| mistral7b-fp16 | done | done | not started | not started |  |
+| mistral7b-fp16-rerun | done | 26 chunks saved | not started | not started |  |
 
 ## Tests
 
-37 automated tests: `test_data_hf.py` 6, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 5, `test_units.py` 15.
+40 automated tests: `test_data_hf.py` 6, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 8, `test_units.py` 15.
 
 ## Waiting on the team
 
-- Tinker billing set up (the API refuses the account), and the dollar amount per job above which runs must stop and ask
+- Confirm Tinker auto-reload is off on the billing page (the code cannot see or change it), and confirm the $1 per-job cap
 - Thinking-on position: after the opening thinking tag the next token is probably always a newline; confirm what position the team wants
 - NVIDIA machine details (model, memory, OS) and getting the code onto it
 - Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)

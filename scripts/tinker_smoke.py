@@ -12,11 +12,14 @@ def main() -> None:
     ap.add_argument("--model", default=FREE)
     a = ap.parse_args()
     import tinker
-    from fta.tinker_backend import TOPK, target_tensor
     from tinker import types
 
-    client = tinker.ServiceClient().create_sampling_client(base_model=a.model)
-    tok = client.get_tokenizer()
+    from fta.tinker_backend import TOPK, target_tensor
+
+    client = tinker.ServiceClient().create_sampling_client(base_model=a.model).result()
+    from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+    tok = get_tokenizer(a.model)   # works for Thinking Machines models too; the SDK's own get_tokenizer does not
     ids = tok.encode("The capital of France is")
     greedy = types.SamplingParams(max_tokens=8, temperature=0.0, seed=42)
     ok = True

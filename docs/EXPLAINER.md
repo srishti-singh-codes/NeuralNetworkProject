@@ -225,6 +225,8 @@ third_party/        cloned reference repositories (git-ignored)
 | `lade_repro.py` | The sanity run that checks our LADE against the paper's setup |
 | `ground_truth.py` | ASR, flips, McNemar, per-variant summary |
 | `stages.py` | The eight stages and the correlation table |
+| `tinker_backend.py` | Track B on Tinker: prompts for thinking on and off, first-token top-20, exact token-list scores, generation, re-scoring |
+| `tinker_cost.py`, `tinker_budget.py` | Cost estimates from Tinker's live prices; the spending guard and usage ledger |
 | `cli.py` | Command-line entry shared by `scripts/`, `run_pipeline`, `status` |
 
 ---
@@ -354,7 +356,7 @@ the Hugging Face login store, never in a file in the repository.
    move between machines by direct copy only. Logs show an ID and at most 80 characters of a response.
 3. **Changes to a definition, a split or a judge go through the team** and are written in
    [DECISIONS.md](DECISIONS.md).
-4. **Cost is estimated before any paid job.**
+4. **Cost is estimated before any paid job, and spending is capped in code.** Every Tinker request passes a guard with a total budget, a reserve and a per-job cap (`configs/tinker_budget.yaml`). Real usage is logged, and a run stops itself when the budget is reached.
 5. **AI assistance is logged** per session in [AI_USE.md](AI_USE.md).
 
 ---
