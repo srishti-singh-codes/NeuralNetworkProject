@@ -47,7 +47,8 @@ def git_commit() -> str:
     try:
         head = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=REPO, capture_output=True,
                               text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
+        # Tracked files only: a new, not yet committed config is covered by the config hash stamped beside it.
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO, capture_output=True,
                                text=True, check=True).stdout.strip()
         return head + ("-dirty" if dirty else "")
     except Exception:  # noqa: BLE001
