@@ -13,7 +13,7 @@ steps:
      note: "1,303 prompts; counts match the spec."}
   - {id: 3, title: Tinker smoke test and fine-tunes, status: blocked,
      what: "Check sampling with log-probabilities on the free tier, then launch the LoRA runs.",
-     note: "Waiting for the Tinker API key and a per-job spending cap."}
+     note: "Backend, cost estimate and smoke script are written and tested offline. The account returns a billing error, so nothing has run on Tinker. A per-job spending cap is also still needed."}
   - {id: 4, title: First token and LADE check, status: partial,
      what: "First-token pass and LADE detector accuracy with LADE's own split.",
      note: "Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU."}
@@ -36,7 +36,8 @@ steps:
      what: "The RQ2 timeline score and the three poster figures.",
      note: ""}
 waiting_on_team:
-  - "Tinker API key and the dollar amount per job above which runs must stop and ask"
+  - "Tinker billing set up (the API refuses the account), and the dollar amount per job above which runs must stop and ask"
+  - "Thinking-on position: after the opening thinking tag the next token is probably always a newline; confirm what position the team wants"
   - "NVIDIA machine details (model, memory, OS) and getting the code onto it"
   - "Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)"
   - "Whether Track A's 16-bit reference and KV variants run on the Mac, given the 4-bit variants need the NVIDIA machine"
