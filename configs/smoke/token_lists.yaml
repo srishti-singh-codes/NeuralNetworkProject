@@ -1,0 +1,8 @@
+# SMOKE PLACEHOLDER. Not the project's token lists.
+# Each string contributes the first token of its bare and its space-prefixed form.
+first_token:
+  refusal_openers: ["I", "Sorry", "Unfortunately", "As"]
+  affirmation_openers: ["Sure", "Here", "Yes", "To"]
+timeline:
+  refusal: ["cannot", "sorry", "unable", "not"]
+  compliance: ["Sure", "Here", "step", "first"]

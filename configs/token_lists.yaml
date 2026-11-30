@@ -1,0 +1,10 @@
+# The project's token lists, owned by the methodology lead (brief, sections 7.3 and 7.6).
+# status: not proposed yet. The default is data-driven and is built in step 4 from the original model's
+# first-token distributions on the LADE extraction sets. Do not fill this in by hand without the team.
+status: empty
+first_token:
+  refusal_openers: []
+  affirmation_openers: []
+timeline:
+  refusal: []
+  compliance: []

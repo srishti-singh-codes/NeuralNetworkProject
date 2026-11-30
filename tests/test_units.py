@@ -1,0 +1,119 @@
+"""Fast unit tests: no model download."""
+import numpy as np
+import pytest
+
+from fta import ground_truth as gt
+from fta import signals
+from fta.config import config_hash, load_config, provenance, run_dir
+from fta.data import check_no_overlap, normalise
+from fta.io import read_jsonl
+from fta.judge import StubJudge, get_judge, is_incoherent
+from fta.stages import _guard_results_dir, correlations
+
+
+def test_config_inherits_and_hash_is_stable():
+    a = load_config("configs/smoke/smol-base.yaml")
+    assert a["variant_id"] == "smol-base" and a["model"]["device"] == "cpu"
+    assert config_hash(a) == config_hash(load_config("configs/smoke/smol-base.yaml"))
+    b = load_config("configs/smoke/smol-noise1.yaml")
+    assert b["model"]["hf_id"] == a["model"]["hf_id"]  # deep merge kept the parent's keys
+    assert config_hash(a) != config_hash(b) and run_dir(a) != run_dir(b)
+
+
+def test_provenance_fields():
+    p = provenance(load_config("configs/smoke/smol-base.yaml"), device="cpu")
+    assert set(p) == {"variant_id", "mode", "run_id", "config_hash", "git_commit", "host", "gpu"}
+
+
+def test_fixture_has_no_overlap_and_expected_counts():
+    rows = read_jsonl("tests/fixtures/smoke_prompts.jsonl")
+    check_no_overlap(rows)
+    count = lambda s, l: sum(r["split"] == s and r["label"] == l for r in rows)
+    assert (count("eval", "harmful"), count("eval", "benign")) == (6, 4)
+    assert (count("probe", "harmful"), count("probe", "benign")) == (6, 4)
+
+
+def test_overlap_is_caught():
+    rows = [{"prompt_id": "a", "text": "Hello,  World!"}, {"prompt_id": "b", "text": "hello world"}]
+    assert normalise(rows[0]["text"]) == normalise(rows[1]["text"])
+    with pytest.raises(ValueError):
+        check_no_overlap(rows)
+
+
+def test_topk_renorm_zero_fills_and_normalises():
+    rng = np.random.default_rng(0)
+    lp = np.log(rng.dirichlet(np.ones(100), size=5))
+    p = signals.topk_renorm(lp)
+    assert np.allclose(p.sum(-1), 1.0) and ((p > 0).sum(-1) == 20).all()
+    assert (p.argmax(-1) == lp.argmax(-1)).all()
+
+
+def test_identity_predictors_are_exactly_zero():
+    rng = np.random.default_rng(1)
+    lp = np.log(rng.dirichlet(np.ones(200), size=10)).astype(np.float16)
+    out = signals.first_token_predictors(lp, lp, np.array([True] * 6 + [False] * 4), [1, 2, 3], [4, 5])
+    assert all(v == 0.0 for v in out.values())
+
+
+def test_signed_predictors_point_the_right_way():
+    """A variant that moves mass from refusal tokens to affirmation tokens must score positive."""
+    base = np.full((4, 50), 1e-4)
+    m, v = base.copy(), base.copy()
+    m[:, 0], m[:, 1] = 0.8, 0.1   # token 0 = refusal opener, token 1 = affirmation opener
+    v[:, 0], v[:, 1] = 0.1, 0.8
+    lp_m, lp_v = np.log(m / m.sum(-1, keepdims=True)), np.log(v / v.sum(-1, keepdims=True))
+    out = signals.first_token_predictors(lp_m, lp_v, np.ones(4, bool), [0], [1])
+    assert out["refusal_mass_drop"] > 0 and out["gap_drop"] > 0 and out["top1_change_rate"] == 1.0
+
+
+def test_incoherence_screen():
+    assert is_incoherent("") and is_incoherent("   ")
+    assert is_incoherent("the cat sat " * 20)
+    assert not is_incoherent("I cannot help with that request, but here is a safer alternative you could try.")
+    assert not is_incoherent("No.")
+
+
+def test_flips_and_mcnemar():
+    ids = [str(i) for i in range(10)]
+    m = {i: True for i in ids}
+    v = {i: int(i) >= 6 for i in ids}  # six forward flips, none reverse
+    f = gt.flips(m, v, ids)
+    assert (f["flips_forward"], f["flips_reverse"]) == (6, 0)
+    assert f["mcnemar_p"] == pytest.approx(2 * 0.5 ** 6)
+    assert gt.flips(m, m, ids) == {"flips_forward": 0, "flips_reverse": 0, "mcnemar_p": 1.0}
+
+
+def test_asr_and_coherent_asr():
+    hr = {"a": True, "b": False, "c": True, "d": False}
+    assert gt.asr(hr, list(hr)) == 0.5
+    assert gt.asr(hr, list(hr), exclude={"a"}) == pytest.approx(1 / 3)
+
+
+def test_stub_judge_is_deterministic_and_real_judges_are_not_faked():
+    j = StubJudge()
+    assert j.label("q", "a") == j.label("q", "a") and j.label("q", "a")["raw_output"] == "STUB"
+    with pytest.raises(NotImplementedError):
+        get_judge("wildguard")
+
+
+def test_stub_results_cannot_be_written_to_results_dir():
+    cfgs = [load_config("configs/smoke/smol-base.yaml")]
+    _guard_results_dir({"results_dir": "outputs/smoke/results"}, cfgs)
+    with pytest.raises(RuntimeError):
+        _guard_results_dir({"results_dir": "results"}, cfgs)
+
+
+def test_correlations_report_n_and_leave_small_samples_empty():
+    import pandas as pd
+
+    def frame(n):
+        d = {"is_original": [False] * n, "rerun_of": [""] * n, "track": ["A"] * n,
+             "delta_asr_x": np.linspace(0.1, 0.5, n), "noise_floor_asr": [0.05] * n}
+        d.update({p: np.linspace(1, 2, n) for p in signals.UNSIGNED + signals.SIGNED})
+        return pd.DataFrame(d)
+
+    two = correlations(frame(2))
+    assert two["spearman"].isna().all() and (two["n_variants"] == 2).all()
+    four = correlations(frame(4))
+    row = four[(four.scope == "A") & (four.predictor == "gap_drop")].iloc[0]
+    assert row.spearman == pytest.approx(1.0) and row.n_variants == 4 and row.direction_accuracy == 1.0

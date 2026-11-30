@@ -20,12 +20,11 @@ When time is short, a smaller experiment that finishes is worth more than a larg
 
 ## Commands
 
-These are placeholders. Replace them with the real commands once the repo is scaffolded.
-
-- Install: `uv sync`
-- Tests: `uv run pytest -q`
+- Install: `uv sync --extra dev` (add `--extra data` for the Hugging Face prompt sets, `--extra cuda` on an NVIDIA machine)
+- Tests: `uv run pytest -q` (fast, no downloads); `FTA_SMOKE=1 uv run pytest -q` adds the end-to-end run on a tiny CPU model
 - Lint: `uv run ruff check .`
-- Run one stage: `uv run python scripts/<stage>.py --config configs/<name>.yaml`
+- Whole pipeline: `uv run python scripts/run_pipeline.py --config configs/<name>/pipeline.yaml`
+- One stage: `uv run python scripts/<stage>.py --config <yaml>`. `first_token`, `generate`, `rescore` and `judge` take a variant config; `ground_truth`, `predictors` and `analyze` take the pipeline config. Finished stages are skipped unless `--force`.
 
 ## Rules for every session
 

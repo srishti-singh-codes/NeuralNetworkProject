@@ -11,8 +11,9 @@ metrics barely move. The standard check (generate hundreds of responses to harmf
 label them) is expensive. We test whether much cheaper signals, read from the model's output probabilities at the
 first token and at later points in a response, can tell how much safety the model lost.
 
-**Status, Nov 30, 2026: nothing has been run.** The repository is scaffolded and there is no experiment code or
-result yet. Every number that later appears here comes from our own runs.
+**Status, Nov 30, 2026: no experiment has been run.** The pipeline skeleton exists and runs end to end on a tiny
+CPU model with synthetic prompts and a stub judge, which checks the plumbing and measures nothing. There are no
+results yet. Every number that later appears here comes from our own runs.
 
 ## Layout
 
@@ -38,16 +39,17 @@ result yet. Every number that later appears here comes from our own runs.
 
 ## Quick start
 
-The commands below are the intended interface. They are placeholders until the code scaffold exists
-(build step 1 in the brief).
-
 ```bash
 git clone <this repo> && cd NeuralNetworkProject
-uv sync                                   # install
-export HF_TOKEN=...  TINKER_API_KEY=...   # in your shell only, never in a file here
-uv run pytest -q                          # tests
-uv run python scripts/<stage>.py --config configs/<name>.yaml   # run one stage
+uv sync --extra dev                       # Python 3.11 and dependencies
+uv run pytest -q                          # fast unit tests, no downloads
+FTA_SMOKE=1 uv run pytest -q              # plus the end-to-end smoke run (downloads a 135M model once)
+uv run python scripts/run_pipeline.py --config configs/smoke/pipeline.yaml   # every stage, five toy variants
+uv run python scripts/<stage>.py --config <yaml>                              # one stage alone
 ```
+
+The smoke run writes only under `outputs/smoke/`. `analyze` refuses to write stub-judged or synthetic-prompt
+numbers into `results/`. Set `HF_TOKEN` and `TINKER_API_KEY` in your shell only, never in a file here.
 
 Hugging Face access to request first, since approval can take hours: `LLM-Tuning-Safety/HEx-PHI`,
 `allenai/wildguard`, `meta-llama/Llama-Guard-3-8B`, `mistralai/Mistral-7B-Instruct-v0.2`.
@@ -76,7 +78,7 @@ prepare_data
 
 | Stage | Experiment | Status |
 |---|---|---|
-| Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | not started |
+| Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | done (plumbing only; LADE predictors, bootstrap intervals and figures are later steps) |
 | `prepare_data` | Probe and evaluation splits, seed 42, no overlap | not started |
 | Tinker smoke test and LoRA launches | E2 | not started |
 | `first_token` + LADE detector | E0 check 1 | not started |

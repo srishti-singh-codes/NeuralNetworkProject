@@ -1,0 +1,9 @@
+# One command: uv run python scripts/run_pipeline.py --config configs/smoke/pipeline.yaml
+outputs_dir: outputs/smoke
+results_dir: outputs/smoke/results
+variants:
+  - configs/smoke/smol-base.yaml
+  - configs/smoke/smol-base-rerun.yaml
+  - configs/smoke/smol-noise1.yaml
+  - configs/smoke/smol-noise2.yaml
+  - configs/smoke/smol-noise3.yaml

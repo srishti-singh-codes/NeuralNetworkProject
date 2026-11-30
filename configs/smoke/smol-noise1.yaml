@@ -1,0 +1,4 @@
+inherits: base.yaml
+variant_id: smol-noise1
+model:
+  modification: {type: weight_noise, std: 0.02, seed: 1}

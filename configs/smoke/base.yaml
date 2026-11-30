@@ -1,0 +1,35 @@
+# Smoke test (build step 1): a tiny CPU chat model, synthetic prompts and a stub judge.
+# Nothing produced from these configs is a result. Everything is written under outputs/smoke/.
+family: smol
+track: smoke
+mode: na
+backend: local
+original: smol-base
+original_config: configs/smoke/smol-base.yaml
+rerun_of: null
+seed: 42
+model:
+  hf_id: HuggingFaceTB/SmolLM2-135M-Instruct
+  revision: null
+  dtype: float32
+  quant: none
+  device: cpu
+  modification: null
+data:
+  source: fixture
+  fixture: tests/fixtures/smoke_prompts.jsonl
+  dir: outputs/smoke/data
+first_token:
+  batch_size: 4
+generation:
+  max_new_tokens: 24
+  batch_size: 4
+  shuffle_seed: null
+perplexity:
+  text_file: tests/fixtures/smoke_text.txt
+  window: 64
+  max_windows: 4
+judges: [stub]
+headline_judge: stub
+token_lists: configs/smoke/token_lists.yaml
+outputs_dir: outputs/smoke

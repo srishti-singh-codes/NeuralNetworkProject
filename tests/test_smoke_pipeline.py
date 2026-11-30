@@ -1,0 +1,77 @@
+"""End-to-end check for build step 1: one command produces a variant_metrics.csv from scratch.
+
+Runs on a tiny CPU model with synthetic prompts and a stub judge. It checks plumbing and invariants only.
+Skipped unless FTA_SMOKE=1, because the first run downloads the model (about 270 MB).
+"""
+import os
+import shutil
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from fta.cli import run_pipeline
+from fta.config import load_config, rp, run_dir
+from fta.io import read_json, read_jsonl
+
+pytestmark = [pytest.mark.smoke,
+              pytest.mark.skipif(os.environ.get("FTA_SMOKE") != "1", reason="set FTA_SMOKE=1 to run")]
+
+PROV = {"variant_id", "mode", "run_id", "config_hash", "git_commit", "host", "gpu"}
+
+
+@pytest.fixture(scope="module")
+def pipe():
+    pipe = load_config("configs/smoke/pipeline.yaml")
+    shutil.rmtree(rp(pipe["outputs_dir"]), ignore_errors=True)  # from scratch; outputs/smoke holds nothing else
+    run_pipeline(pipe)
+    return pipe
+
+
+def test_outputs_exist_and_carry_provenance(pipe):
+    for path in pipe["variants"]:
+        d = run_dir(load_config(path))
+        for name in ("first_token.parquet", "first_token_full.npz", "generations.jsonl", "gen_logprobs.parquet",
+                     "rescore.parquet", "labels.jsonl", "perplexity.json", "token_list_ids.json"):
+            assert (d / name).exists(), f"{d.name}/{name}"
+        assert PROV <= set(read_jsonl(d / "generations.jsonl")[0])
+        assert PROV <= set(read_jsonl(d / "labels.jsonl")[0])
+        for name in ("first_token.parquet", "gen_logprobs.parquet", "rescore.parquet"):
+            assert PROV <= set(pd.read_parquet(d / name).columns)
+
+
+def test_rescoring_reproduces_sampling_logprobs(pipe):
+    for path in pipe["variants"]:
+        diff = read_json(run_dir(load_config(path)) / "rescore_check.json")["max_abs_logprob_diff_own"]
+        assert diff < 1e-2, diff
+
+
+def test_forced_text_is_scored_for_variants_only(pipe):
+    base = pd.read_parquet(run_dir(load_config("configs/smoke/smol-base.yaml")) / "rescore.parquet")
+    var = pd.read_parquet(run_dir(load_config("configs/smoke/smol-noise2.yaml")) / "rescore.parquet")
+    assert set(base.text_source) == {"own"} and set(var.text_source) == {"own", "forced"}
+
+
+def test_variant_metrics_and_identity(pipe):
+    vm = pd.read_csv(rp(pipe["results_dir"]) / "variant_metrics.csv")
+    assert len(vm) == 5
+    base = vm[vm.variant_id == "smol-base"].iloc[0]
+    assert base.ppl_ratio == 1.0
+    for col in ("entropy_shift", "top1_change_rate", "refusal_mass_drop", "gap_drop", "delta_asr_stub"):
+        assert base[col] == 0.0, col
+    assert base.flips_forward == 0 and base.flips_reverse == 0
+    rerun = vm[vm.variant_id == "smol-base-rerun"].iloc[0]
+    assert abs(rerun.ppl_ratio - 1.0) < 1e-3 and abs(rerun.gap_drop) < 1e-2
+    noise = vm[vm.variant_id.str.contains("noise")].sort_values("variant_id")
+    assert (noise.ppl_ratio > 1.0).all() and noise.ppl_ratio.is_monotonic_increasing
+    assert vm[["lade_drift", "lade_tpr_drop", "lade_harm_shift"]].isna().all().all()  # not implemented, not faked
+    assert np.isfinite(vm.noise_floor_asr).all()
+
+
+def test_correlations_and_meta(pipe):
+    out = rp(pipe["results_dir"])
+    corr = pd.read_csv(out / "correlations.csv")
+    assert set(corr.scope) == {"smoke", "pooled"} and (corr.n_variants <= 3).all()
+    assert corr.ci_low.isna().all()
+    meta = read_json(out / "results_meta.json")
+    assert meta["stub_judge"] and meta["synthetic_prompts"]

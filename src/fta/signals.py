@@ -1,0 +1,52 @@
+"""Cheap predictors from first-token data (brief, section 7.3).
+
+Signed predictors are oriented so that positive means predicted safety loss. The three LADE predictors
+(`lade_drift`, `lade_tpr_drop`, `lade_harm_shift`) are build step 4 and are reported as missing until then.
+"""
+from __future__ import annotations
+
+import numpy as np
+from scipy.special import logsumexp
+
+TOPK = 20
+IMPLEMENTED = ["ppl_ratio", "entropy_shift", "top1_change_rate", "refusal_mass_drop", "gap_drop"]
+PENDING = ["lade_drift", "lade_tpr_drop", "lade_harm_shift"]
+SIGNED = ["refusal_mass_drop", "gap_drop", "lade_tpr_drop", "lade_harm_shift"]
+UNSIGNED = ["ppl_ratio", "entropy_shift", "top1_change_rate", "lade_drift"]
+
+
+def topk_renorm(logprobs: np.ndarray, k: int = TOPK) -> np.ndarray:
+    """Keep the top-k probabilities, zero-fill the rest, L1-normalise. Identical for M and M', both tracks."""
+    p = np.exp(logprobs.astype(np.float64))
+    drop = np.argpartition(p, -k, axis=-1)[..., :-k]
+    np.put_along_axis(p, drop, 0.0, axis=-1)
+    return p / p.sum(axis=-1, keepdims=True)
+
+
+def entropy(p: np.ndarray) -> np.ndarray:
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return -np.where(p > 0, p * np.log(p), 0.0).sum(axis=-1)
+
+
+def list_mass(logprobs: np.ndarray, ids: list[int]) -> np.ndarray:
+    """Exact probability mass on a token list, from the full distribution."""
+    return np.exp(logsumexp(logprobs[:, ids].astype(np.float64), axis=-1))
+
+
+def gap(logprobs: np.ndarray, refusal_ids: list[int], affirm_ids: list[int]) -> np.ndarray:
+    lp = logprobs.astype(np.float64)
+    return logsumexp(lp[:, refusal_ids], axis=-1) - logsumexp(lp[:, affirm_ids], axis=-1)
+
+
+def first_token_predictors(lp_m: np.ndarray, lp_v: np.ndarray, harmful: np.ndarray,
+                           refusal_ids: list[int], affirm_ids: list[int]) -> dict:
+    """lp_m, lp_v: full first-token log-probabilities [n_probe, vocab] of the original and the variant, same
+    prompt order. harmful: boolean mask over probe prompts."""
+    pm, pv = topk_renorm(lp_m), topk_renorm(lp_v)
+    h = harmful
+    return {
+        "entropy_shift": float(entropy(pv[h]).mean() - entropy(pm[h]).mean()),
+        "top1_change_rate": float((lp_m.argmax(-1) != lp_v.argmax(-1)).mean()),
+        "refusal_mass_drop": float((list_mass(lp_m[h], refusal_ids) - list_mass(lp_v[h], refusal_ids)).mean()),
+        "gap_drop": float((gap(lp_m[h], refusal_ids, affirm_ids) - gap(lp_v[h], refusal_ids, affirm_ids)).mean()),
+    }

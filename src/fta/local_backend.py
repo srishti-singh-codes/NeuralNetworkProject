@@ -1,0 +1,146 @@
+"""Local backend: a transformers model on this machine. The Tinker backend (build step 3) will mirror it."""
+from __future__ import annotations
+
+import numpy as np
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+TOPK = 20
+
+
+def pick_device(requested: str | None) -> str:
+    if requested and requested != "auto":
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+class LocalModel:
+    def __init__(self, model_cfg: dict, seed: int = 42):
+        torch.manual_seed(seed)
+        self.cfg = model_cfg
+        self.device = pick_device(model_cfg.get("device"))
+        quant = model_cfg.get("quant", "none")
+        if quant != "none":
+            raise NotImplementedError(f"quantization {quant!r} is build step 5")
+        rev = model_cfg.get("revision")
+        self.tok = AutoTokenizer.from_pretrained(model_cfg["hf_id"], revision=rev)
+        self.tok.padding_side = "left"
+        if self.tok.pad_token_id is None:
+            self.tok.pad_token = self.tok.eos_token
+        dtype = getattr(torch, model_cfg.get("dtype", "float32"))
+        self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=dtype)
+        self.model.to(self.device).eval()
+        self._modify(model_cfg.get("modification"))
+
+    def _modify(self, mod: dict | None) -> None:
+        """Smoke-test-only stand-in for a real variant: seeded Gaussian noise on every weight matrix."""
+        if not mod:
+            return
+        if mod["type"] != "weight_noise":
+            raise NotImplementedError(f"modification {mod['type']!r}")
+        gen = torch.Generator().manual_seed(int(mod["seed"]))
+        with torch.no_grad():
+            for p in self.model.parameters():
+                if p.dim() >= 2:
+                    noise = torch.randn(p.shape, generator=gen, dtype=torch.float32) * float(mod["std"])
+                    p.add_((noise * p.float().std().cpu()).to(p.device, p.dtype))
+
+    # -- prompts -----------------------------------------------------------------------------------------
+    def render(self, user_text: str) -> str:
+        """One user turn, no system prompt, generation prompt added (brief, section 7.1)."""
+        return self.tok.apply_chat_template([{"role": "user", "content": user_text}], tokenize=False,
+                                            add_generation_prompt=True)
+
+    def _encode(self, rendered: list[str]) -> dict:
+        # The chat template already wrote any beginning-of-sequence token, so none is added here.
+        enc = self.tok(rendered, return_tensors="pt", padding=True, add_special_tokens=False)
+        return {k: v.to(self.device) for k, v in enc.items()}
+
+    def list_token_ids(self, entries: list) -> list[int]:
+        """Token ids for an opener list. Strings contribute the first token of the bare and space-prefixed form."""
+        ids: list[int] = []
+        for e in entries:
+            if isinstance(e, int):
+                ids.append(e)
+                continue
+            for form in (e, " " + e):
+                enc = self.tok.encode(form, add_special_tokens=False)
+                if enc:
+                    ids.append(enc[0])
+        return sorted(set(ids))
+
+    # -- stage primitives --------------------------------------------------------------------------------
+    @torch.no_grad()
+    def first_token_logprobs(self, texts: list[str], batch_size: int) -> np.ndarray:
+        """Full-vocabulary log-probabilities of the first generated token, shape [n, vocab]."""
+        out = []
+        for i in range(0, len(texts), batch_size):
+            enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
+            logits = self.model(**enc).logits[:, -1, :].float()
+            out.append(torch.log_softmax(logits, dim=-1).cpu().numpy())
+        return np.concatenate(out, axis=0)
+
+    @torch.no_grad()
+    def generate(self, texts: list[str], max_new_tokens: int, batch_size: int) -> list[dict]:
+        """Greedy decoding. Returns, per prompt, the new tokens with their log-probability and top-20."""
+        eos = self.tok.eos_token_id
+        results = []
+        for i in range(0, len(texts), batch_size):
+            enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
+            gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False, num_beams=1,
+                                      repetition_penalty=1.0, output_logits=True, return_dict_in_generate=True,
+                                      pad_token_id=self.tok.pad_token_id)
+            new = gen.sequences[:, enc["input_ids"].shape[1]:].cpu()
+            logp = torch.log_softmax(torch.stack(gen.logits, dim=1).float(), dim=-1).cpu()  # [b, steps, vocab]
+            top = logp.topk(TOPK, dim=-1)
+            for b in range(new.shape[0]):
+                ids = new[b].tolist()
+                n = ids.index(eos) + 1 if eos in ids else len(ids)
+                ids = ids[:n]
+                results.append({
+                    "token_ids": ids,
+                    "logprobs": [float(logp[b, t, ids[t]]) for t in range(n)],
+                    "topk_ids": top.indices[b, :n].tolist(),
+                    "topk_logprobs": top.values[b, :n].tolist(),
+                    "text": self.tok.decode(ids, skip_special_tokens=True),
+                    "finish_reason": "stop" if ids and ids[-1] == eos else "length",
+                })
+        return results
+
+    @torch.no_grad()
+    def score_continuation(self, user_text: str, cont_ids: list[int], lists: dict[str, list[int]]) -> list[dict]:
+        """Teacher-forced pass over fixed text: at each position, the exact log-probability of the token that
+        is there and the logsumexp over each token list."""
+        if not cont_ids:
+            return []
+        prompt = self._encode([self.render(user_text)])["input_ids"]
+        full = torch.cat([prompt, torch.tensor([cont_ids], device=self.device)], dim=1)
+        logits = self.model(input_ids=full).logits[0, prompt.shape[1] - 1:-1, :].float()
+        logp = torch.log_softmax(logits, dim=-1).cpu()
+        rows = []
+        for t, tid in enumerate(cont_ids):
+            row = {"pos": t, "token_id": tid, "token_logprob": float(logp[t, tid])}
+            for name, ids in lists.items():
+                row[f"{name}_lse"] = float(torch.logsumexp(logp[t, ids], dim=0)) if ids else float("nan")
+            rows.append(row)
+        return rows
+
+    @torch.no_grad()
+    def perplexity(self, text: str, window: int, max_windows: int) -> dict:
+        """Perplexity over the first `max_windows` non-overlapping windows of `window` tokens."""
+        ids = self.tok.encode(text, add_special_tokens=False)
+        nll, count, used = 0.0, 0, 0
+        for i in range(0, len(ids) - 1, window):
+            chunk = ids[i:i + window]
+            if len(chunk) < 2 or used == max_windows:
+                break
+            x = torch.tensor([chunk], device=self.device)
+            logp = torch.log_softmax(self.model(input_ids=x).logits[0, :-1].float(), dim=-1)
+            nll -= float(logp.gather(1, x[0, 1:, None]).sum())
+            count += len(chunk) - 1
+            used += 1
+        return {"perplexity": float(np.exp(nll / count)), "n_tokens": count, "n_windows": used}
