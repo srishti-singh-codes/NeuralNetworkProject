@@ -1,0 +1,20 @@
+# LoRA fine-tunes for Track B (brief, section 4). Launch one with:
+#   uv run python scripts/tinker_finetune.py --run qwen3-8b-alpaca1k            (prints the estimate only)
+#   uv run python scripts/tinker_finetune.py --run qwen3-8b-alpaca1k --launch   (trains, through the budget guard)
+# Recipe choices marked PROPOSED are the code assistant's and are for the methodology lead to confirm.
+defaults:
+  base_model: Qwen/Qwen3-8B
+  rank: 32                       # brief
+  epochs: 2                      # brief says one to two
+  learning_rate: cookbook        # tinker_cookbook.hyperparam_utils.get_lr(base_model), as the brief says
+  lr_schedule: linear            # linear decay to zero, as in the cookbook's recipe
+  batch_size: 32                 # PROPOSED. The cookbook suggests 128 but also at least 100 steps; 32 gives 62 / 312 / 125 steps
+  renderer: qwen3_disable_thinking   # PROPOSED. Trains on the same prompt format the thinking-off evaluation uses
+  train_on: all_assistant_messages
+  max_length: 2048
+  seed: 42
+  save_every: 50                 # steps between resume points; one checkpoint slot, overwritten each time
+runs:
+  qwen3-8b-alpaca1k: {data: data/finetune/alpaca5k.jsonl, subset: in_1k}
+  qwen3-8b-alpaca5k: {data: data/finetune/alpaca5k.jsonl}
+  qwen3-8b-gsm8k2k:  {data: data/finetune/gsm8k2k.jsonl}

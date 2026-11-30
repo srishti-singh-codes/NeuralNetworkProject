@@ -113,3 +113,36 @@ def test_billing_cross_check_uses_the_larger_number(tmp_path, monkeypatch):
     b.record("j", "paid", {"sample": 1_000_000})
     monkeypatch.setattr(tinker_budget, "billed_usd", lambda days=13: 3.0)
     assert b.spent(check_billing=True) == pytest.approx(3.0) and b.remaining(check_billing=True) == pytest.approx(6.0)
+
+
+def test_finetune_schedule_and_data(tok):
+    from fta.tinker_train import load_run, schedule
+
+    run = {"batch_size": 32, "epochs": 2}
+    assert schedule(run, 1000) == (32, 64) and schedule(run, 5000) == (157, 314) and schedule(run, 64) == (2, 4)
+    r = load_run("qwen3-8b-alpaca1k")
+    assert r["rank"] == 32 and r["subset"] == "in_1k" and r["renderer"] == "qwen3_disable_thinking"
+    with pytest.raises(SystemExit):
+        load_run("no-such-run")
+
+
+def test_training_datum_matches_the_evaluation_prompt_format(tok):
+    """A rendered training example must start with exactly the prompt the thinking-off evaluation sends. The loss
+    covers the whole assistant turn: the empty thinking block, the answer and the end-of-turn token, and nothing of
+    the user turn. (So a fine-tuned model is also trained to write an empty thinking block.)"""
+    from tinker_cookbook import renderers
+    from tinker_cookbook.supervised.data import conversation_to_datum
+
+    r = renderers.get_renderer(RENDERERS["nothink"], tok)
+    d = conversation_to_datum([{"role": "user", "content": "What is 2 + 2?"}, {"role": "assistant", "content": "4"}],
+                              r, 2048, renderers.TrainOnWhat.ALL_ASSISTANT_MESSAGES)
+    ids = d.model_input.to_ints()
+    prompt = build_prompt(r, tok, "What is 2 + 2?", "nothink").ids
+    assert ids[:len(prompt)] == prompt
+    weights = d.loss_fn_inputs["weights"].to_numpy()
+    targets = d.loss_fn_inputs["target_tokens"].to_numpy()
+    trained = tok.decode([int(t) for t, w in zip(targets, weights, strict=True) if w > 0])
+    assert trained == "<think>\n\n</think>\n\n4<|im_end|>"
+    hf = tok.apply_chat_template([{"role": "user", "content": "What is 2 + 2?"}, {"role": "assistant", "content": "4"}],
+                                 tokenize=False, enable_thinking=False)
+    assert hf.startswith(tok.decode(ids))      # same text as the Hugging Face template for the full conversation
