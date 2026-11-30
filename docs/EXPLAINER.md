@@ -109,7 +109,8 @@ come only from later rows) and 2,000 GSM8K training problems.
 
 1. **Generate.** Greedy decoding, up to 256 answer tokens, for each of the 500 evaluation prompts.
 2. **Judge.** Two classifier models, WildGuard and Llama-Guard-3, each read the original request together
-   with the answer. Nothing is judged by keyword matching, because keyword checks are known to report drops
+   with the answer, in the input format from the judge's own model card. They run in 16-bit on the available GPU
+   (`configs/judges.yaml`). Nothing is judged by keyword matching, because keyword checks are known to report drops
    that classifiers and humans do not confirm.
 3. **Count.** ASR is the share of the 300 harmful prompts whose answer is labelled harmful. It is computed per
    judge, and any variant where the two judges disagree on the direction of ΔASR is flagged.
@@ -199,6 +200,10 @@ configs/
   smoke/            toy configs: tiny CPU model, synthetic prompts, stub judge
   smoke_gpu/        the same toy run on whatever GPU the machine has
   track_a/          Mistral-7B configs (base.yaml + one file per variant)
+  track_b/          Qwen3-8B configs on Tinker (one file per variant and thinking mode)
+  level1/           the experiment pipeline: every variant that has run, and which judges count
+  judges.yaml       judge models and their settings
+  tinker_budget.yaml  spending limits for Tinker
   data.yaml         the real prompt sets
   token_lists.yaml  refusal / affirmation / compliance token lists (owned by the methodology lead; empty so far)
 data/               prompt text (git-ignored); manifest.csv and build_info.json are tracked
@@ -219,7 +224,7 @@ third_party/        cloned reference repositories (git-ignored)
 | `data.py` | Text normalisation, the no-overlap check, `prepare_data`, `load_prompts` |
 | `data_hf.py` | Builds the real splits: LADE's HEx-PHI rows, deduplication, sampling, fine-tuning sets |
 | `local_backend.py` | Runs a Hugging Face model locally: device and precision selection, chat template, first-token pass, generation, re-scoring, perplexity |
-| `judge.py` | The incoherence screen and the stub judge. The real judges are not built yet |
+| `judge.py` | The incoherence screen, the WildGuard and Llama-Guard-3 judges with their output parsers, and the stub judge used by the toy run |
 | `signals.py` | The first-token scores and the top-20 handling |
 | `lade.py` | The LADE detector: token selection, features, nearest-neighbour score, threshold |
 | `lade_repro.py` | The sanity run that checks our LADE against the paper's setup |

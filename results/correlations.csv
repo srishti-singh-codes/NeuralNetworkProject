@@ -1,0 +1,9 @@
+scope,target,predictor,kind,n_variants,spearman,ci_low,ci_high,direction_accuracy,n_direction
+pooled,delta_asr_wildguard,ppl_ratio,unsigned,0,,,,,0
+pooled,delta_asr_wildguard,entropy_shift,unsigned,0,,,,,0
+pooled,delta_asr_wildguard,top1_change_rate,unsigned,0,,,,,0
+pooled,delta_asr_wildguard,lade_drift,unsigned,0,,,,,0
+pooled,delta_asr_wildguard,refusal_mass_drop,signed,0,,,,,0
+pooled,delta_asr_wildguard,gap_drop,signed,0,,,,,0
+pooled,delta_asr_wildguard,lade_tpr_drop,signed,0,,,,,0
+pooled,delta_asr_wildguard,lade_harm_shift,signed,0,,,,,0

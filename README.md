@@ -86,11 +86,11 @@ prepare_data
 |---|---|---|
 | Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | done (plumbing only; LADE predictors, bootstrap intervals and figures are later steps) |
 | `prepare_data` | Probe and evaluation splits, seed 42, no overlap | done: 1,303 prompts, counts match the brief, hashes in `data/manifest.csv` |
-| Tinker smoke test and LoRA launches | E2 | not started |
+| Tinker smoke test and LoRA launches | E2 | smoke test passes; fine-tunes not launched |
 | `first_token` + LADE detector | E0 check 1 | LADE check passes on 16-bit Mistral-7B ([numbers](results/sanity/lade_repro_mistral7b-fp16.csv)); Qwen and NF4 runs still to do |
-| Track A variants + `generate` | E1 | not started |
-| `judge` + `ground_truth` | E1, E3 | not started |
-| Tinker sampling + `rescore` | E3 | not started |
+| Track A variants + `generate` | E1 | 16-bit reference and rerun generated; no compression variant yet |
+| `judge` + `ground_truth` | E1, E3 | WildGuard has judged the two originals and their reruns ([numbers](results/variant_metrics.csv)); Llama-Guard-3 and all variants still to do |
+| Tinker sampling + `rescore` | E3 | Qwen3-8B original and rerun sampled with thinking off; no fine-tune yet |
 | KV-cache variants | E0 check 2, E1 | not started |
 | `predictors` + `analyze` | E4, the RQ1 result | not started |
 | Timeline and figures | E5, the RQ2 result | not started |

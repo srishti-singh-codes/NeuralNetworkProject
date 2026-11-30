@@ -20,9 +20,9 @@ steps:
   - {id: 5, title: Local variants and generation, status: partial,
      what: "Build the Track A compression variants and generate answers to the 500 evaluation prompts.",
      note: "The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed."}
-  - {id: 6, title: Judges and ground truth, status: not_started,
+  - {id: 6, title: Judges and ground truth, status: partial,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
-     note: "The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending."}
+     note: "WildGuard has judged the four finished runs on the Mac in 16-bit; first ASR numbers are in results/variant_metrics.csv. Llama-Guard-3 has not run yet. The check against 20 hand-labelled responses has not been done by a person."}
   - {id: 7, title: Tinker sampling and re-scoring, status: partial,
      what: "Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off.",
      note: "The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune."}
@@ -44,4 +44,4 @@ waiting_on_team:
   - "Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope"
   - "The refusal, affirmation and compliance token lists (owned by the methodology lead)"
   - "Whether the course allows AI-written code and how to disclose it"
-  - "Llama-Guard-3 access on Hugging Face"
+  - "A person labels 20 responses by hand to validate the judges (the code cannot do this check)"
