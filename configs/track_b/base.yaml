@@ -1,0 +1,29 @@
+# Track B: Qwen3-8B on Tinker. Shared settings; one file per variant and thinking mode inherits this.
+family: qwen3-8b
+track: B
+backend: tinker
+original: qwen3-8b-base
+rerun_of: null
+seed: 42
+model:
+  base_model: Qwen/Qwen3-8B
+  model_path: null            # tinker://... for a fine-tuned adapter
+  seed: 42
+data:
+  source: hf
+  dir: data
+first_token:
+  batch_size: 32              # requests sent together; also the checkpoint size
+generation:
+  max_new_tokens: 256
+  max_thinking_tokens: 1000
+  batch_size: 32
+  shuffle_seed: null
+perplexity:
+  text_file: data/wikitext2_test.txt
+  window: 1024
+  max_windows: 40
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+token_lists: configs/token_lists.yaml
+outputs_dir: outputs

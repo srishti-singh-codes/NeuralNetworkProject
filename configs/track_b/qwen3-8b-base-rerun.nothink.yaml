@@ -1,0 +1,7 @@
+inherits: base.yaml
+variant_id: qwen3-8b-base-rerun
+mode: nothink
+rerun_of: qwen3-8b-base
+original_config: configs/track_b/qwen3-8b-base.nothink.yaml
+generation:
+  shuffle_seed: 7

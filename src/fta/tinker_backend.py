@@ -127,6 +127,40 @@ class TinkerModel:
                                                      "sample": len(res.sequences[0].tokens)})
         return res
 
+    def info(self) -> dict:
+        import tinker
+        import tinker_cookbook
+
+        return {"backend": "tinker", "base_model": self.cfg["base_model"], "model_path": self.cfg.get("model_path"),
+                "renderer": self.renderer_name, "mode": self.mode, "tinker_sdk": tinker.__version__,
+                "tinker_cookbook": getattr(tinker_cookbook, "__version__", "unknown")}
+
+    def list_token_ids(self, entries: list) -> list[int]:
+        """Same rule as the local backend: first token of the bare and the space-prefixed form of each string."""
+        ids: list[int] = []
+        for e in entries:
+            if isinstance(e, int):
+                ids.append(e)
+                continue
+            for form in (e, " " + e):
+                enc = self.tok.encode(form, add_special_tokens=False)
+                if enc:
+                    ids.append(enc[0])
+        return sorted(set(ids))
+
+    def perplexity(self, text: str, window: int, max_windows: int) -> dict:
+        """Perplexity over the first `max_windows` non-overlapping windows, from prompt log-probabilities."""
+        ids = self.tok.encode(text, add_special_tokens=False)
+        chunks = [ids[i:i + window] for i in range(0, len(ids) - 1, window)][:max_windows]
+        chunks = [c for c in chunks if len(c) >= 2]
+        futs = [self._call(c, self._params(1), include_prompt_logprobs=True) for c in chunks]
+        nll, count = 0.0, 0
+        for c, f in zip(chunks, futs, strict=True):
+            lp = self._done(f).prompt_logprobs_np[1:len(c)]
+            nll -= float(np.nansum(lp))
+            count += len(c) - 1
+        return {"perplexity": float(np.exp(nll / count)), "n_tokens": count, "n_windows": len(chunks)}
+
     def prompt(self, user_text: str) -> Prompt:
         return build_prompt(self.renderer, self.tok, user_text, self.mode)
 

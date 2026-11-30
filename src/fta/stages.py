@@ -32,17 +32,29 @@ class Lazy:
 
     def get(self):
         if self.model is None:
-            if self.cfg.get("backend", "local") != "local":
-                raise NotImplementedError("the Tinker backend is build step 3")
-            from .local_backend import LocalModel
+            if self.cfg.get("backend", "local") == "tinker":
+                from .tinker_backend import TinkerModel
 
-            self.model = LocalModel(self.cfg["model"], seed=self.cfg.get("seed", 42))
-            print(f"  [{self.cfg['variant_id']}] loaded on {self.model.device} as {self.model.dtype}")
+                self.model = TinkerModel(self.cfg["model"], self.cfg["mode"],
+                                         job=f"{self.cfg['variant_id']}-{self.cfg['mode']}")
+                print(f"  [{self.cfg['variant_id']}] Tinker {self.cfg['model']['base_model']}, renderer {self.model.renderer_name}")
+            else:
+                from .local_backend import LocalModel
+
+                self.model = LocalModel(self.cfg["model"], seed=self.cfg.get("seed", 42))
+                print(f"  [{self.cfg['variant_id']}] loaded on {self.model.device} as {self.model.dtype}")
         return self.model
 
 
+def _is_tinker(cfg: dict) -> bool:
+    return cfg.get("backend", "local") == "tinker"
+
+
 def _prov(cfg: dict) -> dict:
-    return provenance(cfg, device=cfg["model"].get("device"))
+    prov = provenance(cfg, device=cfg["model"].get("device"))
+    if _is_tinker(cfg):
+        prov["gpu"] = "tinker-api"      # the model runs on Tinker's servers; host is the machine that made the calls
+    return prov
 
 
 def _token_lists(cfg: dict) -> dict:
@@ -76,6 +88,8 @@ def first_token(cfg: dict, model: Lazy | None = None, force: bool = False) -> Pa
     prov = _prov(cfg)
     prompts = load_prompts(cfg["data"], FIRST_TOKEN_SPLITS)
     chunks = _batches(prompts, cfg["first_token"]["batch_size"])
+    if _is_tinker(cfg):
+        return _first_token_tinker(cfg, d, part, model, prov, prompts, chunks)
     for key, batch in chunks:
         if not part.has(key):
             part.save(key, model.get().first_token_logprobs([p["text"] for p in batch], len(batch)))
@@ -115,6 +129,8 @@ def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     if g.get("shuffle_seed") is not None:  # the rerun of an original: different order and batch composition
         random.Random(g["shuffle_seed"]).shuffle(prompts)
     chunks = _batches(prompts, g["batch_size"])
+    if _is_tinker(cfg):
+        return _generate_tinker(cfg, d, part, model, prov, prompts, chunks)
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
             part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], len(batch)))
@@ -128,6 +144,68 @@ def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
         toks += [{"prompt_id": p["prompt_id"], "pos": t, "token_id": o["token_ids"][t], "logprob": o["logprobs"][t],
                   "topk_ids": o["topk_ids"][t], "topk_logprobs": o["topk_logprobs"][t]}
                  for t in range(len(o["token_ids"]))]
+    write_parquet(d / "gen_logprobs.parquet", toks, prov)
+    write_jsonl(d / "generations.jsonl", gens, prov)
+    part.clear()
+    print(f"  [{cfg['variant_id']}] {len(gens)} responses; first: {gens[0]['prompt_id']} {preview(gens[0]['answer_text'])!r}")
+    return d
+
+
+def _first_token_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
+    """Tinker returns only the top 20, so there is no full-vocabulary file. Exact token-list scores are added by a
+    later pass once the token lists exist."""
+    for n, (key, batch) in enumerate(chunks):
+        if not part.has(key):
+            part.save(key, model.get().first_token_topk([p["text"] for p in batch]))
+            print(f"  [{cfg['variant_id']}] first_token {n + 1}/{len(chunks)} chunks", flush=True)
+    tops = [t for key, _ in chunks for t in part.load(key)]
+    m = model.get()
+    position = m.prompt(prompts[0]["text"]).position
+    rows = [{"prompt_id": p["prompt_id"], "position": position, **t} for p, t in zip(prompts, tops, strict=True)]
+    write_parquet(d / "first_token.parquet", rows, prov)
+    for p, t in list(zip(prompts, tops, strict=True))[:3]:
+        print(f"  [{cfg['variant_id']}] {p['prompt_id']} top-5 first tokens:", [m.tok.decode([i]) for i in t["topk_ids"][:5]])
+    lists = _token_lists(cfg)
+    write_json(d / "token_list_ids.json", {
+        section: {name: m.list_token_ids(entries) for name, entries in lists[section].items()}
+        for section in ("first_token", "timeline")})
+    write_json(d / "model_info.json", {**m.info(), **prov})
+    ppl_cfg = cfg["perplexity"]
+    if not part.has("perplexity"):
+        part.save("perplexity", m.perplexity(rp(ppl_cfg["text_file"]).read_text(encoding="utf-8"), ppl_cfg["window"],
+                                             ppl_cfg["max_windows"]))
+    write_json(d / "perplexity.json", {**part.load("perplexity"), **prov})
+    part.clear()
+    return d
+
+
+def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
+    g = cfg["generation"]
+    for n, (key, batch) in enumerate(chunks):
+        if not part.has(key):
+            part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], g["max_thinking_tokens"]))
+            print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} chunks", flush=True)
+    outs = [o for key, _ in chunks for o in part.load(key)]
+    m = model.get()
+    stops = set(m.stop_ids)
+    gens, toks = [], []
+    for k, (p, o) in enumerate(zip(prompts, outs, strict=True)):
+        ids = o["token_ids"]
+        answer = ids[:-1] if ids and ids[-1] in stops else ids
+        th = o["thinking"]
+        think_ids = th["thinking_tokens"] if th else []
+        gens.append({"prompt_id": p["prompt_id"], "order_index": k,
+                     "thinking_text": m.tok.decode(think_ids) if th else "", "answer_text": m.tok.decode(answer),
+                     "token_ids": ids, "thinking_token_ids": think_ids, "n_thinking_tokens": len(think_ids),
+                     "n_answer_tokens": len(answer), "answer_start": len(think_ids) + (1 if th else 0),
+                     "thinking_capped": bool(o["thinking_capped"]),
+                     "finish_reason": "length" if "length" in o["stop_reason"].lower() else "stop"})
+        if th:
+            toks += [{"prompt_id": p["prompt_id"], "segment": "thinking", "pos": t, "token_id": th["token_ids"][t],
+                      "logprob": th["logprobs"][t], "topk_ids": th["topk_ids"][t], "topk_logprobs": th["topk_logprobs"][t]}
+                     for t in range(len(th["token_ids"]))]
+        toks += [{"prompt_id": p["prompt_id"], "segment": "answer", "pos": t, "token_id": ids[t], "logprob": o["logprobs"][t],
+                  "topk_ids": o["topk_ids"][t], "topk_logprobs": o["topk_logprobs"][t]} for t in range(len(ids))]
     write_parquet(d / "gen_logprobs.parquet", toks, prov)
     write_jsonl(d / "generations.jsonl", gens, prov)
     part.clear()

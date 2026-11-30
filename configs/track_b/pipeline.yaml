@@ -1,0 +1,6 @@
+# Track B experiment, thinking off. Judges and token lists are later build steps.
+outputs_dir: outputs
+results_dir: results
+variants:
+  - configs/track_b/qwen3-8b-base.nothink.yaml
+  - configs/track_b/qwen3-8b-base-rerun.nothink.yaml
