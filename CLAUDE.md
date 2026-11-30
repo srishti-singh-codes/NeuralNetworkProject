@@ -21,7 +21,7 @@ When time is short, a smaller experiment that finishes is worth more than a larg
 
 ## Commands
 
-- Install: `uv sync --extra dev` (add `--extra data` for the Hugging Face prompt sets, `--extra cuda` on an NVIDIA machine)
+- Install: `uv sync --extra dev --extra data --extra tinker` (add `--extra cuda` on an NVIDIA machine)
 - Tests: `uv run pytest -q` (fast, no downloads); `FTA_SMOKE=1 uv run pytest -q` adds the end-to-end run on a tiny CPU model
 - Lint: `uv run ruff check .`
 - Whole pipeline: `uv run python scripts/run_pipeline.py --config configs/<name>/pipeline.yaml`

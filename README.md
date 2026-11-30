@@ -44,7 +44,7 @@ results yet. Every number that later appears here comes from our own runs.
 
 ```bash
 git clone <this repo> && cd NeuralNetworkProject
-uv sync --extra dev                       # Python 3.11 and dependencies
+uv sync --extra dev --extra data --extra tinker   # Python 3.11 and dependencies
 uv run pytest -q                          # fast unit tests, no downloads
 FTA_SMOKE=1 uv run pytest -q              # plus the end-to-end smoke run (downloads a 135M model once)
 uv run python scripts/run_pipeline.py --config configs/smoke/pipeline.yaml   # every stage, five toy variants

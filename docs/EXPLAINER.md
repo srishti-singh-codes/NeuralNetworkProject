@@ -328,7 +328,7 @@ our setup differs from the paper's (for example, the paper builds the detector o
 ## 9. How to run things
 
 ```bash
-uv sync --extra dev --extra data          # install (add --extra cuda on an NVIDIA machine)
+uv sync --extra dev --extra data --extra tinker   # install (add --extra cuda on an NVIDIA machine)
 uv run pytest -q                          # fast tests
 FTA_SMOKE=1 uv run pytest -q              # plus the end-to-end toy run
 uv run python scripts/run_pipeline.py --config configs/smoke_gpu/pipeline.yaml   # toy run on this machine's GPU

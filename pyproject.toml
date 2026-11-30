@@ -22,6 +22,8 @@ dependencies = [
 data = ["datasets>=3.0", "huggingface-hub>=0.26"]
 # Steps 5-6, NVIDIA machines only: 4-bit loading for Mistral variants and the judges.
 cuda = ["bitsandbytes>=0.44"]
+# Track B: the Tinker API client and its cookbook (renderers, hyperparameter helpers).
+tinker = ["tinker>=0.41.0", "tinker-cookbook>=0.7.1"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [build-system]
