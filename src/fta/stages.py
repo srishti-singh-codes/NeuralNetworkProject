@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 import shutil
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -370,12 +371,74 @@ def predictors(pipe: dict) -> pd.DataFrame:
             tm = pd.read_parquet(dm / "first_token.parquet").set_index("prompt_id").loc[[p["prompt_id"] for p in probe]]
             row.update(signals.topk_only_predictors(np.stack(tm.topk_ids.to_numpy()), np.stack(tm.topk_logprobs.to_numpy()),
                                                     np.stack(tv.topk_ids.to_numpy()), np.stack(tv.topk_logprobs.to_numpy()), harmful))
-        row.update({name: np.nan for name in signals.PENDING})
+        row.update(_lade_predictors(c, o))
         rows.append(row)
     df = pd.DataFrame(rows)
     _parts(pipe).mkdir(parents=True, exist_ok=True)
     df.to_csv(_parts(pipe) / "predictors.csv", index=False)
     return df
+
+
+def _first_token_matrix(cfgs: list[dict], prompt_ids: list[str]) -> tuple[list[np.ndarray], np.ndarray]:
+    """First-token probabilities of each config's run for the given prompts, on a shared set of token columns.
+    Full distributions if every run saved them; otherwise the saved top-20, zero-filled, on the union of the token
+    ids that appear. Returns (one [n, n_columns] matrix per config, the token id of each column)."""
+    dirs = [run_dir(c) for c in cfgs]
+    if all((d / "first_token_full.npz").exists() for d in dirs):
+        mats = []
+        for d in dirs:
+            z = np.load(d / "first_token_full.npz")
+            idx = {p: i for i, p in enumerate(z["prompt_ids"].tolist())}
+            mats.append(np.exp(z["logprobs"][[idx[p] for p in prompt_ids]].astype(np.float64)))
+        return mats, np.arange(mats[0].shape[1])
+    tables = [pd.read_parquet(d / "first_token.parquet").set_index("prompt_id").loc[prompt_ids] for d in dirs]
+    cols = np.unique(np.concatenate([np.concatenate(t.topk_ids.to_numpy()) for t in tables]))
+    where = {int(t): j for j, t in enumerate(cols)}
+    mats = []
+    for t in tables:
+        m = np.zeros((len(prompt_ids), len(cols)))
+        for i, (ids, lps) in enumerate(zip(t.topk_ids, t.topk_logprobs, strict=True)):
+            m[i, [where[int(x)] for x in ids]] = np.exp(np.asarray(lps, dtype=np.float64))
+        mats.append(m)
+    return mats, cols
+
+
+@lru_cache(maxsize=4)
+def _tokenizer(name: str):
+    from transformers import AutoTokenizer
+
+    return AutoTokenizer.from_pretrained(name)
+
+
+def _lade_predictors(c: dict, o: dict) -> dict:
+    """LADE built on the original's extraction prompts and frozen, then applied to the probe prompts under the
+    original and under the variant. The primary version sees only the top 20 first-token probabilities everywhere
+    (what an API returns); runs that saved full distributions also get a `_full` version."""
+    from . import lade
+
+    groups = {k: [p["prompt_id"] for p in load_prompts(c["data"], (k[0],), k[1])]
+              for k in (("lade_harmful", "harmful"), ("lade_benign", "benign"))}
+    probe = load_prompts(c["data"], ("probe",))
+    harmful = np.array([p["label"] == "harmful" for p in probe])
+    ids = groups[("lade_harmful", "harmful")] + groups[("lade_benign", "benign")] + [p["prompt_id"] for p in probe]
+    (pm, pv), cols = _first_token_matrix([o, c], ids)
+    n_h, n_b = len(groups[("lade_harmful", "harmful")]), len(groups[("lade_benign", "benign")])
+    tok = _tokenizer(o["model"].get("hf_id") or o["model"]["base_model"])
+    special = {j for j, t in enumerate(cols) if int(t) in set(tok.all_special_ids)}
+
+    def decode(j: int) -> str:
+        return tok.decode([int(cols[j])])
+
+    full_saved = len(cols) == len(tok) or (run_dir(c) / "first_token_full.npz").exists() and (run_dir(o) / "first_token_full.npz").exists()
+    versions = {"": {"top_m": lade.TOP_M, "select_from_top_m": True}}
+    if full_saved:
+        versions["_full"] = {}
+    out: dict = {}
+    for suffix, kw in versions.items():
+        built = lade.build(pm[:n_h], pm[n_h:n_h + n_b], decode, special, seed=c.get("seed", 42), **kw)
+        res = lade.transfer(built, pm[n_h + n_b:], pv[n_h + n_b:], harmful)
+        out.update({f"{k}{suffix}": v for k, v in res.items()})
+    return out
 
 
 def _guard_results_dir(pipe: dict, cfgs: list[dict]) -> None:
@@ -423,7 +486,8 @@ def analyze(pipe: dict) -> Path:
     correlations(vm).to_csv(out / "correlations.csv", index=False)
     write_json(out / "results_meta.json", {
         "pending_predictors": signals.PENDING,
-        "pending": ["bootstrap intervals (build step 9)", "figures (build step 10)"],
+        "pending": ["bootstrap intervals (build step 9)", "figures (build step 10)",
+                    "refusal_mass_drop and gap_drop need the opener token lists"],
         "stub_judge": any(STUB in c["judges"] for c in cfgs),
         "synthetic_prompts": any(is_synthetic(c["data"]) for c in cfgs),
         "n_variants": len(cfgs)})

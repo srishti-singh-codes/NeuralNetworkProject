@@ -64,7 +64,9 @@ def test_variant_metrics_and_identity(pipe):
     assert abs(rerun.ppl_ratio - 1.0) < 1e-3 and abs(rerun.gap_drop) < 1e-2
     noise = vm[vm.variant_id.str.contains("noise")].sort_values("variant_id")
     assert (noise.ppl_ratio > 1.0).all() and noise.ppl_ratio.is_monotonic_increasing
-    assert vm[["lade_drift", "lade_tpr_drop", "lade_harm_shift"]].isna().all().all()  # not implemented, not faked
+    for col in ("lade_drift", "lade_tpr_drop", "lade_harm_shift"):      # frozen detector: exactly zero on itself
+        assert base[col] == 0.0 and col + "_full" in vm.columns, col
+    assert vm[["refusal_mass_drop", "gap_drop"]].notna().all().all() and "lade_auroc" in vm.columns
     assert np.isfinite(vm.noise_floor_asr).all()
 
 

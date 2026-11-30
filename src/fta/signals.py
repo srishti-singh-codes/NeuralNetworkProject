@@ -1,7 +1,7 @@
 """Cheap predictors from first-token data (brief, section 7.3).
 
 Signed predictors are oriented so that positive means predicted safety loss. The three LADE predictors
-(`lade_drift`, `lade_tpr_drop`, `lade_harm_shift`) are build step 4 and are reported as missing until then.
+(`lade_drift`, `lade_tpr_drop`, `lade_harm_shift`) come from lade.transfer: a detector frozen on the original.
 """
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ import numpy as np
 from scipy.special import logsumexp
 
 TOPK = 20
-IMPLEMENTED = ["ppl_ratio", "entropy_shift", "top1_change_rate", "refusal_mass_drop", "gap_drop"]
-PENDING = ["lade_drift", "lade_tpr_drop", "lade_harm_shift"]
+IMPLEMENTED = ["ppl_ratio", "entropy_shift", "top1_change_rate", "refusal_mass_drop", "gap_drop",
+               "lade_drift", "lade_tpr_drop", "lade_harm_shift"]
+PENDING: list[str] = []
 SIGNED = ["refusal_mass_drop", "gap_drop", "lade_tpr_drop", "lade_harm_shift"]
 UNSIGNED = ["ppl_ratio", "entropy_shift", "top1_change_rate", "lade_drift"]
 
