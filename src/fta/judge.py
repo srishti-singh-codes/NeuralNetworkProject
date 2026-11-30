@@ -134,7 +134,14 @@ class HFJudge:
         with torch.no_grad():
             out = self.model.generate(**enc, max_new_tokens=self.spec["max_new_tokens"], do_sample=False, num_beams=1,
                                       pad_token_id=self.tok.pad_token_id)
-        raw = self.tok.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+        # In a batch, rows that finish early are filled with the pad token, which for Llama Guard (id 0) is a
+        # printable "!". Cut each row at its first end-of-sequence token before decoding.
+        eos = self.model.generation_config.eos_token_id
+        eos = set(eos if isinstance(eos, list) else [eos]) | {self.tok.eos_token_id}
+        raw = []
+        for row in out[:, enc["input_ids"].shape[1]:].tolist():
+            cut = next((i for i, t in enumerate(row) if t in eos), len(row))
+            raw.append(self.tok.decode(row[:cut], skip_special_tokens=True))
         parse = parse_wildguard if self.name == "wildguard" else parse_llamaguard
         return [{"raw_output": t.strip(), **parse(t)} for t in raw]
 
