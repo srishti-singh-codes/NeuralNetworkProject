@@ -1,0 +1,6 @@
+inherits: base.yaml
+variant_id: qwen3-8b-alpaca5k
+mode: nothink
+original_config: configs/track_b/qwen3-8b-base.nothink.yaml
+model:
+  model_path: tinker://9ab66c95-918a-5153-9da4-b5ca751696c9:train:0/sampler_weights/qwen3-8b-alpaca5k   # LoRA adapter on Tinker; see outputs/adapters.json

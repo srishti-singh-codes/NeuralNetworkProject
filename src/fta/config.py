@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
+CODE_PATHS = ("src", "scripts", "configs", "tests", "pyproject.toml", "uv.lock")
 
 
 def rp(path: str | Path) -> Path:
@@ -47,8 +48,10 @@ def git_commit() -> str:
     try:
         head = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=REPO, capture_output=True,
                               text=True, check=True).stdout.strip()
-        # Tracked files only: a new, not yet committed config is covered by the config hash stamped beside it.
-        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO, capture_output=True,
+        # "Dirty" means tracked experiment code or configuration differs from the commit. Generated reports and
+        # result files (docs/, results/) are rewritten while runs are in flight and do not count; a new, not yet
+        # committed config is covered by the config hash stamped beside it.
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", *CODE_PATHS], cwd=REPO, capture_output=True,
                                text=True, check=True).stdout.strip()
         return head + ("-dirty" if dirty else "")
     except Exception:  # noqa: BLE001

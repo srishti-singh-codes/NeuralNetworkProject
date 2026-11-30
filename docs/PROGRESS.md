@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 17:27 by `scripts/progress.py` at commit `134962e` (27 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 17:42 by `scripts/progress.py` at commit `74515d8` (28 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -17,11 +17,11 @@ Generated 2026-11-30 17:27 by `scripts/progress.py` at commit `134962e` (27 comm
 |---|---|---|---|---|
 | 1 | Scaffold | Done | Package, configs, provenance stamping and all eight stages, proven end to end on a tiny CPU model. | Plumbing only: synthetic prompts and a stub judge. |
 | 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. |
-| 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke tests pass. The training script is written and dry-run on the free model; the three benign fine-tunes are estimated at $0.79 and wait for the project lead's go-ahead. The two extra fine-tunes are not chosen. |
+| 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke tests pass. The three benign fine-tunes (Alpaca 1k, Alpaca 5k, GSM8K 2k) are trained for $0.79. The two extra fine-tunes are not chosen. |
 | 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
 | 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed. |
 | 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. Hand validation is done on 40 responses: the judges agree with the labeller on 16 to 18 of 20 per model, on a sample chosen to be hard. |
-| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune. |
+| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original, its rerun and the three benign fine-tunes are sampled with thinking off (500 responses each). Still to do: thinking on, re-scoring and exact token-list scores. |
 | 8 | KV-cache variants | Running | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | Hooks match the authors' code and the perplexity ratios behave as published (KV-4: 1.027). The four variants are generating on the Mac; not judged yet. |
 | 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not. |
 | 10 | Timeline and figures | Not started | The RQ2 timeline score and the three poster figures. |  |

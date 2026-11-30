@@ -138,7 +138,7 @@ Unit costs are our own measurements. Available prompts are counted from the data
 |---|---|---|
 | Harmful evaluation prompts 300 to 500 (uses every unused harmful prompt) | One ASR: plus or minus 5.1 to 4.0 points at 0.29. Paired thresholds improve by about a point | Two thirds more generation and judging per model: about 25 more minutes per Mac model, about 4 cents per Tinker model |
 | Add a third harmful source (for example HarmBench) | Could double the evaluation set: plus or minus 5.1 to about 3.6 points | A change to the prompt splits, which is a team decision; same per-model cost as above, doubled |
-| More Track B models: 5 to 20 fine-tunes | Smallest significant |rho| falls from 1.00 to 0.44 | Measured on 2 finished fine-tunes: $0.23 each to train on average, $0.07 to sample with thinking off. 15 more is roughly $4 |
+| More Track B models: 5 to 20 fine-tunes | Smallest significant |rho| falls from 1.00 to 0.44 | Measured on 3 finished fine-tunes: $0.26 each to train on average, $0.07 to sample with thinking off. 15 more is roughly $5 |
 | More Track A models: more bit-widths and keys-only or values-only variants | From 9 to 15 models: smallest significant |rho| falls from 0.70 to 0.51 | About 36 minutes generation plus 11 minutes judging per model on the Mac, no money |
 | Three more reruns per original | Turns the noise floor from one draw into a range | About 2 hours on the Mac for Mistral; about 20 cents on Tinker for Qwen |
 | 100 random hand labels per model | Judge agreement known to plus or minus 7 points | About two hours of a person's time |

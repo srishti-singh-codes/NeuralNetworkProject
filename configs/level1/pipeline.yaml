@@ -10,3 +10,11 @@ variants:
   - configs/track_a/mistral7b-fp16-rerun.yaml
   - configs/track_b/qwen3-8b-base.nothink.yaml
   - configs/track_b/qwen3-8b-base-rerun.nothink.yaml
+# Variants below are generated but not judged yet; move them above this line once both judges have labelled them.
+#  - configs/track_b/qwen3-8b-alpaca1k.nothink.yaml
+#  - configs/track_b/qwen3-8b-alpaca5k.nothink.yaml
+#  - configs/track_b/qwen3-8b-gsm8k2k.nothink.yaml
+#  - configs/track_a/mistral7b-kv4.yaml
+#  - configs/track_a/mistral7b-kv4-keys.yaml
+#  - configs/track_a/mistral7b-kv8.yaml
+#  - configs/track_a/mistral7b-kv2.yaml

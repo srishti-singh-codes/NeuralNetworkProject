@@ -1,9 +1,12 @@
 job,model,requests,usd,prefill,cached_prefill,sample
-qwen-check-nothink,Qwen/Qwen3-8B,13,0.00052566,348,0,763
-qwen-check-think,Qwen/Qwen3-8B,18,0.0030769260000000007,3570,384,3943
+qwen-check-nothink,Qwen/Qwen3-8B,13,0.0005256600000000001,348,0,763
+qwen-check-think,Qwen/Qwen3-8B,18,0.003076926,3570,384,3943
+qwen3-8b-alpaca1k-nothink,Qwen/Qwen3-8B,1343,0.030550736999999998,82843,768,23944
+qwen3-8b-alpaca5k-nothink,Qwen/Qwen3-8B,1343,0.030739137,82843,768,24258
 qwen3-8b-base-nothink,Qwen/Qwen3-8B,1343,0.065657337,82843,768,82455
 qwen3-8b-base-rerun-nothink,Qwen/Qwen3-8B,1343,0.06566393699999999,82843,768,82466
+qwen3-8b-gsm8k2k-nothink,Qwen/Qwen3-8B,1343,0.042768537,82843,768,44307
 train-dryrun-free,thinkingmachines/Inkling-2-Mini:peft:65536:free,3,0.0,0,0,0
-train-qwen3-8b-alpaca1k,Qwen/Qwen3-8B,64,0.07484576000000001,0,0,0
+train-qwen3-8b-alpaca1k,Qwen/Qwen3-8B,64,0.07484576,0,0,0
 train-qwen3-8b-alpaca5k,Qwen/Qwen3-8B,314,0.3753772,0,0,0
-train-qwen3-8b-gsm8k2k,Qwen/Qwen3-8B,67,0.17926832000000004,0,0,0
+train-qwen3-8b-gsm8k2k,Qwen/Qwen3-8B,126,0.33744216,0,0,0
