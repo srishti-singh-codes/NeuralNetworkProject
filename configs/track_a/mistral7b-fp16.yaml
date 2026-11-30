@@ -1,0 +1,2 @@
+inherits: base.yaml
+variant_id: mistral7b-fp16

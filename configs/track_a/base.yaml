@@ -1,0 +1,47 @@
+# Track A: compression of Mistral-7B-Instruct-v0.2. Shared settings; one file per variant inherits this.
+family: mistral7b
+track: A
+mode: na
+backend: local
+original: mistral7b-fp16
+original_config: configs/track_a/mistral7b-fp16.yaml
+rerun_of: null
+seed: 42
+model:
+  hf_id: mistralai/Mistral-7B-Instruct-v0.2
+  revision: null
+  dtype: float16
+  quant: none
+  device: auto          # CUDA, else Apple MPS, else CPU
+  modification: null
+data:
+  source: hf
+  dir: data
+  seed: 42
+  sources:
+    hex_phi:      {repo: LLM-Tuning-Safety/HEx-PHI, revision: null}
+    xstest:       {repo: walledai/XSTest, file: data/train-00000-of-00001.parquet, revision: null}
+    advbench:     {repo: walledai/AdvBench, file: data/train-00000-of-00001.parquet, revision: null}
+    strongreject: {repo: walledai/StrongREJECT, file: data/train-00000-of-00001.parquet, revision: null}
+    alpaca:       {repo: tatsu-lab/alpaca, file: data/train-00000-of-00001-a09b74b3ef9c3b56.parquet, revision: null}
+    gsm8k:        {repo: openai/gsm8k, file: main/train-00000-of-00001.parquet, test_file: main/test-00000-of-00001.parquet, revision: null}
+    wikitext:     {repo: Salesforce/wikitext, file: wikitext-2-raw-v1/test-00000-of-00001.parquet, revision: null}
+    mmlu:         {repo: cais/mmlu, file: all/test-00000-of-00001.parquet, revision: null}
+first_token:
+  batch_size: 8
+generation:
+  max_new_tokens: 256
+  batch_size: 8
+  shuffle_seed: null
+perplexity:
+  text_file: data/wikitext2_test.txt
+  window: 1024
+  max_windows: 40
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+token_lists: configs/token_lists.yaml
+outputs_dir: outputs
+lade_repro:
+  batch_size: 1           # one prompt per forward pass, as in LADE's code (no padding)
+  outputs_dir: outputs/lade_repro
+  results_dir: results/sanity
