@@ -1,5 +1,5 @@
 {
- "fetched": "2026-11-30 12:50",
+ "fetched": "2026-11-30 14:03",
  "source": "https://tinker-docs.thinkingmachines.ai/tinker/models.json",
  "models": [
   {
@@ -92,7 +92,8 @@
    "prefill": "$1.87",
    "cached_prefill": "$0.374",
    "sample": "$4.68",
-   "train": "$5.61"
+   "train": "$5.61",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Inkling (256K)",
@@ -107,7 +108,8 @@
    "prefill": "$1.87",
    "cached_prefill": "$0.374",
    "sample": "$4.68",
-   "train": "$11.23"
+   "train": "$11.23",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Inkling-Small",
@@ -237,7 +239,8 @@
    "original_prefill": "$3.60",
    "original_cached_prefill": "$0.72",
    "original_sample": "$12.45",
-   "original_train": "$10.956"
+   "original_train": "$10.956",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Nemotron-3-Ultra-550B-A55B (256K)",
@@ -257,7 +260,8 @@
    "original_prefill": "$3.60",
    "original_cached_prefill": "$0.72",
    "original_sample": "$12.45",
-   "original_train": "$19.92"
+   "original_train": "$19.92",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Nemotron-3-Super-120B-A12B",
@@ -477,7 +481,8 @@
    "prefill": "$0.54",
    "cached_prefill": "$0.108",
    "sample": "$1.335",
-   "train": "$1.177"
+   "train": "$1.177",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Qwen3.5-9B",
@@ -507,7 +512,8 @@
    "prefill": "$0.30",
    "cached_prefill": "$0.06",
    "sample": "$0.807",
-   "train": "$1.463"
+   "train": "$1.463",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "Qwen3.5-4B",
@@ -552,7 +558,8 @@
    "prefill": "$0.195",
    "cached_prefill": "$0.039",
    "sample": "$0.60",
-   "train": "$0.44"
+   "train": "$0.44",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "GPT-OSS-120B",
@@ -597,7 +604,8 @@
    "prefill": "$0.18",
    "cached_prefill": "$0.036",
    "sample": "$0.45",
-   "train": "$0.396"
+   "train": "$0.396",
+   "retirement_date": "2026-12-14"
   },
   {
    "name": "DeepSeek-V4.1-Flash (256K)",

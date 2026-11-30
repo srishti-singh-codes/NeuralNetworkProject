@@ -89,11 +89,15 @@ def split_thinking(tokens: list[int], close_id: int, stop_ids: set[int]) -> tupl
 class TinkerModel:
     """A base model or a saved adapter on Tinker, in one thinking mode."""
 
-    def __init__(self, model_cfg: dict, mode: str):
+    def __init__(self, model_cfg: dict, mode: str, budget=None, job: str = "unnamed"):
         import tinker
         from tinker_cookbook import renderers
         from tinker_cookbook.tokenizer_utils import get_tokenizer
 
+        from .tinker_budget import Budget
+
+        self.budget, self.job = budget or Budget(), job
+        self.price_id = model_cfg["base_model"]
         self.cfg, self.mode = model_cfg, mode
         self.tok = get_tokenizer(model_cfg["base_model"])
         name = model_cfg.get("renderers", RENDERERS)[mode]
