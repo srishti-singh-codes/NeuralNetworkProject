@@ -54,7 +54,7 @@ def _lade() -> list[dict]:
         if cfg_path.name in ("base.yaml", "pipeline.yaml"):
             continue
         c = load_config(cfg_path)
-        if "lade_repro" not in c:
+        if "lade_repro" not in c or "variant_id" not in c:
             continue
         d = rp(c["lade_repro"]["outputs_dir"]) / c["variant_id"] / config_hash(c)
         if not d.exists():

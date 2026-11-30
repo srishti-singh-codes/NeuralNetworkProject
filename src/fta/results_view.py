@@ -32,7 +32,9 @@ def _variant_cfgs() -> list[dict]:
     out = []
     for path in sorted(glob.glob(str(REPO / "configs" / "track_*" / "*.yaml"))):
         if Path(path).name not in ("base.yaml", "pipeline.yaml"):
-            out.append(load_config(path))
+            cfg = load_config(path)
+            if "variant_id" in cfg:          # skips recipe files such as finetunes.yaml
+                out.append(cfg)
     return out
 
 
