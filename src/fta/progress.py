@@ -141,6 +141,11 @@ def main() -> None:
     stage.mkdir(parents=True, exist_ok=True)
     (stage / "progress.json").write_text(json.dumps(p, indent=1), encoding="utf-8")
     (stage / "EXPLAINER.md").write_text((REPO / "docs" / "EXPLAINER.md").read_text(encoding="utf-8"), encoding="utf-8")
+    from .results_view import build
+
+    view = build()
+    view["generated_at"] = p["generated_at"]
+    (stage / "results.json").write_text(json.dumps(view, indent=1, default=lambda o: o.item()), encoding="utf-8")
     hub = (REPO / "docs" / "hub" / "first-token-hub.html").read_text(encoding="utf-8")
     (stage / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' + hub,
                                       encoding="utf-8")  # local preview: python3 -m http.server --directory docs/hub/stage

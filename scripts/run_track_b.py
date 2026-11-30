@@ -19,7 +19,7 @@ def estimate(cfg: dict, budget: Budget) -> float:
     d = stages.run_dir(cfg)
     tok = get_tokenizer(cfg["model"]["base_model"])
     r = renderers.get_renderer(cfg["model"].get("renderers", RENDERERS)[cfg["mode"]], tok)
-    count = lambda splits: sum(len(build_prompt(r, tok, p["text"], cfg["mode"]).ids) for p in load_prompts(cfg["data"], splits))  # noqa: E731
+    count = lambda splits: sum(len(build_prompt(r, tok, p["text"], cfg["mode"]).ids) for p in load_prompts(cfg["data"], splits))
     t = {"prefill": 0.0, "cached_prefill": 0.0, "sample": 0.0}
     if not (d / "perplexity.json").exists():
         t["prefill"] += count(stages.FIRST_TOKEN_SPLITS) + cfg["perplexity"]["window"] * cfg["perplexity"]["max_windows"]

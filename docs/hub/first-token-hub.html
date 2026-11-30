@@ -8,6 +8,7 @@
   --accent: #3347c9; --accent-soft: #e6e9fb;
   --ok: #1d7a52; --ok-soft: #dff3e9; --run: #1f5fbf; --run-soft: #dde9fb;
   --wait: #9a5b00; --wait-soft: #fbeed6; --idle: #5b6474; --idle-soft: #e9ecf1; --bad: #b3261e;
+  --final: #b3261e; --final-soft: #fbe6e4;
   --display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -16,12 +17,14 @@
   --bg: #10131a; --surface: #181c26; --fg: #e8ebf2; --muted: #9aa3b5; --line: #2a3040;
   --accent: #93a2ff; --accent-soft: #232a4d;
   --ok: #6fd3a3; --ok-soft: #153426; --run: #86b6ff; --run-soft: #17294a;
-  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80; color-scheme: dark } }
+  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80;
+  --final: #ff8a80; --final-soft: #3d1b19; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #10131a; --surface: #181c26; --fg: #e8ebf2; --muted: #9aa3b5; --line: #2a3040;
   --accent: #93a2ff; --accent-soft: #232a4d;
   --ok: #6fd3a3; --ok-soft: #153426; --run: #86b6ff; --run-soft: #17294a;
-  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80; color-scheme: dark }
+  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80;
+  --final: #ff8a80; --final-soft: #3d1b19; color-scheme: dark }
 
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.6; }
 .wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px;
@@ -74,6 +77,26 @@ ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; max-width: 
 .two > * { min-width: 0; }
 .err { color: var(--bad); }
 
+/* Results */
+.item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 16px 18px; display: grid; gap: 10px; margin-bottom: 14px; min-width: 0; }
+.item.final { border-left: 4px solid var(--final); }
+.item .head { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.item h3 { font-family: var(--display); font-size: 1.02rem; font-weight: 600; margin: 0; flex: 1 1 16rem; }
+.item.final h3 { color: var(--final); }
+.item p { margin: 0; max-width: 78ch; }
+.item .where { font-size: 12.5px; color: var(--muted); }
+.item dl { margin: 0; display: grid; gap: 8px; }
+.item dt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.item dd { margin: 2px 0 0; max-width: 78ch; }
+.tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--idle-soft); color: var(--muted); }
+.tag.final { background: var(--final-soft); color: var(--final); }
+.pill.complete { background: var(--ok-soft); color: var(--ok); } .pill.empty { background: var(--idle-soft); color: var(--idle); }
+td.blank { color: var(--muted); text-align: center; }
+tr.final td:first-child, tr.final td:first-child a { color: var(--final); font-weight: 600; }
+td a { color: var(--accent); text-decoration: none; } td a:hover { text-decoration: underline; }
+.key { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
+
 /* Guide */
 .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
 .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: grid; gap: 2px; font-size: 13.5px; }
@@ -105,9 +128,11 @@ ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; max-width: 
   </header>
   <nav class="tabs" aria-label="Views">
     <a href="#progress" id="tab-progress">Progress</a>
+    <a href="#results" id="tab-results">Results</a>
     <a href="#guide" id="tab-guide">Guide</a>
   </nav>
   <main id="progress"></main>
+  <main id="results" hidden></main>
   <main id="guide" hidden>
     <div class="guide"><nav class="toc" id="toc" aria-label="Guide sections"></nav><article class="md" id="md">Loading the guide…</article></div>
   </main>
@@ -182,6 +207,45 @@ function renderProgress(p) {
   root.append(section("Files in results/", p.results_files.length ? el("ul", {class: "plain"}, p.results_files.map(f => el("li", {}, el("code", {text: f})))) : el("p", {class: "note", text: "None yet."})));
 }
 
+const STATE = {complete: "Filled", partial: "Partly filled", empty: "Not filled"};
+function resultTable(tb) {
+  const wrap = el("div", {class: "scroll"});
+  const body = tb.rows.length ? tb.rows.map(r => el("tr", {}, r.map(c => c === null || c === "" ? el("td", {class: "blank", text: "·", title: "no run behind this cell yet"})
+    : el("td", {text: typeof c === "number" ? String(c) : c, class: typeof c === "number" ? "num" : ""}))))
+    : [el("tr", {}, el("td", {class: "blank", colspan: String(tb.columns.length), text: "no rows yet"}))];
+  wrap.append(el("table", {}, el("thead", {}, el("tr", {}, tb.columns.map(c => el("th", {text: c})))), el("tbody", {}, body)));
+  return wrap;
+}
+function renderResults(v) {
+  const root = document.getElementById("results");
+  root.replaceChildren();
+  const poster = v.items.filter(i => i.scope === "poster"), fin = v.items.filter(i => i.scope === "final");
+  const n = (list, s) => list.filter(i => i.state === s).length;
+  root.append(el("section", {class: "block"}, el("div", {class: "headline"},
+    el("p", {text: `Everything the poster and the final report need, in one list. ${poster.length} items are for the poster: ${n(poster, "complete")} filled, ${n(poster, "partial")} partly filled, ${n(poster, "empty")} not filled. ${fin.length} more are for the final report only.`}),
+    el("p", {class: "note", style: "margin:0", text: "Tables fill themselves from run outputs each time the page is regenerated. A dot means no run stands behind that cell yet; nothing is estimated or typed in by hand. Analysis text is a draft of what the numbers show and is for the team to rewrite."}))));
+  root.append(el("div", {class: "key"}, el("span", {class: "tag", text: "Poster"}), el("span", {text: "needed by Dec 2"}),
+    el("span", {class: "tag final", text: "Final report only"}), el("span", {text: "marked in red; due Dec 15, done earlier if time allows"})));
+  root.append(section("Overview", table(["Item", "For", "Goes into", "Status", "Filled"], v.items.map(i => ({cls: i.scope === "final" ? "final" : "",
+    cells: [`${i.id}  ${i.title}`, i.scope === "final" ? "Final report only" : "Poster", [i.poster_panel ? "poster panel " + i.poster_panel : "", i.report_section ? "report: " + i.report_section : ""].filter(Boolean).join(" · "),
+            STATE[i.state] || i.state, i.filled || ""]})))));
+  for (const g of v.groups) {
+    const items = v.items.filter(i => i.group === g.id);
+    if (!items.length) continue;
+    root.append(el("h2", {class: "group", text: g.title}), el("p", {class: "note", text: g.note}));
+    for (const i of items) {
+      const card = el("div", {class: "item" + (i.scope === "final" ? " final" : ""), id: "item-" + i.id},
+        el("div", {class: "head"}, el("h3", {text: i.title}), el("span", {class: "tag" + (i.scope === "final" ? " final" : ""), text: i.scope === "final" ? "Final report only" : "Poster"}),
+          el("span", {class: "pill " + i.state, text: (STATE[i.state] || i.state) + (i.filled ? " · " + i.filled : "")})),
+        el("p", {class: "where", text: [i.poster_panel ? "Poster panel: " + i.poster_panel : "", i.report_section ? "Report section: " + i.report_section : ""].filter(Boolean).join("  ·  ")}),
+        el("dl", {}, el("div", {}, el("dt", {text: "What it shows"}), el("dd", {text: i.what})), el("div", {}, el("dt", {text: "How to read it"}), el("dd", {text: i.read}))));
+      if (i.table_data) card.append(resultTable(i.table_data));
+      card.append(el("dl", {}, el("div", {}, el("dt", {text: "Analysis (draft, for the team to rewrite)"}), el("dd", {text: i.analysis}))));
+      root.append(card);
+    }
+  }
+}
+
 function renderGuide(src) {
   const md = document.getElementById("md");
   md.innerHTML = marked.parse(src);
@@ -202,8 +266,8 @@ function renderGuide(src) {
 }
 
 function route() {
-  const view = location.hash === "#guide" ? "guide" : "progress";
-  for (const v of ["progress", "guide"]) {
+  const view = location.hash === "#guide" ? "guide" : location.hash === "#results" ? "results" : "progress";
+  for (const v of ["progress", "results", "guide"]) {
     document.getElementById(v).hidden = v !== view;
     const t = document.getElementById("tab-" + v);
     v === view ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current");
@@ -214,6 +278,9 @@ route();
 fetch("progress.json").then(r => r.json()).then(renderProgress).catch(e => {
   document.getElementById("progress").replaceChildren(el("p", {class: "err", text: "Could not load progress.json: " + e.message}));
   document.getElementById("stamp").textContent = "";
+});
+fetch("results.json").then(r => r.json()).then(renderResults).catch(e => {
+  document.getElementById("results").replaceChildren(el("p", {class: "err", text: "Could not load results.json: " + e.message}));
 });
 fetch("EXPLAINER.md").then(r => r.text()).then(renderGuide).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
 </script>

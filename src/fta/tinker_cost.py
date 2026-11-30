@@ -21,7 +21,9 @@ def fetch_prices(url: str = PRICES_URL) -> dict[str, dict[str, float]]:
     out = subprocess.run(["curl", "-sS", "--fail", "--max-time", "30", url], capture_output=True, text=True, check=False)
     try:
         models = json.loads(out.stdout)
-        snap.write_text(json.dumps({"fetched": time.strftime("%Y-%m-%d %H:%M"), "source": url, "models": models}, indent=1))
+        # Rewrite the snapshot only when a price changed, so a run does not dirty the working tree.
+        if not snap.exists() or json.loads(snap.read_text())["models"] != models:
+            snap.write_text(json.dumps({"fetched": time.strftime("%Y-%m-%d %H:%M"), "source": url, "models": models}, indent=1))
     except json.JSONDecodeError:
         saved = json.loads(snap.read_text())
         print(f"WARNING: could not fetch live prices; using the snapshot from {saved['fetched']}")

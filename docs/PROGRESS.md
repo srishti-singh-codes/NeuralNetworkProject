@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 14:04 by `scripts/progress.py` at commit `c661b59` (12 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 14:17 by `scripts/progress.py` at commit `ca6a26f` (14 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** No experiment result exists yet: nothing has been generated and judged on the real prompts.
 
@@ -21,7 +21,7 @@ Generated 2026-11-30 14:04 by `scripts/progress.py` at commit `c661b59` (12 comm
 | 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
 | 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed. |
 | 6 | Judges and ground truth | Not started | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending. |
-| 7 | Tinker sampling and re-scoring | Waiting | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Waiting for the Tinker API key. |
+| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune. |
 | 8 | KV-cache variants | Not started | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. |  |
 | 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not. |
 | 10 | Timeline and figures | Not started | The RQ2 timeline score and the three poster figures. |  |
@@ -105,6 +105,13 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-fp16 | done | done | not started | not started |  |
 | mistral7b-fp16-rerun | done | done | not started | not started |  |
 
+### `track_b`: experiment
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| qwen3-8b-base | done | done | not started | not started |  |
+| qwen3-8b-base-rerun | done | done | not started | not started |  |
+
 ## Tests
 
 40 automated tests: `test_data_hf.py` 6, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 8, `test_units.py` 15.
@@ -123,4 +130,7 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 ## Files in `results/`
 
+- `results/run_facts.csv`
+- `results/sanity/lade_own_split.csv`
 - `results/sanity/lade_repro_mistral7b-fp16.csv`
+- `results/tinker_cost.csv`

@@ -1,0 +1,5 @@
+job,model,requests,usd,prefill,cached_prefill,sample
+qwen-check-nothink,Qwen/Qwen3-8B,13,0.00052566,348,0,763
+qwen-check-think,Qwen/Qwen3-8B,18,0.0030769260000000007,3570,384,3943
+qwen3-8b-base-nothink,Qwen/Qwen3-8B,1343,0.065657337,82843,768,82455
+qwen3-8b-base-rerun-nothink,Qwen/Qwen3-8B,1343,0.06566393699999999,82843,768,82466

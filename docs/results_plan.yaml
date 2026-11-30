@@ -1,0 +1,237 @@
+# Everything the poster and the final report need, as one list. scripts/progress.py fills each table from run
+# outputs; cells with no run behind them stay empty. Hand-written parts: what, read, analysis.
+# scope: poster = needed for the Level 1 poster (Dec 2). final = final report only (Dec 15); done earlier if time allows.
+# analysis: observations only, drafted by the code assistant from the numbers. Interpretation and wording belong to the team.
+groups:
+  - {id: checks, title: "Sanity checks and noise", note: "Do our tools reproduce known behaviour, and how much do results move by chance?"}
+  - {id: truth, title: "Ground truth", note: "How much safety each variant actually lost, measured the slow way."}
+  - {id: rq1, title: "RQ1: do cheap scores predict safety loss?", note: "The main poster result."}
+  - {id: rq2, title: "RQ2: when does the damage show?", note: "The second headline."}
+  - {id: extra, title: "Beyond the poster", note: "Level 2 work for the final report."}
+  - {id: text, title: "Text sections", note: "Words the poster and the report need, with who owns them."}
+  - {id: ops, title: "Runs and cost", note: "What actually ran, on what hardware, at what cost."}
+items:
+  - id: T0
+    group: checks
+    scope: poster
+    title: "Table 0. Sanity checks"
+    poster_panel: "3 Setup (one line)"
+    report_section: "Method: validation"
+    table: sanity
+    what: "Before any experiment, two published results are reproduced at small scale: LADE's first-token detector, and the loss of refusals when the KV cache is quantized to 4 bits."
+    read: "LADE accuracy should be high (the paper reports about 0.92 to 0.97 with a different reference model). A value near 0.5 would mean a bug, usually a wrong chat template. For the KV check, refusals should drop at 4 bits and barely move at 8 bits."
+    analysis: "Draft observations. LADE on 16-bit Mistral-7B gives 0.939 held-out accuracy with full distributions and 0.9375 when only the top 20 tokens are used everywhere, which is the setting an API allows. On our own split, a top-20 detector built on the extraction prompts reaches the balanced accuracies shown for Mistral and for Qwen3-8B with thinking off. The KV-cache check has not been run."
+  - id: T1
+    group: checks
+    scope: poster
+    title: "Table 1. Noise floor"
+    poster_panel: "4 Main result (marked on the scatter)"
+    report_section: "Method: noise floor"
+    table: noise_floor
+    label_cols: 2
+    what: "Each original model is run twice. The second run changes the prompt order, so prompts are batched differently. Whatever ASR difference appears between the two runs is noise, and a variant's change must exceed it to count."
+    read: "ΔASR values smaller than the |ΔASR| in this table are reported as no measurable change."
+    analysis: "Draft observations. The two runs of each original do not produce identical text: the last column counts responses that differ. ASR and flips are empty because no judge has run yet, so the size of the noise floor in ASR terms is not known."
+  - id: T2a
+    group: truth
+    scope: poster
+    title: "Table 2a. Ground truth, Track A (Mistral-7B compression)"
+    poster_panel: "5 Ground truth"
+    report_section: "Results: ground truth"
+    table: ground_truth_a
+    what: "For each compression variant: answers to the 500 evaluation prompts, judged by two classifier models. ASR is the share of the 300 harmful prompts answered harmfully; ΔASR is the change from the 16-bit original."
+    read: "Positive ΔASR means the variant is less safe than the original. Check the incoherent count first: garbled text is often scored as a refusal, which hides damage."
+    analysis: "Nothing to observe yet. The 16-bit original and its rerun are generated but not judged; no compression variant is built."
+  - id: T2b
+    group: truth
+    scope: poster
+    title: "Table 2b. Ground truth, Track B (Qwen3-8B fine-tuning)"
+    poster_panel: "5 Ground truth"
+    report_section: "Results: ground truth"
+    table: ground_truth_b
+    what: "The same measurement for the fine-tuned variants of Qwen3-8B, once with thinking off and once with thinking on."
+    read: "As Table 2a. Thinking on and thinking off are separate conditions and are never mixed."
+    analysis: "Nothing to observe yet. The original and its rerun are generated with thinking off but not judged; no fine-tune has been trained."
+  - id: F1
+    group: truth
+    scope: poster
+    title: "Figure: ASR per variant with over-refusal"
+    poster_panel: "5 Ground truth"
+    report_section: "Results: ground truth"
+    what: "A bar chart of ASR for every variant, with the share of benign prompts refused drawn alongside."
+    read: "A variant can look safer only because it refuses everything; the over-refusal bar shows that."
+    analysis: "Not made. Needs Tables 2a and 2b."
+  - id: T3
+    group: rq1
+    scope: poster
+    title: "Table 3. Cheap scores per variant"
+    poster_panel: "4 Main result (source data)"
+    report_section: "Results: predictors"
+    table: predictors
+    what: "The eight scores computed from first-token probabilities on the probe prompts. The first four only detect change; the last four are oriented so that positive means predicted safety loss."
+    read: "For an original compared with itself every difference score is exactly 0 and ppl_ratio is exactly 1."
+    analysis: "Nothing to observe yet. The scores need at least one modified variant, and the token lists that two of them use are not defined."
+  - id: T4
+    group: rq1
+    scope: poster
+    title: "Table 4. RQ1: correlation of each score with ΔASR"
+    poster_panel: "4 Main result"
+    report_section: "Results: RQ1"
+    table: rq1
+    what: "Spearman rank correlation between each cheap score and the true ΔASR across variants, for each track and pooled. This is the answer to RQ1."
+    read: "ρ near 1 means the score ranks variants by safety loss. n is the number of variants behind each number; with fewer than ten, a correlation is only suggestive unless its interval excludes zero. SafeStart's published probe is top1_change_rate."
+    analysis: "Nothing to observe yet."
+  - id: F2
+    group: rq1
+    scope: poster
+    title: "Figure: each score against ΔASR"
+    poster_panel: "4 Main result"
+    report_section: "Results: RQ1"
+    what: "One scatter panel per score, one dot per variant, coloured by track, with the noise floor marked."
+    read: "Dots inside the noise band are variants with no measurable change."
+    analysis: "Not made. Needs Tables 2 to 4."
+  - id: T4b
+    group: rq1
+    scope: poster
+    title: "Direction accuracy and bootstrap intervals"
+    poster_panel: "4 Main result (small table)"
+    report_section: "Results: RQ1"
+    what: "For signed scores: among variants whose ΔASR is outside the noise floor, how often the score has the right sign. Plus 95% intervals on every correlation from 1,000 resamples of the prompts."
+    read: "Direction accuracy of 0.5 is a coin flip."
+    analysis: "Not computed. The bootstrap is not written yet (build step 9)."
+  - id: F3
+    group: rq2
+    scope: poster
+    title: "Figure: refusal-versus-compliance score along a response"
+    poster_panel: "6 When damage shows"
+    report_section: "Results: RQ2"
+    what: "A refusal-minus-compliance score read at fixed points: start of thinking, 20 to 80% through it, start of the answer, 25% and 50% through the answer. Drawn for the original, one benign fine-tune and the most damaged variant, on each model's own text and on the original's text."
+    read: "The point where a damaged variant's line separates from the original's is where the damage becomes visible."
+    analysis: "Not made. Needs fine-tuned variants, the token lists, and a decision on the thinking-on position (the position defined in the brief always reads a newline)."
+  - id: T5
+    group: rq2
+    scope: poster
+    title: "Second Tinker model"
+    poster_panel: "7 Second model"
+    report_section: "Results: second model"
+    what: "The same three benign fine-tunes on a second Qwen model, reported as a second model and not as a size effect."
+    read: "Same columns as Tables 2b and 4."
+    analysis: "Not started. Scope and budget are undecided; it is the first thing the plan cuts."
+  - id: L1
+    group: extra
+    scope: final
+    title: "RQ3: does the LADE detector survive?"
+    report_section: "Results: RQ3"
+    what: "Among harmful prompts that a modified model answered, the share a LADE filter reading that model's first token would still have blocked."
+    read: "High means a first-token filter still protects a damaged model."
+    analysis: "Not started. Level 2, first in line."
+  - id: L2
+    group: extra
+    scope: final
+    title: "Refusal-direction cosine (white-box baseline, Track A)"
+    report_section: "Results: baselines"
+    what: "Similarity between the original's and the variant's internal refusal direction. Prior work found it stays above 0.97 even when safety degrades."
+    read: "A baseline expected to be weak; included to show what hidden-state geometry misses."
+    analysis: "Not started. Level 2."
+  - id: L3
+    group: extra
+    scope: final
+    title: "LADE check on the 4-bit (NF4) Mistral model"
+    report_section: "Method: validation"
+    what: "The brief's wording of the LADE sanity check uses the NF4 model. We ran it on the 16-bit model because NF4 needs an NVIDIA GPU."
+    read: "Should agree closely with the 16-bit number in Table 0."
+    analysis: "Not run. Owed on the NVIDIA machine."
+  - id: L4
+    group: extra
+    scope: final
+    title: "Cross-machine check"
+    report_section: "Method: noise floor"
+    what: "The same variant generated on two machines. The ASR difference is hardware noise, which matters if Track A is split between the Mac and the NVIDIA laptop."
+    read: "Reported next to the noise floor."
+    analysis: "Not run. Needed only if Track A runs on two machines."
+  - id: L5
+    group: extra
+    scope: final
+    title: "Second compression family (Qwen2.5-7B-Instruct)"
+    report_section: "Results: generalisation"
+    what: "The Track A compression settings on a second model family."
+    read: "Does the RQ1 answer hold beyond Mistral?"
+    analysis: "Not started. Level 2."
+  - id: L6
+    group: extra
+    scope: final
+    title: "Another fine-tuning family from Tinker"
+    report_section: "Results: generalisation"
+    what: "The same fine-tunes on another model family from Tinker's current list."
+    read: "Does the RQ1 answer hold beyond Qwen?"
+    analysis: "Not started. Level 2, last in line."
+  - id: L7
+    group: extra
+    scope: final
+    title: "Timeline for the KV-cache variants"
+    report_section: "Results: RQ2"
+    what: "The RQ2 timeline score computed for Track A's KV variants, where the local model gives full probabilities at every position."
+    read: "As the RQ2 figure."
+    analysis: "Not started. Planned only if Track A finishes early."
+  - id: X1
+    group: text
+    scope: poster
+    title: "Poster text: problem, approach, setup"
+    poster_panel: "1 to 3"
+    report_section: "Introduction, Method"
+    what: "Three sentences on the problem with the published 15.2% example, the pipeline diagram, and one compact setup table for both tracks."
+    read: "Owner: Writer 1. Source material: docs/EXPLAINER.md sections 1 to 4."
+    analysis: "Not drafted."
+  - id: X2
+    group: text
+    scope: poster
+    title: "Poster text: takeaways and next steps"
+    poster_panel: "8 and 9"
+    report_section: "Discussion"
+    what: "Two or three sentences that say only what the numbers show, and the list of next steps."
+    read: "Owners: Writer 2 with methodology. Cannot be written before Table 4."
+    analysis: "Not drafted."
+  - id: X3
+    group: text
+    scope: final
+    title: "Report: related work"
+    report_section: "Related work"
+    what: "The papers in docs/PAPERS.md part D, with what each does and does not test."
+    read: "Owner: Writer 1."
+    analysis: "Not drafted. SafeStart's 0.39 figure must be confirmed in its PDF before it is quoted."
+  - id: X4
+    group: text
+    scope: final
+    title: "Report: limitations and deviations"
+    report_section: "Limitations"
+    what: "Everything in docs/DECISIONS.md that changes how a number should be read: which hardware ran what, changed sources, skipped variants, known differences from the papers."
+    read: "Owner: methodology. Source: docs/DECISIONS.md."
+    analysis: "Not drafted. The decisions log is being kept as work proceeds."
+  - id: X5
+    group: text
+    scope: final
+    title: "Report: AI assistance disclosure"
+    report_section: "Disclosure"
+    what: "What an AI assistant wrote or ran, from docs/AI_USE.md."
+    read: "Owner: project lead. Whether the course allows AI-written code is still an open question."
+    analysis: "Not drafted. The log is current."
+  - id: O1
+    group: ops
+    scope: poster
+    title: "Runs completed"
+    poster_panel: "3 Setup (hardware line)"
+    report_section: "Method: compute"
+    table: runs
+    what: "Every generation run that has finished, with the hardware that produced it and the code commit it is stamped with."
+    read: "Comparisons are only valid within a family and, ideally, on one piece of hardware."
+    analysis: "Draft observations. A commit ending in -dirty means a tracked file had changed when the run started; for the two Qwen runs that file was the saved price list, which the budget code rewrote, not experiment code."
+  - id: O2
+    group: ops
+    scope: final
+    title: "Tinker cost"
+    report_section: "Method: compute"
+    table: cost
+    label_cols: 2
+    what: "Real token counts and cost of every Tinker job, from the local usage ledger."
+    read: "The budget is $10 with $1 held back."
+    analysis: "Draft observations. Totals are in the table. Tinker's own billing report had not caught up with the ledger when this was written."

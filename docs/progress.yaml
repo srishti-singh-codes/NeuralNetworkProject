@@ -23,9 +23,9 @@ steps:
   - {id: 6, title: Judges and ground truth, status: not_started,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
      note: "The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending."}
-  - {id: 7, title: Tinker sampling and re-scoring, status: blocked,
+  - {id: 7, title: Tinker sampling and re-scoring, status: partial,
      what: "Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off.",
-     note: "Waiting for the Tinker API key."}
+     note: "The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune."}
   - {id: 8, title: KV-cache variants, status: not_started,
      what: "Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check.",
      note: ""}
