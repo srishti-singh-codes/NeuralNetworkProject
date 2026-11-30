@@ -375,4 +375,5 @@ the Hugging Face login store, never in a file in the repository.
 | What each paper contributes and what to read before each step | [PAPERS.md](PAPERS.md) |
 | The tables and figures the poster needs | [TABLES.md](TABLES.md) |
 | Why something was done a particular way | [DECISIONS.md](DECISIONS.md) |
+| Whether the sample sizes are large enough, and what each number can support | [SAMPLE_SIZE.md](SAMPLE_SIZE.md) |
 | What is done right now | [PROGRESS.md](PROGRESS.md) |

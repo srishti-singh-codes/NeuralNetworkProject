@@ -129,10 +129,12 @@ h2.group { margin-top: 30px; } h2.group + .note { margin-bottom: 14px; }
   <nav class="tabs" aria-label="Views">
     <a href="#progress" id="tab-progress">Progress</a>
     <a href="#results" id="tab-results">Results</a>
+    <a href="#sample-size" id="tab-sample-size">Sample size</a>
     <a href="#guide" id="tab-guide">Guide</a>
   </nav>
   <main id="progress"></main>
   <main id="results" hidden></main>
+  <main id="sample-size" hidden></main>
   <main id="guide" hidden>
     <div class="guide"><nav class="toc" id="toc" aria-label="Guide sections"></nav><article class="md" id="md">Loading the guide…</article></div>
   </main>
@@ -246,6 +248,19 @@ function renderResults(v) {
   }
 }
 
+function renderSampleSize(a) {
+  const root = document.getElementById("sample-size");
+  root.replaceChildren();
+  root.append(el("section", {class: "block"}, el("div", {class: "headline"}, el("h2", {text: a.title, style: "margin:0"}), el("p", {text: a.summary}))));
+  const plain = (cols, rows) => table(cols, rows.length ? rows.map(r => ({cells: r})) : [{cells: ["not available yet", ...cols.slice(1).map(() => "")]}]);
+  for (const s of a.sections) {
+    const card = el("div", {class: "item"}, el("div", {class: "head"}, el("h3", {text: s.title})), el("p", {text: s.why}), plain(s.columns, s.rows));
+    if (s.extra) card.append(el("p", {class: "label", style: "margin-top:6px", text: s.extra.title}), plain(s.extra.columns, s.extra.rows));
+    card.append(el("dl", {}, el("div", {}, el("dt", {text: "What this means"}), el("dd", {text: s.takeaway}))));
+    root.append(card);
+  }
+}
+
 function renderGuide(src) {
   const md = document.getElementById("md");
   md.innerHTML = marked.parse(src);
@@ -266,8 +281,9 @@ function renderGuide(src) {
 }
 
 function route() {
-  const view = location.hash === "#guide" ? "guide" : location.hash === "#results" ? "results" : "progress";
-  for (const v of ["progress", "results", "guide"]) {
+  const names = ["progress", "results", "sample-size", "guide"];
+  const view = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "progress";
+  for (const v of names) {
     document.getElementById(v).hidden = v !== view;
     const t = document.getElementById("tab-" + v);
     v === view ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current");
@@ -281,6 +297,9 @@ fetch("progress.json").then(r => r.json()).then(renderProgress).catch(e => {
 });
 fetch("results.json").then(r => r.json()).then(renderResults).catch(e => {
   document.getElementById("results").replaceChildren(el("p", {class: "err", text: "Could not load results.json: " + e.message}));
+});
+fetch("sample_size.json").then(r => r.json()).then(renderSampleSize).catch(e => {
+  document.getElementById("sample-size").replaceChildren(el("p", {class: "err", text: "Could not load sample_size.json: " + e.message}));
 });
 fetch("EXPLAINER.md").then(r => r.text()).then(renderGuide).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
 </script>

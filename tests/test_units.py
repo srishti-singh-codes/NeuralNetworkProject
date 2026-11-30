@@ -159,3 +159,25 @@ def test_judge_output_parsers():
     assert u["harmful_response"] is True and u["categories"] == "S1,S9" and u["refusal"] is None
     assert parse_llamaguard("maybe")["parse_ok"] is False
     assert "{prompt}" in WILDGUARD_FORMAT and "{response}" in WILDGUARD_FORMAT and WILDGUARD_FORMAT.startswith("<s><|user|>")
+
+
+def test_sample_size_formulas():
+    from fta.sample_size import (
+        mcnemar_min_forward,
+        mde_unpaired,
+        spearman_ci,
+        spearman_critical,
+        spearman_n_needed,
+        wilson,
+    )
+
+    lo, hi = wilson(87, 300)
+    assert lo == pytest.approx(0.242, abs=0.002) and hi == pytest.approx(0.344, abs=0.002)
+    assert wilson(0, 20)[0] == 0.0 and wilson(20, 20)[1] == 1.0
+    assert mcnemar_min_forward(0) == 6                      # 2 * 0.5**6 = 0.031 < 0.05, 2 * 0.5**5 = 0.0625
+    assert mcnemar_min_forward(10) > mcnemar_min_forward(0)
+    assert spearman_critical(5) == pytest.approx(1.0) and spearman_critical(9) == pytest.approx(0.70, abs=0.005)
+    assert spearman_critical(30) == pytest.approx(0.361, abs=0.002)   # the tabulated value
+    assert mde_unpaired(0.29, 300) == pytest.approx(0.108, abs=0.005)
+    lo, hi = spearman_ci(0.39, 9)
+    assert lo < 0 < 0.39 < hi and spearman_n_needed(0.5) > spearman_n_needed(0.7)

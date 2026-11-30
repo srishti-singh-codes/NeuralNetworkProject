@@ -21,6 +21,7 @@ results yet. Every number that later appears here comes from our own runs.
 |---|---|
 | `docs/EXPLAINER.md` | **The whole project explained**: method, every stage and file, what each test checks, how to run |
 | `docs/results_plan.yaml` | Every table, figure and text section the poster and report need; final-report-only items are marked |
+| `docs/SAMPLE_SIZE.md` | Generated analysis of what our sample sizes can and cannot show, with what more data would cost |
 | `docs/PROGRESS.md` | Generated status report (`uv run python scripts/progress.py`) |
 | `docs/hub/` | Source of the [team hub page](https://claude.ai/artifact/7uzRm9kAcqhAeGJBPTHvkD) that shows both |
 | `docs/START_HERE.md` | **New teammate?** The project in plain words, what to read in which order, where your part lives |

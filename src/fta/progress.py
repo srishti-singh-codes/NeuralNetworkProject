@@ -145,6 +145,9 @@ def main() -> None:
     view = build()
     view["generated_at"] = p["generated_at"]
     (stage / "results.json").write_text(json.dumps(view, indent=1, default=lambda o: o.item()), encoding="utf-8")
+    from .sample_size import write as write_sample_size
+
+    write_sample_size()
     hub = (REPO / "docs" / "hub" / "first-token-hub.html").read_text(encoding="utf-8")
     (stage / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">' + hub,
                                       encoding="utf-8")  # local preview: python3 -m http.server --directory docs/hub/stage

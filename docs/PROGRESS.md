@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 17:23 by `scripts/progress.py` at commit `85bfc44` (25 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 17:23 by `scripts/progress.py` at commit `563a262` (26 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
