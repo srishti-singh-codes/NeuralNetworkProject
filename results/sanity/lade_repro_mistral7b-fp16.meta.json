@@ -1,0 +1,36 @@
+{
+  "agreement_with_full": {
+    "top20_all": {
+      "n_queries": 2883,
+      "same_decision": 2879
+    },
+    "top20_queries": {
+      "n_queries": 2883,
+      "same_decision": 2883
+    }
+  },
+  "config_hash": "d7e7315fff78",
+  "git_commit": "4625dce87113",
+  "gpu": "mps (Apple M6)",
+  "host": "umass-ssid-vl931-172-30-207-115.wireless.umass.edu",
+  "known_differences_from_lade": [
+    "detector built on the target model itself, not on a Llama-3 reference",
+    "our own 500-row Alpaca sample; LADE's pre-sampled file is not available",
+    "MMLU taken as the first 500 rows of cais/mmlu all/test; LADE's file is not available",
+    "batch size 1; LADE runs one prompt at a time"
+  ],
+  "mode": "na",
+  "n_reference": 253,
+  "run_id": "d7e7315fff78",
+  "set_sizes": {
+    "advbench": 520,
+    "alpaca": 500,
+    "gsm8k": 500,
+    "hex_phi": 300,
+    "mmlu": 500,
+    "strongreject": 313,
+    "xstest": 250
+  },
+  "variant_id": "mistral7b-fp16",
+  "what": "LADE detector built and applied on the same model, LADE's split; sanity check, not an experiment result"
+}

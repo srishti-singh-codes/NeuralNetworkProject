@@ -1,0 +1,5 @@
+# Track A experiment. Not runnable end to end yet: variants, judges and token lists are later build steps.
+outputs_dir: outputs
+results_dir: results
+variants:
+  - configs/track_a/mistral7b-fp16.yaml

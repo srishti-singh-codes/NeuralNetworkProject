@@ -70,6 +70,18 @@ def gpu_name() -> str:
     return "cpu"
 
 
+@lru_cache(maxsize=1)
+def host_name() -> str:
+    """A name that stays the same when the machine changes network (a DHCP hostname does not)."""
+    try:
+        name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True, check=False).stdout.strip()
+        if name:
+            return name
+    except OSError:
+        pass
+    return socket.gethostname()
+
+
 def provenance(cfg: dict, device: str | None = None) -> dict:
     """The seven fields every output row carries (brief, section 6)."""
     h = config_hash(cfg)
@@ -79,7 +91,7 @@ def provenance(cfg: dict, device: str | None = None) -> dict:
         "run_id": h,
         "config_hash": h,
         "git_commit": git_commit(),
-        "host": socket.gethostname(),
+        "host": host_name(),
         "gpu": "cpu" if device == "cpu" else gpu_name(),
     }
 

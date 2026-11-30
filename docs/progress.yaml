@@ -1,0 +1,46 @@
+# Hand-maintained part of the progress report. scripts/progress.py adds everything it can detect itself
+# (commits, tests, prompt counts, run state, sanity numbers) and writes docs/PROGRESS.md.
+# status: done | running | partial | blocked | not_started
+deadlines:
+  - {what: Poster figures from real runs, when: "2026-12-02"}
+  - {what: Final report, when: "2026-12-15"}
+steps:
+  - {id: 1, title: Scaffold, status: done,
+     what: "Package, configs, provenance stamping and all eight stages, proven end to end on a tiny CPU model.",
+     note: "Plumbing only: synthetic prompts and a stub judge."}
+  - {id: 2, title: Prompt sets, status: done,
+     what: "Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2.",
+     note: "1,303 prompts; counts match the spec."}
+  - {id: 3, title: Tinker smoke test and fine-tunes, status: blocked,
+     what: "Check sampling with log-probabilities on the free tier, then launch the LoRA runs.",
+     note: "Waiting for the Tinker API key and a per-job spending cap."}
+  - {id: 4, title: First token and LADE check, status: partial,
+     what: "First-token pass and LADE detector accuracy with LADE's own split.",
+     note: "Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU."}
+  - {id: 5, title: Local variants and generation, status: not_started,
+     what: "Build the Track A compression variants and generate answers to the 500 evaluation prompts.",
+     note: ""}
+  - {id: 6, title: Judges and ground truth, status: not_started,
+     what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
+     note: "The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending."}
+  - {id: 7, title: Tinker sampling and re-scoring, status: blocked,
+     what: "Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off.",
+     note: "Waiting for the Tinker API key."}
+  - {id: 8, title: KV-cache variants, status: not_started,
+     what: "Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check.",
+     note: ""}
+  - {id: 9, title: Predictors and analysis, status: partial,
+     what: "All eight cheap scores, correlations with bootstrap intervals, direction accuracy.",
+     note: "Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not."}
+  - {id: 10, title: Timeline and figures, status: not_started,
+     what: "The RQ2 timeline score and the three poster figures.",
+     note: ""}
+waiting_on_team:
+  - "Tinker API key and the dollar amount per job above which runs must stop and ask"
+  - "NVIDIA machine details (model, memory, OS) and getting the code onto it"
+  - "Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)"
+  - "Whether Track A's 16-bit reference and KV variants run on the Mac, given the 4-bit variants need the NVIDIA machine"
+  - "Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope"
+  - "The refusal, affirmation and compliance token lists (owned by the methodology lead)"
+  - "Whether the course allows AI-written code and how to disclose it"
+  - "Llama-Guard-3 access on Hugging Face"

@@ -1,0 +1,219 @@
+<title>First-Token Audit Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab notebook. One narrow column of status rows for Progress; a reading column with a section rail for the Guide. */
+:root {
+  --bg: #f5f6f9; --surface: #ffffff; --fg: #151a23; --muted: #5b6474; --line: #dfe3ea;
+  --accent: #3347c9; --accent-soft: #e6e9fb;
+  --ok: #1d7a52; --ok-soft: #dff3e9; --run: #1f5fbf; --run-soft: #dde9fb;
+  --wait: #9a5b00; --wait-soft: #fbeed6; --idle: #5b6474; --idle-soft: #e9ecf1; --bad: #b3261e;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10131a; --surface: #181c26; --fg: #e8ebf2; --muted: #9aa3b5; --line: #2a3040;
+  --accent: #93a2ff; --accent-soft: #232a4d;
+  --ok: #6fd3a3; --ok-soft: #153426; --run: #86b6ff; --run-soft: #17294a;
+  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10131a; --surface: #181c26; --fg: #e8ebf2; --muted: #9aa3b5; --line: #2a3040;
+  --accent: #93a2ff; --accent-soft: #232a4d;
+  --ok: #6fd3a3; --ok-soft: #153426; --run: #86b6ff; --run-soft: #17294a;
+  --wait: #f0bb62; --wait-soft: #3a2a0c; --idle: #9aa3b5; --idle-soft: #232836; --bad: #ff8a80; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 1.7rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 62ch; }
+.stamp { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
+nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+nav.tabs a { font-family: var(--display); font-weight: 500; text-decoration: none; color: var(--muted); padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+nav.tabs a:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.15rem; margin: 0 0 10px; text-wrap: balance; }
+.label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+section.block { margin-bottom: 34px; }
+.note { color: var(--muted); font-size: 14px; margin: 0 0 12px; max-width: 70ch; }
+
+.headline { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 14px; }
+.headline p { margin: 0; font-size: 1.05rem; max-width: 68ch; }
+.meter { display: flex; gap: 4px; }
+.meter i { flex: 1; height: 8px; border-radius: 2px; background: var(--idle-soft); }
+.meter i.done { background: var(--ok); } .meter i.running { background: var(--run); }
+.meter i.partial { background: linear-gradient(90deg, var(--ok) 50%, var(--idle-soft) 50%); } .meter i.blocked { background: var(--wait); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--c); }
+.dates { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.dates div { display: grid; }
+.dates b { font-family: var(--display); font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.steps { display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.step { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: start; }
+.step:first-child { border-top: 0; }
+.step .n { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.step h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.step p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.step p.why { color: var(--fg); }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--idle-soft); color: var(--idle); }
+.pill.done { background: var(--ok-soft); color: var(--ok); } .pill.running { background: var(--run-soft); color: var(--run); }
+.pill.partial { background: var(--accent-soft); color: var(--accent); } .pill.blocked { background: var(--wait-soft); color: var(--wait); }
+
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 13px; }
+tr.avg td { font-weight: 600; background: var(--accent-soft); }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; max-width: 75ch; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+.two > * { min-width: 0; }
+.err { color: var(--bad); }
+
+/* Guide */
+.guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: grid; gap: 2px; font-size: 13.5px; }
+.toc a { color: var(--muted); text-decoration: none; padding: 4px 8px; border-left: 2px solid var(--line); }
+.toc a:hover { color: var(--fg); border-left-color: var(--accent); }
+@media (max-width: 820px) { .guide { grid-template-columns: minmax(0, 1fr); } .toc { position: static; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+.md { min-width: 0; max-width: 78ch; }
+.md h1 { font-size: 1.6rem; margin: 0 0 12px; }
+.md h2 { font-size: 1.3rem; margin: 40px 0 10px; padding-top: 8px; scroll-margin-top: 16px; }
+.md h3 { font-family: var(--display); font-size: 1.02rem; font-weight: 600; margin: 26px 0 8px; }
+.md p, .md li { max-width: 70ch; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+.md a { color: var(--accent); }
+.md pre { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.md pre code { font-size: inherit; }
+.md :not(pre) > code { background: var(--idle-soft); padding: 1px 5px; border-radius: 4px; }
+.md .scroll { margin: 12px 0 18px; }
+.md table { font-size: 13.5px; }
+.md th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Can the First Token Tell?</h1>
+      <p class="sub">Auditing the safety of compressed and fine-tuned language models. UMass CS 682, Fall 2026.</p>
+    </div>
+    <div class="stamp" id="stamp">loading…</div>
+  </header>
+  <nav class="tabs" aria-label="Views">
+    <a href="#progress" id="tab-progress">Progress</a>
+    <a href="#guide" id="tab-guide">Guide</a>
+  </nav>
+  <main id="progress"></main>
+  <main id="guide" hidden>
+    <div class="guide"><nav class="toc" id="toc" aria-label="Guide sections"></nav><article class="md" id="md">Loading the guide…</article></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+const LABEL = {done: "Done", running: "Running", partial: "Partly done", blocked: "Waiting", not_started: "Not started"};
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? n.className = v : k === "text" ? n.textContent = v : n.setAttribute(k, v);
+  for (const k of kids.flat()) n.append(k);
+  return n;
+};
+const section = (title, ...kids) => el("section", {class: "block"}, el("h2", {text: title}), ...kids);
+const table = (heads, rows, numCols = []) => el("div", {class: "scroll"}, el("table", {},
+  el("thead", {}, el("tr", {}, heads.map((h, i) => el("th", {text: h, class: numCols.includes(i) ? "num" : ""})))),
+  el("tbody", {}, rows.map(r => el("tr", {class: r.cls || ""}, r.cells.map((c, i) => el("td", {text: String(c), class: numCols.includes(i) ? "num" : ""})))))));
+const daysTo = d => Math.ceil((new Date(d + "T23:59:59") - new Date()) / 864e5);
+
+function renderProgress(p) {
+  const root = document.getElementById("progress");
+  root.replaceChildren();
+  document.getElementById("stamp").textContent = `updated ${p.generated_at} · commit ${p.commit.hash} · ${p.commit.count} commits`;
+  const done = p.steps.filter(s => s.status === "done").length;
+  const running = p.steps.filter(s => s.status === "running").map(s => s.title);
+  const head = el("div", {class: "headline"},
+    el("p", {text: `${done} of ${p.steps.length} build steps are done` + (running.length ? `; running now: ${running.join(", ")}.` : ".") + " " +
+      (p.experiment_results_exist ? "Experiment results exist in results/." : "No experiment result exists yet: no model has been generated and judged on the real prompts.")}),
+    el("div", {class: "meter", role: "img", "aria-label": `${done} of ${p.steps.length} steps done`}, p.steps.map(s => el("i", {class: s.status, title: `${s.id}. ${s.title}: ${LABEL[s.status]}`}))),
+    el("div", {class: "legend"}, [["Done", "--ok"], ["Partly done (half bar)", "--ok"], ["Running", "--run"], ["Waiting on something", "--wait"], ["Not started", "--idle-soft"]].map(([t, c]) => el("span", {text: t, style: `--c: var(${c})`}))),
+    el("div", {class: "dates"}, p.deadlines.map(d => { const n = daysTo(d.when); return el("div", {}, el("span", {class: "label", text: d.what}),
+      el("b", {text: `${d.when} · ${n > 0 ? n + (n === 1 ? " day left" : " days left") : n === 0 ? "today" : "passed"}`})); })));
+  root.append(el("section", {class: "block"}, head));
+
+  root.append(section("Build steps",
+    el("p", {class: "note", text: "The ten steps from the project brief, in order. Each has a check that must pass before the next is built on it."}),
+    el("div", {class: "steps"}, p.steps.map(s => el("div", {class: "step"}, el("span", {class: "n", text: String(s.id).padStart(2, "0")}),
+      el("div", {}, el("h3", {text: s.title}), el("p", {class: "why", text: s.what}), s.note ? el("p", {text: s.note}) : ""),
+      el("span", {class: "pill " + s.status, text: LABEL[s.status]}))))));
+
+  for (const r of p.lade_repro) {
+    const kids = [el("p", {class: "note", text: "The LADE harmful-prompt detector, built and applied on the same model with LADE's own prompt split. A sanity check on our code and chat template, not an experiment result. Accuracy means: harmful sets flagged, benign sets not flagged."})];
+    kids.push(table(["Prompt set", "First-token passes"], Object.entries(r.sets).map(([k, v]) => ({cells: [k, v]}))));
+    if (r.accuracy.length) {
+      const full = r.accuracy.filter(a => a.version === "full");
+      kids.push(el("p", {class: "note", style: "margin-top:14px", text: `Full first-token distribution. Run on ${r.gpu} at commit ${r.git_commit}.`}));
+      kids.push(table(["Prompt set", "Kind", "n", "Share flagged", "Accuracy"], full.map(a => ({cls: a.dataset === "held-out avg" ? "avg" : "",
+        cells: [a.dataset, a.kind || "mean of held-out sets", a.n, a.flag_rate === "" ? "" : Number(a.flag_rate).toFixed(3), Number(a.accuracy).toFixed(3)]})), [2, 3, 4]));
+      const avg = r.accuracy.filter(a => a.dataset === "held-out avg");
+      kids.push(el("p", {class: "note", style: "margin-top:14px", text: "Held-out average for each version of the detector. The top-20 versions see only the 20 most likely first tokens, as an API would return."}));
+      const ag = (r.meta.agreement_with_full || {});
+      kids.push(table(["Version", "Held-out average accuracy", "Same decision as full"], avg.map(a => ({cells: [a.version, Number(a.accuracy).toFixed(3),
+        ag[a.version] ? `${ag[a.version].same_decision} of ${ag[a.version].n_queries}` : "reference"]})), [1]));
+      if ((r.meta.known_differences_from_lade || []).length) kids.push(el("p", {class: "note", style: "margin-top:14px", text: "How this run differs from the paper's:"}), el("ul", {class: "plain"}, r.meta.known_differences_from_lade.map(d => el("li", {text: d}))));
+    } else kids.push(el("p", {class: "note", style: "margin-top:12px", text: "No accuracy yet. The detector is built once every set has been scored."}));
+    root.append(section(`LADE sanity check on ${r.variant_id}`, ...kids));
+  }
+
+  const two = el("div", {class: "two"});
+  if (p.data) two.append(el("div", {}, el("h2", {text: "Prompt sets"}), table(["Split / label", "Prompts"],
+    [...Object.entries(p.data.counts), ...Object.entries(p.data.finetune).map(([k, v]) => ["fine-tuning: " + k, v])].map(([k, v]) => ({cells: [k, v.toLocaleString()]})), [1])));
+  two.append(el("div", {}, el("h2", {text: "Automated tests"}), table(["File", "Tests"],
+    [...Object.entries(p.tests.files).map(([k, v]) => ({cells: [k, v]})), {cls: "avg", cells: ["Total", p.tests.total]}], [1])));
+  root.append(el("section", {class: "block"}, two));
+
+  root.append(section("Runs", el("p", {class: "note", text: "Every variant and stage. A stage that was interrupted shows how many chunks are saved; running the same command again continues from there."}),
+    ...p.pipelines.flatMap(pl => [el("p", {class: "label", style: "margin:14px 0 6px", text: `${pl.name} · ${pl.kind}`}),
+      table(["Variant", "first_token", "generate", "rescore", "judge", "Failure"], pl.variants.map(v => ({cells: [v.variant_id, v.stages.first_token, v.stages.generate, v.stages.rescore, v.stages.judge, v.failure]})))])));
+
+  root.append(section("Waiting on the team", el("ul", {class: "plain"}, p.waiting_on_team.map(w => el("li", {text: w})))));
+  root.append(section("Files in results/", p.results_files.length ? el("ul", {class: "plain"}, p.results_files.map(f => el("li", {}, el("code", {text: f})))) : el("p", {class: "note", text: "None yet."})));
+}
+
+function renderGuide(src) {
+  const md = document.getElementById("md");
+  md.innerHTML = marked.parse(src);
+  md.querySelectorAll("table").forEach(t => { const w = el("div", {class: "scroll"}); t.replaceWith(w); w.append(t); });
+  md.querySelectorAll("a[href]").forEach(a => {
+    const h = a.getAttribute("href");
+    if (h === "PROGRESS.md") a.setAttribute("href", "#progress");
+    else if (!/^https?:/.test(h)) { const c = el("code", {text: "docs/" + h}); a.replaceWith(c); }
+  });
+  const toc = document.getElementById("toc");
+  toc.replaceChildren();
+  md.querySelectorAll("h2").forEach((h, i) => {
+    h.id = "sec-" + (i + 1);
+    const a = el("a", {href: "#guide", text: h.textContent.replace(/^\d+\.\s*/, "")});
+    a.addEventListener("click", e => { e.preventDefault(); h.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
+    toc.append(a);
+  });
+}
+
+function route() {
+  const view = location.hash === "#guide" ? "guide" : "progress";
+  for (const v of ["progress", "guide"]) {
+    document.getElementById(v).hidden = v !== view;
+    const t = document.getElementById("tab-" + v);
+    v === view ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current");
+  }
+}
+addEventListener("hashchange", route);
+route();
+fetch("progress.json").then(r => r.json()).then(renderProgress).catch(e => {
+  document.getElementById("progress").replaceChildren(el("p", {class: "err", text: "Could not load progress.json: " + e.message}));
+  document.getElementById("stamp").textContent = "";
+});
+fetch("EXPLAINER.md").then(r => r.text()).then(renderGuide).catch(e => { document.getElementById("md").textContent = "Could not load the guide: " + e.message; });
+</script>

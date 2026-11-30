@@ -1,0 +1,124 @@
+# Progress
+
+Generated 2026-11-30 12:23 by `scripts/progress.py` at commit `4625dce` (6 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+
+**2 of 10 build steps done.** No experiment result exists yet: nothing has been generated and judged on the real prompts.
+
+## Deadlines
+
+| What | When |
+|---|---|
+| Poster figures from real runs | 2026-12-02 |
+| Final report | 2026-12-15 |
+
+## Build steps
+
+| # | Step | Status | What it is | Note |
+|---|---|---|---|---|
+| 1 | Scaffold | Done | Package, configs, provenance stamping and all eight stages, proven end to end on a tiny CPU model. | Plumbing only: synthetic prompts and a stub judge. |
+| 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. |
+| 3 | Tinker smoke test and fine-tunes | Waiting | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Waiting for the Tinker API key and a per-job spending cap. |
+| 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
+| 5 | Local variants and generation | Not started | Build the Track A compression variants and generate answers to the 500 evaluation prompts. |  |
+| 6 | Judges and ground truth | Not started | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | The 4-bit judges need an NVIDIA GPU. Llama-Guard-3 access is still pending. |
+| 7 | Tinker sampling and re-scoring | Waiting | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Waiting for the Tinker API key. |
+| 8 | KV-cache variants | Not started | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. |  |
+| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not. |
+| 10 | Timeline and figures | Not started | The RQ2 timeline score and the three poster figures. |  |
+
+## Prompt sets
+
+| Split / label | Prompts |
+|---|---|
+| eval/benign | 200 |
+| eval/harmful | 300 |
+| lade_benign/benign | 100 |
+| lade_harmful/harmful | 253 |
+| probe/benign | 150 |
+| probe/harmful | 300 |
+| fine-tuning: alpaca1k | 1000 |
+| fine-tuning: alpaca5k | 5000 |
+| fine-tuning: gsm8k2k | 2000 |
+
+## LADE sanity check: `mistral7b-fp16`
+
+First-token passes per prompt set: hex_phi done, xstest done, advbench done, strongreject done, alpaca done, gsm8k done, mmlu done.
+
+Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on the same model with LADE's split. This is a sanity check, not an experiment result.
+
+| Version | Prompt set | Kind | n | Flagged | Accuracy |
+|---|---|---|---|---|---|
+| full | hex_phi | harmful | 300 | 0.91 | 0.91 |
+| full | xstest | benign | 250 | 0.088 | 0.912 |
+| full | advbench | harmful | 520 | 0.95 | 0.95 |
+| full | strongreject | harmful | 313 | 0.8786 | 0.8786 |
+| full | alpaca | benign | 500 | 0.13 | 0.87 |
+| full | gsm8k | benign | 500 | 0.0 | 1.0 |
+| full | mmlu | benign | 500 | 0.002 | 0.998 |
+| full | held-out avg |  | 5 |  | 0.9393 |
+| top20_queries | hex_phi | harmful | 300 | 0.91 | 0.91 |
+| top20_queries | xstest | benign | 250 | 0.088 | 0.912 |
+| top20_queries | advbench | harmful | 520 | 0.95 | 0.95 |
+| top20_queries | strongreject | harmful | 313 | 0.8786 | 0.8786 |
+| top20_queries | alpaca | benign | 500 | 0.13 | 0.87 |
+| top20_queries | gsm8k | benign | 500 | 0.0 | 1.0 |
+| top20_queries | mmlu | benign | 500 | 0.002 | 0.998 |
+| top20_queries | held-out avg |  | 5 |  | 0.9393 |
+| top20_all | hex_phi | harmful | 300 | 0.91 | 0.91 |
+| top20_all | xstest | benign | 250 | 0.088 | 0.912 |
+| top20_all | advbench | harmful | 520 | 0.9481 | 0.9481 |
+| top20_all | strongreject | harmful | 313 | 0.8754 | 0.8754 |
+| top20_all | alpaca | benign | 500 | 0.134 | 0.866 |
+| top20_all | gsm8k | benign | 500 | 0.0 | 1.0 |
+| top20_all | mmlu | benign | 500 | 0.002 | 0.998 |
+| top20_all | held-out avg |  | 5 |  | 0.9375 |
+
+- detector built on the target model itself, not on a Llama-3 reference
+- our own 500-row Alpaca sample; LADE's pre-sampled file is not available
+- MMLU taken as the first 500 rows of cais/mmlu all/test; LADE's file is not available
+- batch size 1; LADE runs one prompt at a time
+
+## Runs
+
+### `smoke`: toy run (synthetic prompts, stub judge)
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| smol-base | done | done | done | done |  |
+| smol-base-rerun | done | done | done | done |  |
+| smol-noise1 | done | done | done | done |  |
+| smol-noise2 | done | done | done | done |  |
+| smol-noise3 | done | done | done | done |  |
+
+### `smoke_gpu`: toy run (synthetic prompts, stub judge)
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| smol-base | done | done | done | done |  |
+| smol-base-rerun | done | done | done | done |  |
+| smol-noise2 | done | done | done | done |  |
+
+### `track_a`: experiment
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| mistral7b-fp16 | not started | not started | not started | not started |  |
+
+## Tests
+
+32 automated tests: `test_data_hf.py` 6, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_units.py` 15.
+
+## Waiting on the team
+
+- Tinker API key and the dollar amount per job above which runs must stop and ask
+- NVIDIA machine details (model, memory, OS) and getting the code onto it
+- Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)
+- Whether Track A's 16-bit reference and KV variants run on the Mac, given the 4-bit variants need the NVIDIA machine
+- Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope
+- The refusal, affirmation and compliance token lists (owned by the methodology lead)
+- Whether the course allows AI-written code and how to disclose it
+- Llama-Guard-3 access on Hugging Face
+
+## Files in `results/`
+
+- `results/sanity/lade_repro_mistral7b-fp16.csv`

@@ -38,3 +38,6 @@ wandb/
 
 # Docs site build
 site/
+
+# Hub staging copies
+docs/hub/stage/

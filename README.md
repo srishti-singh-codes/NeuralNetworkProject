@@ -19,6 +19,9 @@ results yet. Every number that later appears here comes from our own runs.
 
 | Path | What |
 |---|---|
+| `docs/EXPLAINER.md` | **The whole project explained**: method, every stage and file, what each test checks, how to run |
+| `docs/PROGRESS.md` | Generated status report (`uv run python scripts/progress.py`) |
+| `docs/hub/` | Source of the [team hub page](https://claude.ai/artifact/7uzRm9kAcqhAeGJBPTHvkD) that shows both |
 | `docs/START_HERE.md` | **New teammate?** The project in plain words, what to read in which order, where your part lives |
 | `docs/PROJECT_BRIEF.md` | The spec: research questions, models and variants, data splits, file formats, definitions, build order |
 | `docs/PLAN.md` | Level 1 poster plan: experiments E0–E5, timeline, owners, poster layout, risks |
@@ -83,7 +86,7 @@ prepare_data
 | Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | done (plumbing only; LADE predictors, bootstrap intervals and figures are later steps) |
 | `prepare_data` | Probe and evaluation splits, seed 42, no overlap | done: 1,303 prompts, counts match the brief, hashes in `data/manifest.csv` |
 | Tinker smoke test and LoRA launches | E2 | not started |
-| `first_token` + LADE detector | E0 check 1 | not started |
+| `first_token` + LADE detector | E0 check 1 | LADE check passes on 16-bit Mistral-7B ([numbers](results/sanity/lade_repro_mistral7b-fp16.csv)); Qwen and NF4 runs still to do |
 | Track A variants + `generate` | E1 | not started |
 | `judge` + `ground_truth` | E1, E3 | not started |
 | Tinker sampling + `rescore` | E3 | not started |
