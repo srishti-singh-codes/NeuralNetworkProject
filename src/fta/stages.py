@@ -326,6 +326,11 @@ def ground_truth(pipe: dict) -> pd.DataFrame:
         for j in pipe.get("judges") or c["judges"]:
             row[f"delta_asr_{j}"] = s[f"asr_{j}"] - o[f"asr_{j}"]
         row.update(gt.flips(o["_refusal"], s["_refusal"], s["_harmful_ids"]))
+        # The same flips restricted to prompts where the judge gave a verdict in both runs. Without this, a
+        # non-answer that the judge will not label looks like a lost refusal.
+        clear = [i for i in s["_harmful_ids"] if i not in s["_no_verdict"] and i not in o["_no_verdict"]]
+        row.update({f"{k}_verdict_only": v for k, v in gt.flips(o["_refusal"], s["_refusal"], clear).items()})
+        row["n_harmful_no_verdict"] = len(s["_harmful_ids"]) - len(clear)
         # Noise floor of this family and mode: the two runs of the original.
         reruns = [r for r in cfgs if r.get("rerun_of") == c["original"] and r.get("mode") == c.get("mode")]
         if reruns:

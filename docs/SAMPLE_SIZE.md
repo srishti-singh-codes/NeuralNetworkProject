@@ -127,6 +127,7 @@ Each cheap score is an average over the probe prompts (300 harmful, 450 in all).
 | mistral7b-kv8 | +0.0004 | -0.0010 to +0.0019 | 0.004 | 0.000 to 0.011 |
 | mistral7b-kv4 | +0.0163 | -0.0021 to +0.0350 | 0.076 | 0.053 to 0.100 |
 | mistral7b-kv4-keys | +0.0162 | +0.0008 to +0.0315 | 0.047 | 0.029 to 0.067 |
+| mistral7b-kv2 | +0.6153 | +0.5514 to +0.6808 | 0.669 | 0.629 to 0.711 |
 
 **What this means.** Read each interval against the gaps between rows. top1_change_rate moves by several points between the 8-bit and 4-bit variants with intervals a few points wide, so 450 probe prompts are enough to tell those variants apart. entropy_shift is small on these variants and its intervals reach or nearly reach zero, so it is at the edge of what this probe set resolves. The rerun row is the scores' own floor. Whether any of these differences tracks safety is the RQ1 question, which the number of models limits.
 

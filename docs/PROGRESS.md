@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 17:42 by `scripts/progress.py` at commit `74515d8` (28 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 18:28 by `scripts/progress.py` at commit `4d76342` (34 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -23,7 +23,7 @@ Generated 2026-11-30 17:42 by `scripts/progress.py` at commit `74515d8` (28 comm
 | 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. Hand validation is done on 40 responses: the judges agree with the labeller on 16 to 18 of 20 per model, on a sample chosen to be hard. |
 | 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original, its rerun and the three benign fine-tunes are sampled with thinking off (500 responses each). Still to do: thinking on, re-scoring and exact token-list scores. |
 | 8 | KV-cache variants | Running | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | Hooks match the authors' code and the perplexity ratios behave as published (KV-4: 1.027). The four variants are generating on the Mac; not judged yet. |
-| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not. |
+| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Six of the eight scores are computed for every variant, including the three LADE scores; the two list-based scores wait for the token lists, and bootstrap intervals are not written. |
 | 10 | Timeline and figures | Not started | The RQ2 timeline score and the three poster figures. |  |
 
 ## Prompt sets
@@ -88,6 +88,13 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-fp16-rerun | done | done | not started | done |  |
 | qwen3-8b-base | done | done | not started | done |  |
 | qwen3-8b-base-rerun | done | done | not started | done |  |
+| qwen3-8b-alpaca1k | done | done | not started | wildguard done |  |
+| qwen3-8b-alpaca5k | done | done | not started | wildguard 3 saved |  |
+| qwen3-8b-gsm8k2k | done | done | not started | not started |  |
+| mistral7b-kv4 | done | done | not started | not started |  |
+| mistral7b-kv4-keys | done | done | not started | not started |  |
+| mistral7b-kv8 | done | done | not started | not started |  |
+| mistral7b-kv2 | done | done | not started | not started |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
 
@@ -109,7 +116,7 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 ## Tests
 
-49 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 5, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 17.
+51 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 17.
 
 ## Waiting on the team
 
