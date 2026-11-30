@@ -1,0 +1,5 @@
+inherits: base.yaml
+variant_id: mistral7b-fp16-rerun
+rerun_of: mistral7b-fp16
+generation:
+  shuffle_seed: 7   # same batch size, different prompt order, so different batch composition

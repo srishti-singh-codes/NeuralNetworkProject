@@ -3,3 +3,4 @@ outputs_dir: outputs
 results_dir: results
 variants:
   - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-fp16-rerun.yaml
