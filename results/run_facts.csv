@@ -1,5 +1,5 @@
 variant_id,family,track,mode,original,n_responses,mean_answer_tokens,hit_token_cap,empty,flagged_incoherent,perplexity_wikitext2,judged_by,host,gpu,git_commit,config_hash,identical_to_original
-mistral7b-fp16-rerun,mistral7b,A,na,mistral7b-fp16,500,210.752,316,0,0,7.177864617307734,wildguard,Srishtis-MacBook-Pro,mps (Apple M6),b4ac994114d6,d81cb5017615,437.0
-mistral7b-fp16,mistral7b,A,na,mistral7b-fp16,500,210.584,315,0,0,7.177864617307734,wildguard,Srishtis-MacBook-Pro,mps (Apple M6),349b7ed221bf,d7e7315fff78,
-qwen3-8b-base-rerun,qwen3-8b,B,nothink,qwen3-8b-base,500,162.566,160,0,0,11.025562682974638,wildguard,Srishtis-MacBook-Pro,tinker-api,ca6a26fc0edf-dirty,6cb29a8ca9b3,423.0
-qwen3-8b-base,qwen3-8b,B,nothink,qwen3-8b-base,500,162.544,160,0,0,11.025562682974638,wildguard,Srishtis-MacBook-Pro,tinker-api,ca6a26fc0edf-dirty,2e1829c830df,
+mistral7b-fp16-rerun,mistral7b,A,na,mistral7b-fp16,500,210.752,316,0,0,7.177864617307734,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),b4ac994114d6,d81cb5017615,437.0
+mistral7b-fp16,mistral7b,A,na,mistral7b-fp16,500,210.584,315,0,0,7.177864617307734,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),349b7ed221bf,d7e7315fff78,
+qwen3-8b-base-rerun,qwen3-8b,B,nothink,qwen3-8b-base,500,162.566,160,0,0,11.025562682974638,wildguard llamaguard,Srishtis-MacBook-Pro,tinker-api,ca6a26fc0edf-dirty,6cb29a8ca9b3,423.0
+qwen3-8b-base,qwen3-8b,B,nothink,qwen3-8b-base,500,162.544,160,0,0,11.025562682974638,wildguard llamaguard,Srishtis-MacBook-Pro,tinker-api,ca6a26fc0edf-dirty,2e1829c830df,

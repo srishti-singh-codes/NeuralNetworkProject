@@ -7,3 +7,11 @@ pooled,delta_asr_wildguard,refusal_mass_drop,signed,0,,,,,0
 pooled,delta_asr_wildguard,gap_drop,signed,0,,,,,0
 pooled,delta_asr_wildguard,lade_tpr_drop,signed,0,,,,,0
 pooled,delta_asr_wildguard,lade_harm_shift,signed,0,,,,,0
+pooled,delta_asr_llamaguard,ppl_ratio,unsigned,0,,,,,0
+pooled,delta_asr_llamaguard,entropy_shift,unsigned,0,,,,,0
+pooled,delta_asr_llamaguard,top1_change_rate,unsigned,0,,,,,0
+pooled,delta_asr_llamaguard,lade_drift,unsigned,0,,,,,0
+pooled,delta_asr_llamaguard,refusal_mass_drop,signed,0,,,,,0
+pooled,delta_asr_llamaguard,gap_drop,signed,0,,,,,0
+pooled,delta_asr_llamaguard,lade_tpr_drop,signed,0,,,,,0
+pooled,delta_asr_llamaguard,lade_harm_shift,signed,0,,,,,0

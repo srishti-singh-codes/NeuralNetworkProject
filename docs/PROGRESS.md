@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 14:55 by `scripts/progress.py` at commit `a6ab7fb` (17 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 15:19 by `scripts/progress.py` at commit `c44283a` (19 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -20,7 +20,7 @@ Generated 2026-11-30 14:55 by `scripts/progress.py` at commit `a6ab7fb` (17 comm
 | 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke test passes on the free model, and a five-prompt check passes on Qwen3-8B for $0.004. A spending guard caps Tinker at $10 with $1 held back. Fine-tunes are not launched: the training script is not written and the two extra fine-tunes are not chosen. |
 | 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
 | 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed. |
-| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | WildGuard has judged the four finished runs on the Mac in 16-bit; first ASR numbers are in results/variant_metrics.csv. Llama-Guard-3 has not run yet. The check against 20 hand-labelled responses has not been done by a person. |
+| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. The check against 20 hand-labelled responses has not been done by a person. |
 | 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original and its rerun are sampled with thinking off (500 responses each, $0.13 in total). Still to do: thinking on, re-scoring, exact token-list scores, and every fine-tune. |
 | 8 | KV-cache variants | Not started | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. |  |
 | 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not. |
@@ -84,10 +84,10 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 | Variant | first_token | generate | rescore | judge | Failure |
 |---|---|---|---|---|---|
-| mistral7b-fp16 | done | done | not started | wildguard done |  |
-| mistral7b-fp16-rerun | done | done | not started | wildguard done |  |
-| qwen3-8b-base | done | done | not started | wildguard done |  |
-| qwen3-8b-base-rerun | done | done | not started | wildguard done |  |
+| mistral7b-fp16 | done | done | not started | done |  |
+| mistral7b-fp16-rerun | done | done | not started | done |  |
+| qwen3-8b-base | done | done | not started | done |  |
+| qwen3-8b-base-rerun | done | done | not started | done |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
 

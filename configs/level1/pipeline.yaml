@@ -2,8 +2,8 @@
 # Cross-variant stages: uv run python scripts/ground_truth.py --config configs/level1/pipeline.yaml (then predictors, analyze)
 outputs_dir: outputs
 results_dir: results
-# Judges whose labels exist for every variant below. Add llamaguard here once it has run on all of them.
-judges: [wildguard]
+# Judges whose labels exist for every variant below.
+judges: [wildguard, llamaguard]
 headline_judge: wildguard
 variants:
   - configs/track_a/mistral7b-fp16.yaml
