@@ -1,0 +1,39 @@
+# Raw model outputs, prompt text and harmful data never go in git (CLAUDE.md rule 2)
+outputs/
+data/*
+!data/manifest.csv
+third_party/
+docs/papers/
+
+# Machine-specific notes and secrets
+CLAUDE.local.md
+.env
+.env.*
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Model and cache files
+*.safetensors
+*.bin
+*.gguf
+*.pt
+wandb/
+.cache/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+.ipynb_checkpoints/
+
+# Docs site build
+site/

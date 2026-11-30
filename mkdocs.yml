@@ -1,0 +1,31 @@
+# Repo docs as a website: `uv run --with mkdocs-material mkdocs serve` (local).
+site_name: Can the First Token Tell?
+site_description: Auditing the safety of compressed and fine-tuned language models (UMass CS 682, Fall 2026)
+docs_dir: .
+site_dir: site
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle: {icon: material/brightness-7, name: Dark}
+    - scheme: slate
+      primary: indigo
+      toggle: {icon: material/brightness-4, name: Light}
+  features: [navigation.sections, navigation.top, content.code.copy, search.suggest]
+markdown_extensions: [tables, toc, admonition, pymdownx.superfences, pymdownx.arithmatex]
+nav:
+  - Home: README.md
+  - Start here: docs/START_HERE.md
+  - Project brief: docs/PROJECT_BRIEF.md
+  - Poster plan: docs/PLAN.md
+  - Papers: docs/PAPERS.md
+  - Tables: docs/TABLES.md
+  - Decisions: docs/DECISIONS.md
+  - Results: results/README.md
+exclude_docs: |
+  third_party/
+  .venv/
+  site/
+  data/
+  outputs/
