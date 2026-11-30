@@ -31,7 +31,7 @@ steps:
      note: "Hooks match the authors' code and the perplexity ratios behave as published (KV-4: 1.027). The four variants are generating on the Mac; not judged yet."}
   - {id: 9, title: Predictors and analysis, status: partial,
      what: "All eight cheap scores, correlations with bootstrap intervals, direction accuracy.",
-     note: "Five non-LADE scores and plain correlations exist; LADE scores and bootstrap intervals do not."}
+     note: "Six of the eight scores are computed for every variant, including the three LADE scores; the two list-based scores wait for the token lists, and bootstrap intervals are not written."}
   - {id: 10, title: Timeline and figures, status: not_started,
      what: "The RQ2 timeline score and the three poster figures.",
      note: ""}
