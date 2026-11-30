@@ -47,6 +47,14 @@ class LocalModel:
         self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
         self.model.to(self.device).eval()
         self._modify(model_cfg.get("modification"))
+        self.kv_handles = []
+        kv = model_cfg.get("kv_quant")
+        if kv:   # simulated KV-cache quantization on the 16-bit model (kv_quant.py)
+            from . import kv_quant
+
+            if kv.get("scheme", kv_quant.SCHEME) != kv_quant.SCHEME:
+                raise NotImplementedError(f"KV scheme {kv['scheme']!r}")
+            self.kv_handles = kv_quant.attach(self.model, int(kv["bits"]), kv.get("keys", True), kv.get("values", True))
 
     def _modify(self, mod: dict | None) -> None:
         """Smoke-test-only stand-in for a real variant: seeded Gaussian noise on every weight matrix."""
@@ -75,7 +83,8 @@ class LocalModel:
         return {"hf_id": self.cfg["hf_id"], "requested_revision": self.cfg.get("revision"),
                 "resolved_commit": self._resolved_commit(), "device": self.device,
                 "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"),
-                "modification": self.cfg.get("modification"),
+                "modification": self.cfg.get("modification"), "kv_quant": self.cfg.get("kv_quant"),
+                "n_kv_hooks": len(self.kv_handles),
                 "n_parameters": sum(p.numel() for p in self.model.parameters())}
 
     # -- prompts -----------------------------------------------------------------------------------------

@@ -1,0 +1,4 @@
+inherits: base.yaml
+variant_id: mistral7b-kv4
+model:
+  kv_quant: {scheme: per_token_asymmetric, bits: 4, keys: true, values: true}
