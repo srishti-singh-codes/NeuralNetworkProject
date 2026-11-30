@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from .cli import STAGE_FILES
+from .cli import STAGE_FILES, stage_state
 from .config import REPO, config_hash, load_config, rp, run_dir
 from .io import partial_count
 
@@ -39,9 +39,8 @@ def _pipelines() -> list[dict]:
             c = load_config(path)
             d = run_dir(c)
             stages = {}
-            for stage, final in STAGE_FILES.items():
-                n = partial_count(d, stage)
-                stages[stage] = "done" if (d / final).exists() else f"{n} chunks saved" if n else "not started"
+            for stage in STAGE_FILES:
+                stages[stage] = stage_state(c, stage)
             fail = json.loads((d / "failure.json").read_text())["error"] if (d / "failure.json").exists() else ""
             variants.append({"variant_id": c["variant_id"], "stages": stages, "failure": fail})
         kind = "toy run (synthetic prompts, stub judge)" if p.parent.name.startswith("smoke") else "experiment"

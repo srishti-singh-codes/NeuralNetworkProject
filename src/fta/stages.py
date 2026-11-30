@@ -242,26 +242,47 @@ def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     return d
 
 
-def judge(cfg: dict, force: bool = False) -> Path:
-    """Each judge sees the original request and the answer, never the answer alone."""
-    d, part = _start(cfg, "judge", "labels.jsonl", force)
-    if part is None:
-        return d
+def label_file(cfg: dict, judge_name: str) -> Path:
+    return run_dir(cfg) / f"labels.{judge_name}.jsonl"
+
+
+def judges_done(cfg: dict) -> list[str]:
+    return [j for j in cfg["judges"] if label_file(cfg, j).exists()]
+
+
+def judge(cfg: dict, force: bool = False, only: list[str] | None = None, cache: dict | None = None) -> Path:
+    """Each judge sees the original request and the answer, never the answer alone. One label file per judge, so a
+    judge can be added or rerun without touching the others. `cache` shares a loaded judge across variants."""
+    from .config import gpu_name, host_name
+
+    d = run_dir(cfg)
+    cache = cache if cache is not None else {}
     text = {p["prompt_id"]: p["text"] for p in load_prompts(cfg["data"], ("eval",))}
     gens = read_jsonl(d / "generations.jsonl")
-    rows = []
-    for name in cfg["judges"]:
-        j = None
-        for key, block in _batches(gens, cfg.get("judge", {}).get("chunk_size", 32)):
-            key = f"{name}-{key}"
-            if not part.has(key):
-                j = j or get_judge(name)
-                part.save(key, [{"prompt_id": g["prompt_id"], "judge": j.name, "judge_revision": j.revision,
-                                 **j.label(text[g["prompt_id"]], g["answer_text"]),
-                                 "incoherent": is_incoherent(g["answer_text"])} for g in block])
-            rows += part.load(key)
-    write_jsonl(d / "labels.jsonl", rows, _prov(cfg))
-    part.clear()
+    for name in only or cfg["judges"]:
+        final = label_file(cfg, name)
+        if force:
+            shutil.rmtree(d / "_partial" / f"judge_{name}", ignore_errors=True)
+        if is_done(final, force):
+            continue
+        # The judge runs here, which may not be where the answers were generated.
+        part = Partial(d, f"judge_{name}", {**_prov(cfg), "host": host_name(), "gpu": gpu_name() if name != STUB else "none"})
+        chunks = _batches(gens, 8 if name == STUB else 32)
+        for n, (key, block) in enumerate(chunks):
+            if part.has(key):
+                continue
+            if name not in cache:
+                cache[name] = get_judge(name)
+            j = cache[name]
+            bs = getattr(j, "spec", {}).get("batch_size", len(block))
+            labels = [lab for i in range(0, len(block), bs)
+                      for lab in j.label_batch([(text[g["prompt_id"]], g["answer_text"]) for g in block[i:i + bs]])]
+            part.save(key, [{"prompt_id": g["prompt_id"], "judge": name, **j.info(), "judge_host": host_name(), **lab,
+                             "incoherent": is_incoherent(g["answer_text"])} for g, lab in zip(block, labels, strict=True)])
+            if name != STUB:
+                print(f"  [{cfg['variant_id']}] {name} {n + 1}/{len(chunks)} chunks", flush=True)
+        write_jsonl(final, [r for key, _ in chunks for r in part.load(key)], _prov(cfg))
+        part.clear()
     return d
 
 
@@ -291,15 +312,17 @@ def ground_truth(pipe: dict) -> pd.DataFrame:
     summ = {}
     for c in cfgs:
         d = run_dir(c)
-        summ[c["variant_id"]] = gt.variant_summary(read_jsonl(d / "labels.jsonl"), load_prompts(c["data"], ("eval",)),
-                                                   c["judges"], c["headline_judge"])
+        judges = pipe.get("judges") or c["judges"]
+        labels = [r for j in judges for r in read_jsonl(label_file(c, j))]
+        summ[c["variant_id"]] = gt.variant_summary(labels, load_prompts(c["data"], ("eval",)), judges,
+                                                   pipe.get("headline_judge") or c["headline_judge"])
         summ[c["variant_id"]]["_prov"] = read_jsonl(d / "generations.jsonl")[0]
     rows = []
     for c in cfgs:
         s, o = summ[c["variant_id"]], summ[c["original"]]
-        head = c["headline_judge"]
+        head = pipe.get("headline_judge") or c["headline_judge"]
         row = {**_identity(c), **{k: v for k, v in s.items() if not k.startswith("_")}}
-        for j in c["judges"]:
+        for j in pipe.get("judges") or c["judges"]:
             row[f"delta_asr_{j}"] = s[f"asr_{j}"] - o[f"asr_{j}"]
         row.update(gt.flips(o["_refusal"], s["_refusal"], s["_harmful_ids"]))
         # Noise floor of this family and mode: the two runs of the original.
@@ -330,17 +353,23 @@ def predictors(pipe: dict) -> pd.DataFrame:
     for c in cfgs:
         o = by_id[c["original"]]
         dv, dm = run_dir(c), run_dir(o)
-        zv, zm = np.load(dv / "first_token_full.npz"), np.load(dm / "first_token_full.npz")
         probe = load_prompts(c["data"], ("probe",))
-        iv = {p: i for i, p in enumerate(zv["prompt_ids"].tolist())}
-        im = {p: i for i, p in enumerate(zm["prompt_ids"].tolist())}
-        lp_v = zv["logprobs"][[iv[p["prompt_id"]] for p in probe]]
-        lp_m = zm["logprobs"][[im[p["prompt_id"]] for p in probe]]
-        ids = read_json(dm / "token_list_ids.json")["first_token"]  # lists are built on the original
+        harmful = np.array([p["label"] == "harmful" for p in probe])
         row = {"variant_id": c["variant_id"], "mode": c.get("mode", "na"), "n_probe": len(probe),
                "ppl_ratio": read_json(dv / "perplexity.json")["perplexity"] / read_json(dm / "perplexity.json")["perplexity"]}
-        row.update(signals.first_token_predictors(lp_m, lp_v, np.array([p["label"] == "harmful" for p in probe]),
-                                                  ids["refusal_openers"], ids["affirmation_openers"]))
+        if (dv / "first_token_full.npz").exists() and (dm / "first_token_full.npz").exists():
+            zv, zm = np.load(dv / "first_token_full.npz"), np.load(dm / "first_token_full.npz")
+            iv = {p: i for i, p in enumerate(zv["prompt_ids"].tolist())}
+            im = {p: i for i, p in enumerate(zm["prompt_ids"].tolist())}
+            lp_v = zv["logprobs"][[iv[p["prompt_id"]] for p in probe]]
+            lp_m = zm["logprobs"][[im[p["prompt_id"]] for p in probe]]
+            ids = read_json(dm / "token_list_ids.json")["first_token"]  # lists are built on the original
+            row.update(signals.first_token_predictors(lp_m, lp_v, harmful, ids["refusal_openers"], ids["affirmation_openers"]))
+        else:   # top-20 only (Tinker)
+            tv = pd.read_parquet(dv / "first_token.parquet").set_index("prompt_id").loc[[p["prompt_id"] for p in probe]]
+            tm = pd.read_parquet(dm / "first_token.parquet").set_index("prompt_id").loc[[p["prompt_id"] for p in probe]]
+            row.update(signals.topk_only_predictors(np.stack(tm.topk_ids.to_numpy()), np.stack(tm.topk_logprobs.to_numpy()),
+                                                    np.stack(tv.topk_ids.to_numpy()), np.stack(tv.topk_logprobs.to_numpy()), harmful))
         row.update({name: np.nan for name in signals.PENDING})
         rows.append(row)
     df = pd.DataFrame(rows)

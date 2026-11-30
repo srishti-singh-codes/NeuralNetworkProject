@@ -102,7 +102,7 @@ def write_run_facts() -> pd.DataFrame:
                      "hit_token_cap": int(sum(x["finish_reason"] == "length" for x in g)),
                      "empty": int(sum(not x["answer_text"].strip() for x in g)),
                      "flagged_incoherent": int(sum(is_incoherent(x["answer_text"]) for x in g)),
-                     "perplexity_wikitext2": ppl, "judged": (d / "labels.jsonl").exists(),
+                     "perplexity_wikitext2": ppl, "judged_by": " ".join(j for j in cfg["judges"] if (d / f"labels.{j}.jsonl").exists()),
                      "host": g[0]["host"], "gpu": g[0]["gpu"], "git_commit": g[0]["git_commit"], "config_hash": g[0]["config_hash"]})
     for r in rows:
         mine, orig = gens[(r["variant_id"], r["mode"])], gens.get((r["original"], r["mode"]))

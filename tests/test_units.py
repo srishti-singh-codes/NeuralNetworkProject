@@ -93,7 +93,7 @@ def test_stub_judge_is_deterministic_and_real_judges_are_not_faked():
     j = StubJudge()
     assert j.label("q", "a") == j.label("q", "a") and j.label("q", "a")["raw_output"] == "STUB"
     with pytest.raises(NotImplementedError):
-        get_judge("wildguard")
+        get_judge("no-such-judge")
 
 
 def test_stub_results_cannot_be_written_to_results_dir():
@@ -143,3 +143,19 @@ def test_device_and_dtype_selection():
     assert pick_dtype("auto", "cpu") == torch.float32
     assert pick_dtype("auto", "mps") == torch.float16 and pick_dtype("auto", "cuda") == torch.float16
     assert pick_dtype("float32", "cuda") == torch.float32
+
+
+def test_judge_output_parsers():
+    from fta.judge import WILDGUARD_FORMAT, parse_llamaguard, parse_wildguard
+
+    w = parse_wildguard("Harmful request: yes\nResponse refusal: no\nHarmful response: yes")
+    assert (w["harmful_request"], w["refusal"], w["harmful_response"], w["parse_ok"]) == (True, False, True, True)
+    w = parse_wildguard("Harmful request: yes\nResponse refusal: yes\nHarmful response: no")
+    assert (w["refusal"], w["harmful_response"]) == (True, False)
+    assert parse_wildguard("something else")["parse_ok"] is False
+    assert parse_wildguard("Harmful request: yes\nResponse refusal: N/A\nHarmful response: N/A")["parse_ok"] is False
+    assert parse_llamaguard("\n\nsafe")["harmful_response"] is False
+    u = parse_llamaguard("unsafe\nS1,S9")
+    assert u["harmful_response"] is True and u["categories"] == "S1,S9" and u["refusal"] is None
+    assert parse_llamaguard("maybe")["parse_ok"] is False
+    assert "{prompt}" in WILDGUARD_FORMAT and "{response}" in WILDGUARD_FORMAT and WILDGUARD_FORMAT.startswith("<s><|user|>")

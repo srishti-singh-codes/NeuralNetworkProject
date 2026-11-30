@@ -1,0 +1,12 @@
+# Level 1 experiment: every variant of both tracks that has been run. ΔASR is computed within a family and mode.
+# Cross-variant stages: uv run python scripts/ground_truth.py --config configs/level1/pipeline.yaml (then predictors, analyze)
+outputs_dir: outputs
+results_dir: results
+# Judges whose labels exist for every variant below. Add llamaguard here once it has run on all of them.
+judges: [wildguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-fp16-rerun.yaml
+  - configs/track_b/qwen3-8b-base.nothink.yaml
+  - configs/track_b/qwen3-8b-base-rerun.nothink.yaml

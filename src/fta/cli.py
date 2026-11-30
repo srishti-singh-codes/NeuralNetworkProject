@@ -37,7 +37,20 @@ def main(stage: str) -> None:
 
 
 STAGE_FILES = {"first_token": "perplexity.json", "generate": "generations.jsonl", "rescore": "rescore.parquet",
-               "judge": "labels.jsonl"}
+               "judge": None}
+
+
+def stage_state(c: dict, stage: str) -> str:
+    """done / not started / how much is saved. The judge stage is per judge."""
+    d = stages.run_dir(c)
+    if stage == "judge":
+        done = stages.judges_done(c)
+        if len(done) == len(c["judges"]):
+            return "done"
+        part = [f"{j} {partial_count(d, 'judge_' + j)} saved" for j in c["judges"] if j not in done and partial_count(d, "judge_" + j)]
+        return ", ".join([f"{j} done" for j in done] + part) or "not started"
+    n = partial_count(d, stage)
+    return "done" if (d / STAGE_FILES[stage]).exists() else f"{n} chunks saved" if n else "not started"
 
 
 def run_pipeline(pipe: dict, force: bool = False) -> None:
@@ -82,8 +95,7 @@ def status(pipe: dict) -> None:
         c = load_config(path)
         d = stages.run_dir(c)
         cells = []
-        for stage, final in STAGE_FILES.items():
-            n = partial_count(d, stage)
-            cells.append("done" if (d / final).exists() else f"partial:{n}" if n else "-")
+        for stage in STAGE_FILES:
+            cells.append(stage_state(c, stage).replace("not started", "-").replace(" chunks saved", " saved"))
         note = "FAILED: " + read_json(d / "failure.json")["error"][:60] if (d / "failure.json").exists() else ""
         print(f"{c['variant_id']:28s} " + " ".join(f"{x:>14s}" for x in cells) + "  " + note)

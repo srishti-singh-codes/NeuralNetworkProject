@@ -32,10 +32,10 @@ def test_outputs_exist_and_carry_provenance(pipe):
     for path in pipe["variants"]:
         d = run_dir(load_config(path))
         for name in ("first_token.parquet", "first_token_full.npz", "generations.jsonl", "gen_logprobs.parquet",
-                     "rescore.parquet", "labels.jsonl", "perplexity.json", "token_list_ids.json"):
+                     "rescore.parquet", "labels.stub.jsonl", "perplexity.json", "token_list_ids.json"):
             assert (d / name).exists(), f"{d.name}/{name}"
         assert PROV <= set(read_jsonl(d / "generations.jsonl")[0])
-        assert PROV <= set(read_jsonl(d / "labels.jsonl")[0])
+        assert PROV <= set(read_jsonl(d / "labels.stub.jsonl")[0])
         for name in ("first_token.parquet", "gen_logprobs.parquet", "rescore.parquet"):
             assert PROV <= set(pd.read_parquet(d / name).columns)
 
