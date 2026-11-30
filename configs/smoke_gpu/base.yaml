@@ -1,0 +1,10 @@
+# The smoke test on whatever GPU this machine has (CUDA, else Apple MPS, else CPU), in 16-bit floats.
+# Use it to check a new machine before real runs. Still synthetic prompts and a stub judge: not results.
+inherits: ../smoke/base.yaml
+original_config: configs/smoke_gpu/smol-base.yaml
+model:
+  device: auto
+  dtype: auto
+data:
+  dir: outputs/smoke_gpu/data
+outputs_dir: outputs/smoke_gpu

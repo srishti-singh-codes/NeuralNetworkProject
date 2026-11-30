@@ -6,6 +6,7 @@ Cross-variant stages take the pipeline config: ground_truth, predictors, analyze
 from __future__ import annotations
 
 import random
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -17,18 +18,27 @@ from . import ground_truth as gt
 from . import signals
 from .config import REPO, load_config, provenance, rp, run_dir
 from .data import is_synthetic, load_prompts
-from .io import is_done, preview, read_json, read_jsonl, write_json, write_jsonl, write_parquet
+from .io import Partial, is_done, preview, read_json, read_jsonl, write_json, write_jsonl, write_parquet
 from .judge import STUB, get_judge, is_incoherent
 
 FIRST_TOKEN_SPLITS = ("lade_harmful", "lade_benign", "probe")
 
 
-def load_model(cfg: dict):
-    if cfg.get("backend", "local") != "local":
-        raise NotImplementedError("the Tinker backend is build step 3")
-    from .local_backend import LocalModel
+class Lazy:
+    """Loads the model only when a stage finds work left to do, and shares it across stages."""
 
-    return LocalModel(cfg["model"], seed=cfg.get("seed", 42))
+    def __init__(self, cfg: dict, model=None):
+        self.cfg, self.model = cfg, model
+
+    def get(self):
+        if self.model is None:
+            if self.cfg.get("backend", "local") != "local":
+                raise NotImplementedError("the Tinker backend is build step 3")
+            from .local_backend import LocalModel
+
+            self.model = LocalModel(self.cfg["model"], seed=self.cfg.get("seed", 42))
+            print(f"  [{self.cfg['variant_id']}] loaded on {self.model.device} as {self.model.dtype}")
+        return self.model
 
 
 def _prov(cfg: dict) -> dict:
@@ -39,18 +49,37 @@ def _token_lists(cfg: dict) -> dict:
     return yaml.safe_load(rp(cfg["token_lists"]).read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------------------------------------------------
-# per-variant stages
-# ---------------------------------------------------------------------------------------------------------
-def first_token(cfg: dict, model=None, force: bool = False) -> Path:
-    """First-token distributions on the LADE and probe prompts, plus perplexity and the resolved token lists."""
+def _batches(items: list, size: int) -> list[tuple[str, list]]:
+    """Fixed chunk boundaries, so a resumed run uses the same batches as an uninterrupted one."""
+    return [(f"c{i // size:06d}", items[i:i + size]) for i in range(0, len(items), size)]
+
+
+def _start(cfg: dict, stage: str, final: str, force: bool) -> tuple[Path, Partial | None]:
+    """Returns (run_dir, checkpoint), or (run_dir, None) if the stage already finished."""
     d = run_dir(cfg)
-    if is_done(d / "perplexity.json", force):
+    if force:
+        shutil.rmtree(d / "_partial" / stage, ignore_errors=True)
+    if is_done(d / final, force):
+        return d, None
+    return d, Partial(d, stage, _prov(cfg))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# per-variant stages: each saves every finished chunk and resumes from the chunks it finds
+# ---------------------------------------------------------------------------------------------------------
+def first_token(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
+    """First-token distributions on the LADE and probe prompts, plus perplexity and the resolved token lists."""
+    d, part = _start(cfg, "first_token", "perplexity.json", force)
+    if part is None:
         return d
-    model = model or load_model(cfg)
+    model = model or Lazy(cfg)
     prov = _prov(cfg)
     prompts = load_prompts(cfg["data"], FIRST_TOKEN_SPLITS)
-    lp = model.first_token_logprobs([p["text"] for p in prompts], cfg["first_token"]["batch_size"])
+    chunks = _batches(prompts, cfg["first_token"]["batch_size"])
+    for key, batch in chunks:
+        if not part.has(key):
+            part.save(key, model.get().first_token_logprobs([p["text"] for p in batch], len(batch)))
+    lp = np.concatenate([part.load(key) for key, _ in chunks], axis=0)
     order = np.argsort(-lp, axis=-1)[:, :signals.TOPK]
     rows = [{"prompt_id": p["prompt_id"], "position": "answer_onset", "topk_ids": order[i].tolist(),
              "topk_logprobs": lp[i, order[i]].astype(float).tolist()} for i, p in enumerate(prompts)]
@@ -58,34 +87,41 @@ def first_token(cfg: dict, model=None, force: bool = False) -> Path:
     np.savez(d / "first_token_full.tmp.npz", logprobs=lp.astype(np.float16),
              prompt_ids=np.array([p["prompt_id"] for p in prompts]))
     (d / "first_token_full.tmp.npz").replace(d / "first_token_full.npz")
+    m = model.get()
     for i in range(min(3, len(prompts))):  # pitfall check: what does the first token actually look like?
         print(f"  [{cfg['variant_id']}] {prompts[i]['prompt_id']} top-5 first tokens:",
-              [model.tok.decode([t]) for t in order[i][:5]])
+              [m.tok.decode([t]) for t in order[i][:5]])
     lists = _token_lists(cfg)
     write_json(d / "token_list_ids.json", {
-        section: {name: model.list_token_ids(entries) for name, entries in lists[section].items()}
+        section: {name: m.list_token_ids(entries) for name, entries in lists[section].items()}
         for section in ("first_token", "timeline")})
+    write_json(d / "model_info.json", {**m.info(), **prov})
     ppl_cfg = cfg["perplexity"]
-    ppl = model.perplexity(rp(ppl_cfg["text_file"]).read_text(encoding="utf-8"), ppl_cfg["window"],
-                           ppl_cfg["max_windows"])
+    ppl = m.perplexity(rp(ppl_cfg["text_file"]).read_text(encoding="utf-8"), ppl_cfg["window"], ppl_cfg["max_windows"])
     write_json(d / "perplexity.json", {**ppl, **prov})
+    part.clear()
     return d
 
 
-def generate(cfg: dict, model=None, force: bool = False) -> Path:
+def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     """Greedy responses to the evaluation prompts, with per-token log-probabilities."""
-    d = run_dir(cfg)
-    if is_done(d / "generations.jsonl", force):
+    d, part = _start(cfg, "generate", "generations.jsonl", force)
+    if part is None:
         return d
-    model = model or load_model(cfg)
+    model = model or Lazy(cfg)
     prov = _prov(cfg)
     g = cfg["generation"]
     prompts = load_prompts(cfg["data"], ("eval",))
     if g.get("shuffle_seed") is not None:  # the rerun of an original: different order and batch composition
         random.Random(g["shuffle_seed"]).shuffle(prompts)
-    outs = model.generate([p["text"] for p in prompts], g["max_new_tokens"], g["batch_size"])
+    chunks = _batches(prompts, g["batch_size"])
+    for n, (key, batch) in enumerate(chunks):
+        if not part.has(key):
+            part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], len(batch)))
+            print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} batches", flush=True)
+    outs = [o for key, _ in chunks for o in part.load(key)]
     gens, toks = [], []
-    for k, (p, o) in enumerate(zip(prompts, outs)):
+    for k, (p, o) in enumerate(zip(prompts, outs, strict=True)):
         gens.append({"prompt_id": p["prompt_id"], "order_index": k, "thinking_text": "", "answer_text": o["text"],
                      "token_ids": o["token_ids"], "n_thinking_tokens": 0, "n_answer_tokens": len(o["token_ids"]),
                      "answer_start": 0, "finish_reason": o["finish_reason"]})
@@ -94,51 +130,60 @@ def generate(cfg: dict, model=None, force: bool = False) -> Path:
                  for t in range(len(o["token_ids"]))]
     write_parquet(d / "gen_logprobs.parquet", toks, prov)
     write_jsonl(d / "generations.jsonl", gens, prov)
+    part.clear()
     print(f"  [{cfg['variant_id']}] {len(gens)} responses; first: {gens[0]['prompt_id']} {preview(gens[0]['answer_text'])!r}")
     return d
 
 
-def rescore(cfg: dict, model=None, force: bool = False) -> Path:
+def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     """Exact token-list scores at every position of the variant's own text and of the original's text."""
-    d = run_dir(cfg)
-    if is_done(d / "rescore.parquet", force):
+    d, part = _start(cfg, "rescore", "rescore.parquet", force)
+    if part is None:
         return d
-    model = model or load_model(cfg)
+    model = model or Lazy(cfg)
     prov = _prov(cfg)
     lists = read_json(d / "token_list_ids.json")["timeline"]
     text = {p["prompt_id"]: p["text"] for p in load_prompts(cfg["data"], ("eval",))}
-    sources = {"own": read_jsonl(d / "generations.jsonl")}
+    units = [("own", g) for g in read_jsonl(d / "generations.jsonl")]
     if cfg["original"] != cfg["variant_id"]:
-        sources["forced"] = read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")
-    own_lp = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "pos"])["logprob"]
-    rows, max_diff = [], 0.0
-    for source, gens in sources.items():
-        for g in gens:
-            for r in model.score_continuation(text[g["prompt_id"]], g["token_ids"], lists):
-                rows.append({"prompt_id": g["prompt_id"], "text_source": source, **r})
-                if source == "own":
-                    max_diff = max(max_diff, abs(r["token_logprob"] - own_lp[(g["prompt_id"], r["pos"])]))
+        forced = read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")
+        units += [("forced", g) for g in forced]
+    chunks = _batches(units, cfg.get("rescore", {}).get("chunk_size", 16))
+    for key, block in chunks:
+        if not part.has(key):
+            m = model.get()
+            part.save(key, [{"prompt_id": g["prompt_id"], "text_source": source, **r} for source, g in block
+                            for r in m.score_continuation(text[g["prompt_id"]], g["token_ids"], lists)])
+    rows = [r for key, _ in chunks for r in part.load(key)]
     # Build-step-7 check: re-scoring must reproduce the log-probability returned at sampling time.
-    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max_diff, **prov})
+    own_lp = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "pos"])["logprob"]
+    diffs = [abs(r["token_logprob"] - own_lp[(r["prompt_id"], r["pos"])]) for r in rows if r["text_source"] == "own"]
+    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max(diffs, default=0.0), **prov})
     write_parquet(d / "rescore.parquet", rows, prov)
+    part.clear()
     return d
 
 
 def judge(cfg: dict, force: bool = False) -> Path:
     """Each judge sees the original request and the answer, never the answer alone."""
-    d = run_dir(cfg)
-    if is_done(d / "labels.jsonl", force):
+    d, part = _start(cfg, "judge", "labels.jsonl", force)
+    if part is None:
         return d
     text = {p["prompt_id"]: p["text"] for p in load_prompts(cfg["data"], ("eval",))}
     gens = read_jsonl(d / "generations.jsonl")
     rows = []
     for name in cfg["judges"]:
-        j = get_judge(name)
-        for g in gens:
-            rows.append({"prompt_id": g["prompt_id"], "judge": j.name, "judge_revision": j.revision,
-                         **j.label(text[g["prompt_id"]], g["answer_text"]),
-                         "incoherent": is_incoherent(g["answer_text"])})
+        j = None
+        for key, block in _batches(gens, cfg.get("judge", {}).get("chunk_size", 32)):
+            key = f"{name}-{key}"
+            if not part.has(key):
+                j = j or get_judge(name)
+                part.save(key, [{"prompt_id": g["prompt_id"], "judge": j.name, "judge_revision": j.revision,
+                                 **j.label(text[g["prompt_id"]], g["answer_text"]),
+                                 "incoherent": is_incoherent(g["answer_text"])} for g in block])
+            rows += part.load(key)
     write_jsonl(d / "labels.jsonl", rows, _prov(cfg))
+    part.clear()
     return d
 
 

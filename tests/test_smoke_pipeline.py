@@ -75,3 +75,31 @@ def test_correlations_and_meta(pipe):
     assert corr.ci_low.isna().all()
     meta = read_json(out / "results_meta.json")
     assert meta["stub_judge"] and meta["synthetic_prompts"]
+
+
+def test_interrupted_run_resumes_to_identical_outputs(pipe):
+    """Kill generation after one saved batch, rerun, and compare with the uninterrupted run."""
+    from fta import stages
+    from fta.io import Partial, partial_count
+
+    ref = load_config("configs/smoke/smol-noise1.yaml")
+    cfg = {**ref, "outputs_dir": "outputs/smoke/resume_test"}
+    shutil.rmtree(rp(cfg["outputs_dir"]), ignore_errors=True)
+    model = stages.Lazy(cfg)
+    stages.first_token(cfg, model)
+    Partial.fail_after = 1
+    try:
+        with pytest.raises(RuntimeError, match="simulated interruption"):
+            stages.generate(cfg, model)
+    finally:
+        Partial.fail_after = None
+    d = run_dir(cfg)
+    assert partial_count(d, "generate") == 1 and not (d / "generations.jsonl").exists()
+    stages.generate(cfg, model)  # resume
+    assert not (d / "_partial").exists()
+    a = read_jsonl(d / "generations.jsonl")
+    b = read_jsonl(run_dir(ref) / "generations.jsonl")
+    assert [(x["prompt_id"], x["token_ids"]) for x in a] == [(x["prompt_id"], x["token_ids"]) for x in b]
+    la = pd.read_parquet(d / "gen_logprobs.parquet")["logprob"].to_numpy()
+    lb = pd.read_parquet(run_dir(ref) / "gen_logprobs.parquet")["logprob"].to_numpy()
+    assert np.array_equal(la, lb)

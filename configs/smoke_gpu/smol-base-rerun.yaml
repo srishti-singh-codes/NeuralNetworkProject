@@ -1,0 +1,6 @@
+inherits: base.yaml
+variant_id: smol-base-rerun
+rerun_of: smol-base
+generation:
+  shuffle_seed: 7
+  batch_size: 3

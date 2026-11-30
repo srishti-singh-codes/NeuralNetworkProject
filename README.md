@@ -45,6 +45,8 @@ uv sync --extra dev                       # Python 3.11 and dependencies
 uv run pytest -q                          # fast unit tests, no downloads
 FTA_SMOKE=1 uv run pytest -q              # plus the end-to-end smoke run (downloads a 135M model once)
 uv run python scripts/run_pipeline.py --config configs/smoke/pipeline.yaml   # every stage, five toy variants
+uv run python scripts/run_pipeline.py --config configs/smoke_gpu/pipeline.yaml  # same, on this machine's GPU
+uv run python scripts/status.py --config configs/smoke/pipeline.yaml         # progress per variant and stage
 uv run python scripts/<stage>.py --config <yaml>                              # one stage alone
 ```
 
@@ -108,7 +110,11 @@ acceptable and is reported as it comes out.
 
 * 4-bit Mistral-7B needs about 4–6 GB of GPU memory; the 16-bit reference needs about 15 GB.
 * Tinker bills per token. Every job prints a token and cost estimate first, and smoke tests use the free tier.
-* The machines' exact GPUs are not recorded yet (open item 1 in the brief).
+* The code picks the GPU itself: NVIDIA CUDA, else Apple MPS, else CPU, with 16-bit floats on a GPU. Every output
+  row records the host and GPU, and results from different hardware are never mixed inside one run.
+* Runs are resumable. Each stage saves every finished batch, so a paused or crashed run loses at most one batch;
+  running the same command again continues from there. `scripts/status.py` shows where every variant stands.
+* The NVIDIA machines' exact GPUs are not recorded yet (open item 1 in the brief).
 
 ## Ground rules
 

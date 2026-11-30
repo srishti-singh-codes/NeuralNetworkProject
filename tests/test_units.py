@@ -117,3 +117,29 @@ def test_correlations_report_n_and_leave_small_samples_empty():
     four = correlations(frame(4))
     row = four[(four.scope == "A") & (four.predictor == "gap_drop")].iloc[0]
     assert row.spearman == pytest.approx(1.0) and row.n_variants == 4 and row.direction_accuracy == 1.0
+
+
+def test_partial_checkpoint_roundtrip_and_hardware_guard(tmp_path):
+    from fta.io import Partial
+
+    prov = {"config_hash": "abc", "host": "h1", "gpu": "g1"}
+    part = Partial(tmp_path, "generate", prov)
+    assert not part.has("c000000")
+    part.save("c000000", {"x": [1, 2, 3]})
+    again = Partial(tmp_path, "generate", prov)  # a restart sees the saved chunk
+    assert again.has("c000000") and again.load("c000000") == {"x": [1, 2, 3]} and again.count() == 1
+    with pytest.raises(RuntimeError, match="started on"):
+        Partial(tmp_path, "generate", {**prov, "gpu": "other"})
+    again.clear()
+    assert not (tmp_path / "_partial").exists()
+
+
+def test_device_and_dtype_selection():
+    import torch
+
+    from fta.local_backend import pick_device, pick_dtype
+
+    assert pick_device("cpu") == "cpu" and pick_device("auto") in {"cuda", "mps", "cpu"}
+    assert pick_dtype("auto", "cpu") == torch.float32
+    assert pick_dtype("auto", "mps") == torch.float16 and pick_dtype("auto", "cuda") == torch.float16
+    assert pick_dtype("float32", "cuda") == torch.float32

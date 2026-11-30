@@ -15,6 +15,7 @@ When time is short, a smaller experiment that finishes is worth more than a larg
 
 - Laptop: NVIDIA GPU, [FILL: model and VRAM], [FILL: OS, and whether WSL2 is set up]. Runs quantized 7B models and all analysis.
 - Second NVIDIA GPU: [FILL: exact model, VRAM, and whether it is in the laptop or another machine]. Runs the judge models while the laptop generates.
+- Project lead's Mac: Apple M6, 26 GB unified memory, MPS. Runs unquantized models in 16-bit, first-token passes and all analysis. bitsandbytes 4-bit loading does not work on MPS.
 - Tinker API (`TINKER_API_KEY` in the environment): LoRA fine-tuning and sampling with log-probabilities for Qwen models. It bills per token.
 - Cloud GPU with 24 GB for the 16-bit Mistral model: [FILL: available or not].
 
@@ -25,6 +26,9 @@ When time is short, a smaller experiment that finishes is worth more than a larg
 - Lint: `uv run ruff check .`
 - Whole pipeline: `uv run python scripts/run_pipeline.py --config configs/<name>/pipeline.yaml`
 - One stage: `uv run python scripts/<stage>.py --config <yaml>`. `first_token`, `generate`, `rescore` and `judge` take a variant config; `ground_truth`, `predictors` and `analyze` take the pipeline config. Finished stages are skipped unless `--force`.
+- Progress: `uv run python scripts/status.py --config configs/<name>/pipeline.yaml`
+- Resume: run the same command again. Each stage saves every finished batch under `<run_dir>/_partial/` and continues from there; a run resumes only on the machine and GPU that started it.
+- Device: `model.device: auto` picks CUDA, then Apple MPS, then CPU; `model.dtype: auto` is 16-bit on a GPU and 32-bit on CPU. `configs/smoke_gpu/pipeline.yaml` checks a new machine.
 
 ## Rules for every session
 

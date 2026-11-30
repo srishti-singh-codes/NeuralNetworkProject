@@ -62,7 +62,9 @@ def gpu_name() -> str:
         if torch.cuda.is_available():
             return torch.cuda.get_device_name(0)
         if torch.backends.mps.is_available():
-            return "apple-mps"
+            chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True,
+                                  check=False).stdout
+            return f"mps ({chip.strip() or 'Apple Silicon'})"
     except Exception:  # noqa: BLE001, S110
         pass
     return "cpu"

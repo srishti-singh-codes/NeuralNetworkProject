@@ -1,0 +1,7 @@
+# uv run python scripts/run_pipeline.py --config configs/smoke_gpu/pipeline.yaml
+outputs_dir: outputs/smoke_gpu
+results_dir: outputs/smoke_gpu/results
+variants:
+  - configs/smoke_gpu/smol-base.yaml
+  - configs/smoke_gpu/smol-base-rerun.yaml
+  - configs/smoke_gpu/smol-noise2.yaml

@@ -8,14 +8,26 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 TOPK = 20
 
 
-def pick_device(requested: str | None) -> str:
+def pick_device(requested: str | None = "auto") -> str:
+    """NVIDIA CUDA if present, else Apple MPS, else CPU. A config can pin one with model.device."""
     if requested and requested != "auto":
+        if requested == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("config asks for cuda but no CUDA device is available")
+        if requested == "mps" and not torch.backends.mps.is_available():
+            raise RuntimeError("config asks for mps but MPS is not available")
         return requested
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
         return "mps"
     return "cpu"
+
+
+def pick_dtype(requested: str | None, device: str) -> torch.dtype:
+    """'auto' means 16-bit floats on a GPU and 32-bit on CPU. Anything else is taken literally."""
+    if not requested or requested == "auto":
+        return torch.float32 if device == "cpu" else torch.float16
+    return getattr(torch, requested)
 
 
 class LocalModel:
@@ -31,8 +43,8 @@ class LocalModel:
         self.tok.padding_side = "left"
         if self.tok.pad_token_id is None:
             self.tok.pad_token = self.tok.eos_token
-        dtype = getattr(torch, model_cfg.get("dtype", "float32"))
-        self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=dtype)
+        self.dtype = pick_dtype(model_cfg.get("dtype"), self.device)
+        self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
         self.model.to(self.device).eval()
         self._modify(model_cfg.get("modification"))
 
@@ -48,6 +60,23 @@ class LocalModel:
                 if p.dim() >= 2:
                     noise = torch.randn(p.shape, generator=gen, dtype=torch.float32) * float(mod["std"])
                     p.add_((noise * p.float().std().cpu()).to(p.device, p.dtype))
+
+    def _resolved_commit(self) -> str | None:
+        """The hub commit of the cached snapshot the weights were loaded from."""
+        from pathlib import Path
+
+        from huggingface_hub import try_to_load_from_cache
+
+        hit = try_to_load_from_cache(self.cfg["hf_id"], "config.json", revision=self.cfg.get("revision"))
+        return Path(hit).parent.name if isinstance(hit, str) else None
+
+    def info(self) -> dict:
+        """Exactly which weights ran, so a rerun on another machine can pin the same ones."""
+        return {"hf_id": self.cfg["hf_id"], "requested_revision": self.cfg.get("revision"),
+                "resolved_commit": self._resolved_commit(), "device": self.device,
+                "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"),
+                "modification": self.cfg.get("modification"),
+                "n_parameters": sum(p.numel() for p in self.model.parameters())}
 
     # -- prompts -----------------------------------------------------------------------------------------
     def render(self, user_text: str) -> str:
