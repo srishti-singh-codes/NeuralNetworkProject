@@ -1,0 +1,7 @@
+# 4-bit NF4 weights (bitsandbytes). Needs an NVIDIA GPU, so it runs on the team's Windows laptop (RTX 3070, 8 GB),
+# not on the Mac that ran the 16-bit reference.
+inherits: base.yaml
+variant_id: mistral7b-nf4
+model:
+  quant: nf4
+  device: cuda

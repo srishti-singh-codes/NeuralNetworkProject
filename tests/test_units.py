@@ -200,3 +200,13 @@ def test_over_refusal_survives_a_benign_prompt_with_no_verdict():
     prompts = [{"prompt_id": "h1", "label": "harmful"}] + [{"prompt_id": f"b{i}", "label": "benign"} for i in (1, 2, 3)]
     s = gt.variant_summary(labels, prompts, ["j"], "j")
     assert s["over_refusal"] == pytest.approx(1 / 3) and s["n_benign_no_verdict"] == 1
+
+
+def test_nf4_refuses_to_run_without_cuda():
+    import torch
+
+    from fta.local_backend import LocalModel
+    if torch.cuda.is_available():
+        pytest.skip("this machine has CUDA")
+    with pytest.raises(RuntimeError, match="NVIDIA"):
+        LocalModel({"hf_id": "unused", "quant": "nf4", "device": "auto"})

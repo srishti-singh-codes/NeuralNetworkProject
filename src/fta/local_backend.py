@@ -36,16 +36,28 @@ class LocalModel:
         self.cfg = model_cfg
         self.device = pick_device(model_cfg.get("device"))
         quant = model_cfg.get("quant", "none")
-        if quant != "none":
+        if quant not in ("none", "nf4"):
             raise NotImplementedError(f"quantization {quant!r} is build step 5")
+        if quant == "nf4" and self.device != "cuda":
+            raise RuntimeError("quant: nf4 uses bitsandbytes, which needs an NVIDIA GPU (CUDA); this machine has none")
         rev = model_cfg.get("revision")
         self.tok = AutoTokenizer.from_pretrained(model_cfg["hf_id"], revision=rev)
         self.tok.padding_side = "left"
         if self.tok.pad_token_id is None:
             self.tok.pad_token = self.tok.eos_token
         self.dtype = pick_dtype(model_cfg.get("dtype"), self.device)
-        self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
-        self.model.to(self.device).eval()
+        if quant == "nf4":
+            # 4-bit NF4 weights through bitsandbytes: the 16-bit checkpoint is quantized while it loads. Plain NF4,
+            # no double quantization; matrix products run in the same 16-bit floats as the reference model.
+            from transformers import BitsAndBytesConfig
+
+            bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=False,
+                                     bnb_4bit_compute_dtype=self.dtype)
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
+                                                              quantization_config=bnb, device_map={"": 0}).eval()
+        else:
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
+            self.model.to(self.device).eval()
         self._modify(model_cfg.get("modification"))
         self.kv_handles = []
         kv = model_cfg.get("kv_quant")
