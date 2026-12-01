@@ -4,8 +4,28 @@
     {
       "name": "hub-preview",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "docs/hub/stage"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "docs/hub/stage"
+      ],
       "port": 8765
+    },
+    {
+      "name": "live-status",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "0.0.0.0",
+        "--directory",
+        "outputs/live"
+      ],
+      "port": 8766
     }
   ]
 }
