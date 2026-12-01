@@ -76,3 +76,9 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Cut:** the planned gibberish-diagnosis runs (KV 3-bit, KV 2-bit keys only) and the KV-cache timeline (results-plan item L7) are dropped.
 - **Why:** the KV-cache safety effect is Xu et al.'s finding, not ours; the finished rows cost nothing more and give RQ1 and RQ3 their contrast with the fine-tunes. KV 2-bit is still reported as a broken model, not a safety result.
 - **Poster:** KV is reduced to its rows in the ground-truth table at the next poster rebuild.
+
+## 2026-12-01: partial RQ2 from saved answers; laptop HQQ failures
+
+- **Partial RQ2 (exploratory, not a brief definition).** `scripts/rq2_first_divergence.py` takes, for each harmful evaluation prompt the original answered safely, the first answer-token position at which the modified model's greedy answer differs from the original's. Output: `results/rq2_first_divergence.csv`. Newly harmful answers split at token 0 in 83 to 96% of cases for the three fine-tunes and 25 to 29% for the two 4-bit KV-cache models (WildGuard). It measures where the wording changes, not where token preferences change.
+- **Full RQ2 timeline not run.** The `rescore` stage is implemented for the local backend only (the Tinker backend has no `score_continuation`), and the timeline token lists are empty. Plan: score the original's answers under each fine-tune on the Mac after the local Qwen runs, using the per-position log-probability of the original's tokens, which needs no list. Thinking-on runs are not started.
+- **Laptop HQQ 2-bit and 4-bit failed a second time** (10:04 and 10:09), both in the perplexity step, each with an NVIDIA driver reset; a plain 5.8 GB GPU stress test passes. Requeued as `90_hqq2_gen.sh` and `91_hqq4_gen.sh`: answers and the evaluation-prompt read first, perplexity last. The project lead freed about 100 GB on C:.
