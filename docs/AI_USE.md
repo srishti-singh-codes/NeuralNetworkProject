@@ -35,3 +35,4 @@ One line per session saying what an AI assistant wrote or changed, so the team c
 - 2026-12-01 (Claude Code): wrote the experiments-and-analysis doc (Claude Docs artifact), refreshed `docs/progress.yaml`, added the shield item to `docs/results_plan.yaml`, republished the hub, pushed main to GitHub.
 - 2026-12-01 (Claude Code): added `scripts/rq2_first_divergence.py` (partial RQ2 from saved answers) and two reordered laptop HQQ jobs; updated the experiments doc.
 - 2026-12-01 (Claude Code): rebuilt the poster (RQ2 and weight-quantization panels, generator extended), step-wise score handling in local generation, experiments doc and hub updated.
+- 2026-12-01 (Claude Code): token-prefix shield for local models, fixed-token ablation configs, laptop job `95_hqq3_shield.sh`, test added.

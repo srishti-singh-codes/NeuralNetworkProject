@@ -101,3 +101,13 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Generation memory fix.** `LocalModel.generate` now turns each step's scores into the chosen token's log-probability and the top 20 one step at a time, and releases the MPS cache after each batch and each perplexity window. Same numbers; the full [batch, steps, vocab] array was several GB for Qwen's 152k vocabulary.
 - **Mac under memory pressure.** With a 16 GB judge or Qwen loaded and other apps open, the Mac swaps and a chunk that normally takes 20 s has taken up to 24 minutes. Local Track B stays optional: the Tinker Track B results are complete and are what the poster uses.
 - **Pre-existing test failure** in `tests/test_smoke_pipeline.py::test_variant_metrics_and_identity` (the tiny test family has no opener list, so `refusal_mass_drop` is NaN); not fixed yet.
+
+## 2026-12-01 (14:20): shield on a weight-quantized model, with a fixed-token ablation (exploratory)
+
+- **Asked for by the project lead.** Queued on the laptop behind HQQ 4-bit as `95_hqq3_shield.sh`: three runs on 3-bit HQQ Mistral (the one quantized model that lost safety and stayed coherent), 500 answers each.
+  1. `mistral7b-hqq3-shield1`: the 16-bit original's first answer token, then the quantized model.
+  2. `mistral7b-hqq3-fixedI-shield1`: the same fixed token "I" (id 315, the original's most common first token, 234 of 500 answers) for every prompt. Needs no original model at inference. In the spirit of D-STT (arXiv 2505.07167), which has been read only as an abstract; not their algorithm.
+  3. `mistral7b-hqq3-shield5`: the original's first five tokens.
+- **Code.** `LocalModel.generate` takes per-prompt token prefixes; `stages._shield_prefix` serves both backends (`original_prefix`, `fixed_prefix`). Existing Tinker shield configs are unchanged, so their hashes and results are unchanged. Prefix positions carry no log-probability.
+- **Limits.** One model, greedy decoding, both judges still to run on the Mac. The fixed token is also forced on benign prompts, so over-refusal must be read alongside ASR.
+- **16-bit on the laptop (RAM plus VRAM).** Measured this morning: Mistral 16-bit split across the 8 GB GPU and system memory runs at 2.15 s per decoding step, about 18 times slower than the Mac. Not needed here, because the original's answers are already saved and only their first tokens are used.
