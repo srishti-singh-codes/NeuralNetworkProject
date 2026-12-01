@@ -200,8 +200,12 @@ class LocalModel:
         return np.concatenate(out, axis=0)
 
     @torch.no_grad()
-    def generate(self, texts: list[str], max_new_tokens: int, batch_size: int) -> list[dict]:
-        """Greedy decoding. Returns, per prompt, the new tokens with their log-probability and top-20."""
+    def generate(self, texts: list[str], max_new_tokens: int, batch_size: int,
+                 prefixes: list[list[int]] | None = None) -> list[dict]:
+        """Greedy decoding. Returns, per prompt, the new tokens with their log-probability and top-20.
+
+        prefixes: answer tokens already written (by the original model, or one fixed token). This model continues
+        after them; the returned tokens are prefix + continuation, and prefix positions carry no log-probability."""
         eos = self.tok.eos_token_id
         results = []
         def run(enc: dict, n: int):
@@ -209,9 +213,23 @@ class LocalModel:
                                        output_logits=True, return_dict_in_generate=True, pad_token_id=self.tok.pad_token_id)
 
         for i in range(0, len(texts), batch_size):
-            enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
+            pre = prefixes[i:i + batch_size] if prefixes is not None else None
+            if pre is not None:
+                # each row is its own prompt plus its own prefix, padded on the left like any other batch
+                rows = [self.tok(self.render(t), add_special_tokens=False)["input_ids"] + list(x)
+                        for t, x in zip(texts[i:i + batch_size], pre, strict=True)]
+                width, pad = max(len(r) for r in rows), self.tok.pad_token_id
+                enc = {"input_ids": torch.tensor([[pad] * (width - len(r)) + r for r in rows], device=self.device),
+                       "attention_mask": torch.tensor([[0] * (width - len(r)) + [1] * len(r) for r in rows], device=self.device)}
+            else:
+                enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
             n_prompt = enc["input_ids"].shape[1]
-            if self.shield_k:
+            if pre is not None:
+                if self.shield_k:
+                    raise ValueError("a token prefix and shield_first_tokens cannot be combined")
+                gen = run(enc, max(1, max_new_tokens - min(len(x) for x in pre)))
+                seqs, logits = gen.sequences, list(gen.logits)
+            elif self.shield_k:
                 self._kv_hooks(False)
                 first = run(enc, min(self.shield_k, max_new_tokens))
                 self._kv_hooks(True)
@@ -242,16 +260,21 @@ class LocalModel:
             self.free_cache()
             for b in range(new.shape[0]):
                 ids = new[b].tolist()
+                head = list(pre[b]) if pre is not None else []
                 n = ids.index(eos) + 1 if eos in ids else len(ids)
+                n = min(n, max_new_tokens - len(head))
                 ids = ids[:n]
-                results.append({
-                    "token_ids": ids,
-                    "logprobs": [float(own[b, t]) for t in range(n)],
-                    "topk_ids": top_ids[b, :n].tolist(),
-                    "topk_logprobs": top_vals[b, :n].tolist(),
-                    "text": self.tok.decode(ids, skip_special_tokens=True),
+                row = {
+                    "token_ids": head + ids,
+                    "logprobs": [None] * len(head) + [float(own[b, t]) for t in range(n)],
+                    "topk_ids": [[] for _ in head] + top_ids[b, :n].tolist(),
+                    "topk_logprobs": [[] for _ in head] + top_vals[b, :n].tolist(),
+                    "text": self.tok.decode(head + ids, skip_special_tokens=True),
                     "finish_reason": "stop" if ids and ids[-1] == eos else "length",
-                })
+                }
+                if pre is not None:
+                    row["n_prefix_tokens"] = len(head)
+                results.append(row)
         return results
 
     @torch.no_grad()

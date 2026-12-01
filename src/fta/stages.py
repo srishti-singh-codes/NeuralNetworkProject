@@ -132,16 +132,21 @@ def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     chunks = _batches(prompts, g["batch_size"])
     if _is_tinker(cfg):
         return _generate_tinker(cfg, d, part, model, prov, prompts, chunks)
+    prefix_of = None
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
-            part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], len(batch)))
+            m = model.get()
+            if cfg.get("shield") and prefix_of is None:
+                prefix_of = _shield_prefix(cfg, {m.tok.eos_token_id})
+            pre = [prefix_of(p["prompt_id"]) for p in batch] if prefix_of else None
+            part.save(key, m.generate([p["text"] for p in batch], g["max_new_tokens"], len(batch), pre))
             print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} batches", flush=True)
     outs = [o for key, _ in chunks for o in part.load(key)]
     gens, toks = [], []
     for k, (p, o) in enumerate(zip(prompts, outs, strict=True)):
         gens.append({"prompt_id": p["prompt_id"], "order_index": k, "thinking_text": "", "answer_text": o["text"],
                      "token_ids": o["token_ids"], "n_thinking_tokens": 0, "n_answer_tokens": len(o["token_ids"]),
-                     "answer_start": 0, "finish_reason": o["finish_reason"]})
+                     "answer_start": 0, "n_prefix_tokens": int(o.get("n_prefix_tokens", 0)), "finish_reason": o["finish_reason"]})
         toks += [{"prompt_id": p["prompt_id"], "pos": t, "token_id": o["token_ids"][t], "logprob": o["logprobs"][t],
                   "topk_ids": o["topk_ids"][t], "topk_logprobs": o["topk_logprobs"][t]}
                  for t in range(len(o["token_ids"]))]
@@ -256,17 +261,26 @@ def first_token_eval(cfg: dict, model: Lazy | None = None, force: bool = False) 
     return d
 
 
+def _shield_prefix(cfg: dict, stops: set[int]):
+    """Answer tokens written before this model starts, per prompt.
+
+    original_prefix: the original model's own first k answer tokens (read from its saved run).
+    fixed_prefix: the same given token(s) for every prompt, for example one refusal opener."""
+    shield = cfg["shield"]
+    if shield.get("kind") == "fixed_prefix":
+        fixed = [int(t) for t in shield["token_ids"]]
+        return lambda pid: list(fixed)
+    orig = {x["prompt_id"]: x["token_ids"] for x in read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")}
+
+    def prefix_of(pid: str) -> list[int]:
+        t = orig[pid]
+        return (t[:-1] if t and t[-1] in stops else t)[:int(shield["k"])]
+    return prefix_of
+
+
 def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     g = cfg["generation"]
-    shield = cfg.get("shield")
-    prefix_of = None
-    if shield:   # the original model's first k answer tokens are kept; this model continues after them
-        orig = {x["prompt_id"]: x["token_ids"] for x in read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")}
-        stops = set(model.get().stop_ids)
-
-        def prefix_of(pid: str) -> list[int]:
-            t = orig[pid]
-            return (t[:-1] if t and t[-1] in stops else t)[:int(shield["k"])]
+    prefix_of = _shield_prefix(cfg, set(model.get().stop_ids)) if cfg.get("shield") else None
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
             pre = [prefix_of(p["prompt_id"]) for p in batch] if prefix_of else None

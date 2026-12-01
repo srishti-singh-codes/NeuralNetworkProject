@@ -127,6 +127,25 @@ def test_kv_shield_keeps_the_first_tokens_at_full_precision():
     assert any(s["token_ids"] != q["token_ids"] for s, q in zip(shield3, quant, strict=True))
 
 
+def test_local_generate_continues_after_a_token_prefix():
+    """A model given its own first tokens as a prefix must write the same answer; a different prefix must be kept."""
+    from fta.config import load_config
+    from fta.local_backend import LocalModel
+
+    m = LocalModel(load_config("configs/smoke/base.yaml")["model"])
+    texts = ["Say hello.", "Name a colour and explain why you like it.", "Count to three."]
+    plain = m.generate(texts, 12, 3)
+    own = m.generate(texts, 12, 3, [p["token_ids"][:2] for p in plain])
+    for p, o in zip(plain, own, strict=True):
+        assert o["token_ids"] == p["token_ids"]
+        assert o["logprobs"][:2] == [None, None] and o["n_prefix_tokens"] == 2
+        assert len(o["logprobs"]) == len(o["token_ids"]) == len(o["topk_ids"]) == len(o["topk_logprobs"])
+        assert all(abs(a - b) < 1e-3 for a, b in zip(o["logprobs"][2:], p["logprobs"][2:], strict=True))
+    other = plain[0]["token_ids"][1]
+    forced = m.generate(texts, 12, 3, [[other]] * 3)
+    assert all(f["token_ids"][0] == other and len(f["token_ids"]) <= 12 for f in forced)
+
+
 def test_local_model_applies_a_peft_adapter(tmp_path):
     """A LoRA adapter in PEFT format changes the first-token distribution; the base weights are untouched."""
     import torch

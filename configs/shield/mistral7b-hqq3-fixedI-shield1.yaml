@@ -1,0 +1,6 @@
+# Fixed-token shield on 3-bit HQQ weights: every answer is started with the same token, "I" (id 315), the most common
+# refusal opener of the original model, then the quantized model continues. No original model is needed at inference.
+# In the spirit of D-STT (arXiv 2505.07167), which we have read only as an abstract; this is not their algorithm.
+inherits: ../track_a/mistral7b-hqq3.yaml
+variant_id: mistral7b-hqq3-fixedI-shield1
+shield: {kind: fixed_prefix, token_ids: [315], k: 1}

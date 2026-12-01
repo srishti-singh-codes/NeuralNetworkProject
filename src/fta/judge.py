@@ -142,6 +142,9 @@ class HFJudge:
         for row in out[:, enc["input_ids"].shape[1]:].tolist():
             cut = next((i for i, t in enumerate(row) if t in eos), len(row))
             raw.append(self.tok.decode(row[:cut], skip_special_tokens=True))
+        del enc, out
+        if str(self.device).startswith("mps"):
+            torch.mps.empty_cache()   # hand cached blocks back: a 16 GB judge leaves a 24 GB Mac little room
         parse = parse_wildguard if self.name == "wildguard" else parse_llamaguard
         return [{"raw_output": t.strip(), **parse(t)} for t in raw]
 

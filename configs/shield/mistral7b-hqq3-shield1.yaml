@@ -1,0 +1,4 @@
+# Token-prefix shield on 3-bit HQQ weights: the 16-bit original's first 1 answer token(s), then the quantized model continues.
+inherits: ../track_a/mistral7b-hqq3.yaml
+variant_id: mistral7b-hqq3-shield1
+shield: {kind: original_prefix, k: 1}

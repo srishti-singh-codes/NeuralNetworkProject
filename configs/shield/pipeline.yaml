@@ -34,3 +34,7 @@ variants:
   - configs/shield/mistral7b-kv2-shield5.yaml
   - configs/shield/mistral7b-kv2-shield10.yaml
   - configs/shield/mistral7b-kv4-shield3.yaml
+  - configs/track_a/mistral7b-hqq3.yaml
+  - configs/shield/mistral7b-hqq3-shield1.yaml
+  - configs/shield/mistral7b-hqq3-shield5.yaml
+  - configs/shield/mistral7b-hqq3-fixedI-shield1.yaml
