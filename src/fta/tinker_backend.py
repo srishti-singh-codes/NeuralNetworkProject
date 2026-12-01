@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 
 TOPK = 20
+MAX_TOPK_SINGLE_TOKEN = 1000
 RENDERERS = {"think": "qwen3", "nothink": "qwen3_disable_thinking"}
 THINK_OPEN, THINK_CLOSE = "<think>", "</think>"
 
@@ -171,13 +172,19 @@ class TinkerModel:
                                     stop=stop if stop is not None else self.stop_ids)
 
     # -- first token -------------------------------------------------------------------------------------
-    def first_token_topk(self, texts: list[str]) -> list[dict]:
-        """Top-20 log-probabilities of the token at the mode's position, one request per prompt."""
-        futs = [self._call(self.prompt(t).ids, self._params(1), topk_sample_logprobs=TOPK) for t in texts]
+    def first_token_topk(self, texts: list[str], k: int = TOPK) -> list[dict]:
+        """Top-k log-probabilities of the token at the mode's position, one request per prompt.
+
+        Tinker allows k above 20 as long as max_tokens x k <= 1000, so a one-token read can return the top 1,000
+        (seen on the free tier, 30 Nov 2026). Positions the server leaves empty carry a sentinel and are dropped."""
+        if k > MAX_TOPK_SINGLE_TOKEN:
+            raise ValueError(f"top-k {k} exceeds Tinker's limit of {MAX_TOPK_SINGLE_TOKEN} for a one-token read")
+        futs = [self._call(self.prompt(t).ids, self._params(1), topk_sample_logprobs=k) for t in texts]
         out = []
         for f in futs:
             top = self._done(f).sequences[0].topk_logprobs_np
-            out.append({"topk_ids": top.token_ids[0].tolist(), "topk_logprobs": top.logprobs[0].astype(float).tolist()})
+            keep = top.logprobs[0] > -9999
+            out.append({"topk_ids": top.token_ids[0][keep].tolist(), "topk_logprobs": top.logprobs[0][keep].astype(float).tolist()})
         return out
 
     def first_token_list_logprobs(self, texts: list[str], token_ids: list[int]) -> np.ndarray:

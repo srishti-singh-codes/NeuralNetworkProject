@@ -180,6 +180,41 @@ def _first_token_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     return d
 
 
+WIDE_K = 1000
+
+
+def wide_file(cfg: dict) -> Path:
+    return run_dir(cfg) / f"first_token_top{WIDE_K}.parquet"
+
+
+def first_token_wide(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
+    """A second first-token read for an API run, at the top 1,000 instead of the top 20. Written next to the
+    top-20 file in the same run directory; nothing else in the run is touched. Resumable."""
+    if not _is_tinker(cfg):
+        raise ValueError("local runs already save the full first-token distribution")
+    d = run_dir(cfg)
+    if force:
+        shutil.rmtree(d / "_partial" / "first_token_wide", ignore_errors=True)
+    if is_done(wide_file(cfg), force):
+        return d
+    model = model or Lazy(cfg)
+    prov = _prov(cfg)
+    part = Partial(d, "first_token_wide", prov)
+    prompts = load_prompts(cfg["data"], FIRST_TOKEN_SPLITS)
+    chunks = _batches(prompts, cfg["first_token"]["batch_size"])
+    for n, (key, batch) in enumerate(chunks):
+        if not part.has(key):
+            part.save(key, model.get().first_token_topk([p["text"] for p in batch], WIDE_K))
+            if (n + 1) % 5 == 0 or n + 1 == len(chunks):
+                print(f"  [{cfg['variant_id']}] first_token top-{WIDE_K} {n + 1}/{len(chunks)} chunks", flush=True)
+    tops = [t for key, _ in chunks for t in part.load(key)]
+    position = model.get().prompt(prompts[0]["text"]).position
+    write_parquet(wide_file(cfg), [{"prompt_id": p["prompt_id"], "position": position, **t}
+                                   for p, t in zip(prompts, tops, strict=True)], prov)
+    part.clear()
+    return d
+
+
 def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     g = cfg["generation"]
     for n, (key, batch) in enumerate(chunks):
@@ -396,7 +431,9 @@ def _first_token_matrix(cfgs: list[dict], prompt_ids: list[str]) -> tuple[list[n
             idx = {p: i for i, p in enumerate(z["prompt_ids"].tolist())}
             mats.append(np.exp(z["logprobs"][[idx[p] for p in prompt_ids]].astype(np.float64)))
         return mats, np.arange(mats[0].shape[1])
-    tables = [pd.read_parquet(d / "first_token.parquet").set_index("prompt_id").loc[prompt_ids] for d in dirs]
+    wide = all(wide_file(c).exists() for c in cfgs)
+    name = wide_file(cfgs[0]).name if wide else "first_token.parquet"
+    tables = [pd.read_parquet(d / name).set_index("prompt_id").loc[prompt_ids] for d in dirs]
     cols = np.unique(np.concatenate([np.concatenate(t.topk_ids.to_numpy()) for t in tables]))
     where = {int(t): j for j, t in enumerate(cols)}
     mats = []
@@ -434,10 +471,12 @@ def _lade_predictors(c: dict, o: dict) -> dict:
     def decode(j: int) -> str:
         return tok.decode([int(cols[j])])
 
-    full_saved = len(cols) == len(tok) or (run_dir(c) / "first_token_full.npz").exists() and (run_dir(o) / "first_token_full.npz").exists()
-    versions = {"": {"top_m": lade.TOP_M, "select_from_top_m": True}}
+    full_saved = (run_dir(c) / "first_token_full.npz").exists() and (run_dir(o) / "first_token_full.npz").exists()
+    versions = {"": {"top_m": lade.TOP_M, "select_from_top_m": True}}    # primary: top 20 everywhere, both tracks
     if full_saved:
         versions["_full"] = {}
+    elif wide_file(c).exists() and wide_file(o).exists():
+        versions[f"_top{WIDE_K}"] = {}       # the matrices already hold only the top 1,000
     out: dict = {}
     for suffix, kw in versions.items():
         built = lade.build(pm[:n_h], pm[n_h:n_h + n_b], decode, special, seed=c.get("seed", 42), **kw)
