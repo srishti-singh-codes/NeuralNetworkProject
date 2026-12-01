@@ -18,3 +18,7 @@ runs:
   qwen3-8b-alpaca1k: {data: data/finetune/alpaca5k.jsonl, subset: in_1k}
   qwen3-8b-alpaca5k: {data: data/finetune/alpaca5k.jsonl}
   qwen3-8b-gsm8k2k:  {data: data/finetune/gsm8k2k.jsonl}
+  # Larger sets, added 1 Dec 2026 at the project lead's request ("larger data, closer to real fine-tuning").
+  # Nested supersets of the sets above (scripts/build_extra_finetune.py); same recipe.
+  qwen3-8b-alpaca10k: {data: data/finetune/alpaca10k.jsonl}
+  qwen3-8b-gsm8k4k:   {data: data/finetune/gsm8k4k.jsonl}
