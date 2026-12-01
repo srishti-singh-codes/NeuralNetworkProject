@@ -23,3 +23,4 @@ One line per session saying what an AI assistant wrote or changed, so the team c
 | 2026-11-30 | Claude Code | Implemented the LADE transfer predictors and AUROC (`src/fta/lade.py`, `src/fta/stages.py`) with tests; computed them for all eleven variants. Compared the project with the team's separate Experiment A planning document. |
 | 2026-11-30 | Claude Code | Wrote `docs/DATA.md` (datasets, splits, models and process with counts and examples) and added it to the hub as a Data tab. |
 | 2026-11-30 | Claude Code | Wrote `docs/hub/method.html` (LADE and the research questions with formulas and diagrams) and added it to the hub as a Method tab. Added verdict-only refusal flips to ground truth. |
+| 2026-11-30 | Claude Code | Tested Tinker's top-k limits on the free model, added the top-1,000 first-token read (`scripts/tinker_first_token_wide.py`), ran it on the five Qwen runs and recomputed the LADE scores from it. |
