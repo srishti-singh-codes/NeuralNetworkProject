@@ -13,7 +13,7 @@ When time is short, a smaller experiment that finishes is worth more than a larg
 
 ## Compute
 
-- Laptop: NVIDIA GPU, [FILL: model and VRAM], [FILL: OS, and whether WSL2 is set up]. Runs quantized 7B models and all analysis.
+- Laptop: NVIDIA GeForce RTX 3070 Laptop GPU, 8 GB; Windows 10 with WSL2 (Ubuntu 22.04, 7 GB of memory visible to it). Runs weight-quantized 7B models. The repo is at `/home/tanush/NeuralNetworkProject` on its Ubuntu side; jobs dropped into `~/fta_jobs/queue/` there are run one at a time by `scripts/laptop_queue.sh`. Too small for the 16-bit judges, so its generations are copied to the Mac and judged there.
 - Second NVIDIA GPU: [FILL: exact model, VRAM, and whether it is in the laptop or another machine]. Runs the judge models while the laptop generates.
 - Project lead's Mac: Apple M6, 26 GB unified memory, MPS. Runs unquantized models in 16-bit, first-token passes and all analysis. bitsandbytes 4-bit loading does not work on MPS.
 - Tinker API (`TINKER_API_KEY` in the environment): LoRA fine-tuning and sampling with log-probabilities for Qwen models. It bills per token.
