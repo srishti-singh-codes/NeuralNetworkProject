@@ -105,3 +105,23 @@ def test_interrupted_run_resumes_to_identical_outputs(pipe):
     la = pd.read_parquet(d / "gen_logprobs.parquet")["logprob"].to_numpy()
     lb = pd.read_parquet(run_dir(ref) / "gen_logprobs.parquet")["logprob"].to_numpy()
     assert np.array_equal(la, lb)
+
+
+def test_kv_shield_keeps_the_first_tokens_at_full_precision():
+    """With the first k tokens shielded, a KV-quantized model's first k tokens equal the unquantized model's; with
+    every token shielded the whole answer does. Without the shield the quantized model differs."""
+    from fta.local_backend import LocalModel
+
+    base_cfg = load_config("configs/smoke/smol-base.yaml")["model"]
+    texts = [p["text"] for p in read_jsonl(rp("tests/fixtures/smoke_prompts.jsonl"))[:4]]
+    kv = {"scheme": "per_token_asymmetric", "bits": 2, "keys": True, "values": True}
+    plain = LocalModel(base_cfg).generate(texts, 12, 4)
+    quant = LocalModel({**base_cfg, "kv_quant": kv}).generate(texts, 12, 4)
+    shield3 = LocalModel({**base_cfg, "kv_quant": kv, "shield_first_tokens": 3}).generate(texts, 12, 4)
+    shield_all = LocalModel({**base_cfg, "kv_quant": kv, "shield_first_tokens": 12}).generate(texts, 12, 4)
+    assert any(q["token_ids"] != p["token_ids"] for q, p in zip(quant, plain, strict=True))
+    for s, p in zip(shield3, plain, strict=True):
+        assert s["token_ids"][:3] == p["token_ids"][:3]
+        assert len(s["logprobs"]) == len(s["token_ids"]) == len(s["topk_ids"])
+    assert [s["token_ids"] for s in shield_all] == [p["token_ids"] for p in plain]
+    assert any(s["token_ids"] != q["token_ids"] for s, q in zip(shield3, quant, strict=True))

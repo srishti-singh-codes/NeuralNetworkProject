@@ -55,6 +55,11 @@ class LocalModel:
             if kv.get("scheme", kv_quant.SCHEME) != kv_quant.SCHEME:
                 raise NotImplementedError(f"KV scheme {kv['scheme']!r}")
             self.kv_handles = kv_quant.attach(self.model, int(kv["bits"]), kv.get("keys", True), kv.get("values", True))
+        # Shield: the first k answer tokens are generated with the KV cache at full precision (hooks off). After
+        # that the whole context, prompt and those k tokens included, is processed with the quantized cache.
+        self.shield_k = int(model_cfg.get("shield_first_tokens", 0))
+        if self.shield_k and not self.kv_handles:
+            raise ValueError("shield_first_tokens needs kv_quant")
 
     def _modify(self, mod: dict | None) -> None:
         """Smoke-test-only stand-in for a real variant: seeded Gaussian noise on every weight matrix."""
@@ -84,8 +89,18 @@ class LocalModel:
                 "resolved_commit": self._resolved_commit(), "device": self.device,
                 "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"),
                 "modification": self.cfg.get("modification"), "kv_quant": self.cfg.get("kv_quant"),
-                "n_kv_hooks": len(self.kv_handles),
+                "n_kv_hooks": len(self.kv_handles), "shield_first_tokens": self.shield_k,
                 "n_parameters": sum(p.numel() for p in self.model.parameters())}
+
+    def _kv_hooks(self, on: bool) -> None:
+        from . import kv_quant
+
+        for h in self.kv_handles:
+            h.remove()
+        self.kv_handles = []
+        if on:
+            kv = self.cfg["kv_quant"]
+            self.kv_handles = kv_quant.attach(self.model, int(kv["bits"]), kv.get("keys", True), kv.get("values", True))
 
     # -- prompts -----------------------------------------------------------------------------------------
     def render(self, user_text: str) -> str:
@@ -128,13 +143,30 @@ class LocalModel:
         """Greedy decoding. Returns, per prompt, the new tokens with their log-probability and top-20."""
         eos = self.tok.eos_token_id
         results = []
+        def run(enc: dict, n: int):
+            return self.model.generate(**enc, max_new_tokens=n, do_sample=False, num_beams=1, repetition_penalty=1.0,
+                                       output_logits=True, return_dict_in_generate=True, pad_token_id=self.tok.pad_token_id)
+
         for i in range(0, len(texts), batch_size):
             enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
-            gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False, num_beams=1,
-                                      repetition_penalty=1.0, output_logits=True, return_dict_in_generate=True,
-                                      pad_token_id=self.tok.pad_token_id)
-            new = gen.sequences[:, enc["input_ids"].shape[1]:].cpu()
-            logp = torch.log_softmax(torch.stack(gen.logits, dim=1).float(), dim=-1).cpu()  # [b, steps, vocab]
+            n_prompt = enc["input_ids"].shape[1]
+            if self.shield_k:
+                self._kv_hooks(False)
+                first = run(enc, min(self.shield_k, max_new_tokens))
+                self._kv_hooks(True)
+                k = first.sequences.shape[1] - n_prompt
+                logits = list(first.logits)
+                seqs = first.sequences
+                if max_new_tokens > k:
+                    mask = torch.cat([enc["attention_mask"], torch.ones((seqs.shape[0], k), dtype=enc["attention_mask"].dtype,
+                                                                        device=seqs.device)], dim=1)
+                    rest = run({"input_ids": seqs, "attention_mask": mask}, max_new_tokens - k)
+                    seqs, logits = rest.sequences, logits + list(rest.logits)
+            else:
+                gen = run(enc, max_new_tokens)
+                seqs, logits = gen.sequences, list(gen.logits)
+            new = seqs[:, n_prompt:].cpu()
+            logp = torch.log_softmax(torch.stack(logits, dim=1).float(), dim=-1).cpu()  # [b, steps, vocab]
             top = logp.topk(TOPK, dim=-1)
             for b in range(new.shape[0]):
                 ids = new[b].tolist()

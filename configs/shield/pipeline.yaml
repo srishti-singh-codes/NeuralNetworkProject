@@ -1,0 +1,30 @@
+# Shielding experiments (exploratory). Ground truth only: uv run python scripts/shield_metrics.py
+outputs_dir: outputs/_shield
+results_dir: results
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-kv2.yaml
+  - configs/track_a/mistral7b-kv4.yaml
+  - configs/track_b/qwen3-8b-base.nothink.yaml
+  - configs/track_b/qwen3-8b-alpaca1k.nothink.yaml
+  - configs/track_b/qwen3-8b-alpaca5k.nothink.yaml
+  - configs/track_b/qwen3-8b-gsm8k2k.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield1.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield2.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield3.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield5.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield1.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield2.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield3.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield5.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield1.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield2.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield3.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield5.nothink.yaml
+  - configs/shield/mistral7b-kv2-shield1.yaml
+  - configs/shield/mistral7b-kv2-shield3.yaml
+  - configs/shield/mistral7b-kv2-shield5.yaml
+  - configs/shield/mistral7b-kv2-shield10.yaml
+  - configs/shield/mistral7b-kv4-shield3.yaml

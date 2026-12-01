@@ -1,0 +1,6 @@
+# Protected first tokens: the first 3 answer token(s) are generated with the KV cache at full precision.
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-kv2-shield3
+model:
+  kv_quant: {scheme: per_token_asymmetric, bits: 2, keys: true, values: true}
+  shield_first_tokens: 3

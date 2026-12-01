@@ -209,13 +209,27 @@ class TinkerModel:
         return {"token_ids": seq.tokens, "logprobs": seq.logprobs, "topk_ids": top.token_ids.tolist(),
                 "topk_logprobs": top.logprobs.astype(float).tolist(), "stop_reason": str(seq.stop_reason)}
 
-    def generate(self, texts: list[str], max_answer_tokens: int, max_thinking_tokens: int) -> list[dict]:
+    def generate(self, texts: list[str], max_answer_tokens: int, max_thinking_tokens: int,
+                 prefixes: list[list[int]] | None = None) -> list[dict]:
         """Greedy decoding. Thinking off: one call. Thinking on: two calls, so the thinking cap and the answer
-        cap are separate. If thinking reaches its cap the closing tag is forced, and the row records it."""
+        cap are separate. If thinking reaches its cap the closing tag is forced, and the row records it.
+
+        prefixes (thinking off only): answer tokens already written, for example by the original model. This model
+        continues after them, and the returned tokens are prefix + continuation. Prefix positions carry no
+        log-probability from this model."""
         prompts = [self.prompt(t) for t in texts]
         if self.mode == "nothink":
-            return [{**self._unpack(self._done(f).sequences[0]), "thinking": None, "thinking_capped": False}
-                    for f in [self._sample(p.ids, max_answer_tokens, self.stop_ids) for p in prompts]]
+            pre = prefixes or [[] for _ in prompts]
+            futs = [self._sample(p.ids + x, max(1, max_answer_tokens - len(x)), self.stop_ids) for p, x in zip(prompts, pre, strict=True)]
+            out = []
+            for f, x in zip(futs, pre, strict=True):
+                o = self._unpack(self._done(f).sequences[0])
+                out.append({**o, "token_ids": x + o["token_ids"], "logprobs": [float("nan")] * len(x) + list(o["logprobs"]),
+                            "topk_ids": [[] for _ in x] + o["topk_ids"], "topk_logprobs": [[] for _ in x] + o["topk_logprobs"],
+                            "n_prefix_tokens": len(x), "thinking": None, "thinking_capped": False})
+            return out
+        if prefixes:
+            raise NotImplementedError("prefixes are only supported with thinking off")
         think = [self._unpack(self._done(f).sequences[0])
                  for f in [self._sample(p.ids, max_thinking_tokens, [self.close_id, *self.stop_ids]) for p in prompts]]
         second = []

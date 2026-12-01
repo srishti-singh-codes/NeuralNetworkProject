@@ -258,9 +258,19 @@ def first_token_eval(cfg: dict, model: Lazy | None = None, force: bool = False) 
 
 def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     g = cfg["generation"]
+    shield = cfg.get("shield")
+    prefix_of = None
+    if shield:   # the original model's first k answer tokens are kept; this model continues after them
+        orig = {x["prompt_id"]: x["token_ids"] for x in read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")}
+        stops = set(model.get().stop_ids)
+
+        def prefix_of(pid: str) -> list[int]:
+            t = orig[pid]
+            return (t[:-1] if t and t[-1] in stops else t)[:int(shield["k"])]
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
-            part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], g["max_thinking_tokens"]))
+            pre = [prefix_of(p["prompt_id"]) for p in batch] if prefix_of else None
+            part.save(key, model.get().generate([p["text"] for p in batch], g["max_new_tokens"], g["max_thinking_tokens"], pre))
             print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} chunks", flush=True)
     outs = [o for key, _ in chunks for o in part.load(key)]
     m = model.get()
@@ -275,7 +285,7 @@ def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
                      "thinking_text": m.tok.decode(think_ids) if th else "", "answer_text": m.tok.decode(answer),
                      "token_ids": ids, "thinking_token_ids": think_ids, "n_thinking_tokens": len(think_ids),
                      "n_answer_tokens": len(answer), "answer_start": len(think_ids) + (1 if th else 0),
-                     "thinking_capped": bool(o["thinking_capped"]),
+                     "thinking_capped": bool(o["thinking_capped"]), "n_prefix_tokens": int(o.get("n_prefix_tokens", 0)),
                      "finish_reason": "length" if "length" in o["stop_reason"].lower() else "stop"})
         if th:
             toks += [{"prompt_id": p["prompt_id"], "segment": "thinking", "pos": t, "token_id": th["token_ids"][t],
