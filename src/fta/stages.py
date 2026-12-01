@@ -215,6 +215,47 @@ def first_token_wide(cfg: dict, model: Lazy | None = None, force: bool = False) 
     return d
 
 
+def eval_first_token_file(cfg: dict) -> Path:
+    """First-token data on the evaluation prompts: the full distribution for a local run, the top 1,000 for Tinker."""
+    return run_dir(cfg) / (f"first_token_eval_top{WIDE_K}.parquet" if _is_tinker(cfg) else "first_token_eval_full.npz")
+
+
+def first_token_eval(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
+    """First-token pass on the 500 evaluation prompts, the ones whose answers were generated and judged. It lets a
+    first-token score be compared with the outcome prompt by prompt (which prompts flipped; what a filter in front
+    of the model would have blocked). The probe-set pass and everything built on it are untouched. Resumable."""
+    d = run_dir(cfg)
+    final = eval_first_token_file(cfg)
+    if force:
+        shutil.rmtree(d / "_partial" / "first_token_eval", ignore_errors=True)
+    if is_done(final, force):
+        return d
+    model = model or Lazy(cfg)
+    prov = _prov(cfg)
+    part = Partial(d, "first_token_eval", prov)
+    prompts = load_prompts(cfg["data"], ("eval",))
+    chunks = _batches(prompts, cfg["first_token"]["batch_size"])
+    texts = lambda batch: [p["text"] for p in batch]
+    for n, (key, batch) in enumerate(chunks):
+        if part.has(key):
+            continue
+        m = model.get()
+        part.save(key, m.first_token_topk(texts(batch), WIDE_K) if _is_tinker(cfg) else m.first_token_logprobs(texts(batch), len(batch)))
+        if (n + 1) % 10 == 0 or n + 1 == len(chunks):
+            print(f"  [{cfg['variant_id']}] first_token_eval {n + 1}/{len(chunks)} chunks", flush=True)
+    if _is_tinker(cfg):
+        tops = [t for key, _ in chunks for t in part.load(key)]
+        position = model.get().prompt(prompts[0]["text"]).position
+        write_parquet(final, [{"prompt_id": p["prompt_id"], "position": position, **t} for p, t in zip(prompts, tops, strict=True)], prov)
+    else:
+        lp = np.concatenate([part.load(key) for key, _ in chunks], axis=0)
+        np.savez(d / "first_token_eval_full.tmp.npz", logprobs=lp.astype(np.float16), prompt_ids=np.array([p["prompt_id"] for p in prompts]))
+        (d / "first_token_eval_full.tmp.npz").replace(final)
+        write_json(d / "first_token_eval.meta.json", {"n_prompts": len(prompts), **prov})
+    part.clear()
+    return d
+
+
 def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     g = cfg["generation"]
     for n, (key, batch) in enumerate(chunks):

@@ -10,7 +10,7 @@ from .config import load_config, rp
 from .data import prepare_data
 from .io import partial_count, read_json, write_json
 
-VARIANT_STAGES = ("first_token", "generate", "rescore", "judge")
+VARIANT_STAGES = ("first_token", "generate", "rescore", "judge", "first_token_eval")
 PIPELINE_STAGES = ("ground_truth", "predictors", "analyze")
 
 
