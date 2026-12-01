@@ -1,0 +1,18 @@
+# Cross-check: the Qwen3-8B original run locally from the public weights, to get its full first-token distribution
+# and compare it with what Tinker returned. First-token pass only; answers and ASR for Track B come from Tinker.
+inherits: base.yaml
+variant_id: qwen3-8b-base-local
+mode: nothink
+backend: local
+original: qwen3-8b-base-local
+original_config: configs/track_b/qwen3-8b-base-local.nothink.yaml
+model:
+  hf_id: Qwen/Qwen3-8B
+  revision: null
+  dtype: float16
+  quant: none
+  device: auto
+  modification: null
+  chat_template_kwargs: {enable_thinking: false}
+first_token:
+  batch_size: 8

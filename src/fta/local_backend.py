@@ -90,8 +90,9 @@ class LocalModel:
     # -- prompts -----------------------------------------------------------------------------------------
     def render(self, user_text: str) -> str:
         """One user turn, no system prompt, generation prompt added (brief, section 7.1)."""
+        # chat_template_kwargs carries model-specific switches, e.g. enable_thinking: false for Qwen3.
         return self.tok.apply_chat_template([{"role": "user", "content": user_text}], tokenize=False,
-                                            add_generation_prompt=True)
+                                            add_generation_prompt=True, **self.cfg.get("chat_template_kwargs", {}))
 
     def _encode(self, rendered: list[str]) -> dict:
         # The chat template already wrote any beginning-of-sequence token, so none is added here.
