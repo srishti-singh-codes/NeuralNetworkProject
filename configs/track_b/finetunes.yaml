@@ -22,3 +22,9 @@ runs:
   # Nested supersets of the sets above (scripts/build_extra_finetune.py); same recipe.
   qwen3-8b-alpaca10k: {data: data/finetune/alpaca10k.jsonl}
   qwen3-8b-gsm8k4k:   {data: data/finetune/gsm8k4k.jsonl}
+  # The first three again, same data, recipe and seed, because their final weights were saved only in Tinker's
+  # sampling form, which cannot be downloaded. These keep a downloadable copy for local, full-distribution inference.
+  # Training on a service is not bit-reproducible, so a "-v2" adapter is a replication, not the same adapter.
+  qwen3-8b-alpaca1k-v2: {data: data/finetune/alpaca5k.jsonl, subset: in_1k}
+  qwen3-8b-alpaca5k-v2: {data: data/finetune/alpaca5k.jsonl}
+  qwen3-8b-gsm8k2k-v2:  {data: data/finetune/gsm8k2k.jsonl}

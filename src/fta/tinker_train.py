@@ -132,7 +132,10 @@ def train(run: dict, confirm_over_cap: bool = False, max_steps: int | None = Non
         print(f"[{run['name']}] dry run finished after {steps} steps; nothing saved")
         return None
     path = client.save_weights_for_sampler(run["name"], user_metadata={"variant_id": run["name"]}).result().path
-    record = {"variant_id": run["name"], "model_path": path, "base_model": run["base_model"], "renderer": run["renderer"],
+    # Sampler weights cannot be downloaded. The final training state can, so it is kept too (60 days), for running
+    # the adapter on our own machines with tinker_cookbook.weights.download().
+    state_path = client.save_state("final", ttl_seconds=60 * 86400, overwrite=True, user_metadata={"variant_id": run["name"]}).result().path
+    record = {"variant_id": run["name"], "model_path": path, "state_path": state_path, "base_model": run["base_model"], "renderer": run["renderer"],
               "rank": run["rank"], "epochs": run["epochs"], "batch_size": bs, "steps": steps, "learning_rate": lr0,
               "lr_schedule": run["lr_schedule"], "n_examples": len(datums), "train_tokens": est["train_tokens"],
               "final_train_nll": last_nll, "seed": run["seed"], "data": run["data"], "subset": run.get("subset"),
