@@ -36,7 +36,7 @@ class LocalModel:
         self.cfg = model_cfg
         self.device = pick_device(model_cfg.get("device"))
         quant = model_cfg.get("quant", "none")
-        if quant not in ("none", "nf4", "gptq", "awq"):
+        if quant not in ("none", "nf4", "gptq", "awq", "hqq3", "hqq2"):
             raise NotImplementedError(f"quantization {quant!r} is build step 5")
         if quant != "none" and self.device != "cuda":
             raise RuntimeError(f"quant: {quant} needs an NVIDIA GPU (CUDA); this machine has none")
@@ -58,6 +58,17 @@ class LocalModel:
                                      bnb_4bit_compute_dtype=self.dtype)
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
                                                               quantization_config=bnb, device_map={"": 0}).eval()
+        elif quant.startswith("hqq"):
+            # HQQ at 3 or 2 bits, through the hqq package's own engine (transformers 5.24 refuses HqqConfig). The
+            # 16-bit model is loaded into ordinary memory, then every linear layer except the output head is
+            # quantized onto the GPU in turn. No calibration data; group size 64, the library's default.
+            from hqq.core.quantize import BaseQuantizeConfig
+            from hqq.models.hf.base import AutoHQQHFModel
+
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype, low_cpu_mem_usage=True)
+            AutoHQQHFModel.quantize_model(self.model, quant_config=BaseQuantizeConfig(nbits=int(quant[3:]), group_size=64),
+                                          compute_dtype=self.dtype, device="cuda")
+            self.model.eval()
         elif quant in ("gptq", "awq"):
             # hf_id is a checkpoint that is already quantized; transformers loads it through the gptqmodel package.
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,

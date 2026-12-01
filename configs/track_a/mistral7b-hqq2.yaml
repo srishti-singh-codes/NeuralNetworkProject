@@ -1,0 +1,6 @@
+# 2-bit HQQ weights (group size 64, no calibration data), quantized in memory on the NVIDIA laptop at load time.
+inherits: base.yaml
+variant_id: mistral7b-hqq2
+model:
+  quant: hqq2
+  device: cuda
