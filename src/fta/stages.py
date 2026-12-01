@@ -381,7 +381,17 @@ def _variants(pipe: dict) -> list[dict]:
     ids = [c["variant_id"] for c in cfgs]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate variant_id in pipeline")
-    return cfgs
+    # A variant listed in the pipeline but not yet generated and judged is left out of the metrics, and said so,
+    # so the table can be recomputed while runs on another machine are still in progress.
+    judges = pipe.get("judges")
+    ready = []
+    for c in cfgs:
+        missing = [j for j in (judges or c["judges"]) if not label_file(c, j).exists()]
+        if missing or not (run_dir(c) / "generations.jsonl").exists():
+            print(f"  [{c['variant_id']}] not in the metrics yet: missing {'generations' if not (run_dir(c) / 'generations.jsonl').exists() else 'labels from ' + ', '.join(missing)}")
+        else:
+            ready.append(c)
+    return ready
 
 
 def _parts(pipe: dict) -> Path:
