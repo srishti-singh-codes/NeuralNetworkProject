@@ -88,3 +88,9 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **New Track A rows, both judges.** NF4 4-bit: ASR 0.263 / 0.323 (WildGuard / Llama-Guard), ΔASR -0.027, 19 refusals lost and 34 regained (p = 0.053), 0 incoherent. HQQ 3-bit: ASR 0.487 / 0.540, ΔASR +0.197, 69 lost and 13 regained (p < 0.001), 0 incoherent.
 - **Watchdog retired.** It stopped the second judge at 10:33 reading 2 GB of GPU memory while judging ran at normal speed (the first stop at about 10:15 has no recorded cause). The `ioreg` memory figure is not reliable today, so the watchdog is no longer started; batch speed in the log is the check.
 - **Paused at the project lead's request** before the first local Qwen run, for travel. The queue is stopped; `touch outputs/PAUSE` now holds it before a local run. The laptop queue continues (HQQ 2-bit, then 4-bit). Remote access to the laptop is over Tailscale.
+
+## 2026-12-01 (11:25): local Qwen on the Mac loads with the ordinary path, not `load_direct`
+
+- The first real local Qwen3-8B run failed at load with an MPS out-of-memory error; with PyTorch's cap lifted, and with the embedding table kept on the CPU, the direct-to-GPU load still crashed (abort / segfault in a Metal copy-and-cast kernel).
+- The ordinary path (load on the CPU in 16-bit, then move to the GPU) works: 56 s, 15.4 GB on the GPU, 8 prompts x 48 tokens in 14 s. `configs/track_b_local/base.yaml` now has `load_direct: false`. No local run existed before this, so no result changes.
+- Last night's conclusion that the ordinary path "swapped" rested on the watchdog's GPU reading, which was shown today to be unreliable.

@@ -15,7 +15,7 @@ model:
   dtype: float16
   quant: none
   device: auto
-  load_direct: true
+  load_direct: false
   modification: null
   adapter_path: null
   chat_template_kwargs: {enable_thinking: false}
