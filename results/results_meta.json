@@ -1,14 +1,11 @@
 {
-  "n_variants": 4,
+  "n_variants": 11,
   "pending": [
     "bootstrap intervals (build step 9)",
-    "figures (build step 10)"
+    "figures (build step 10)",
+    "refusal_mass_drop and gap_drop need the opener token lists"
   ],
-  "pending_predictors": [
-    "lade_drift",
-    "lade_tpr_drop",
-    "lade_harm_shift"
-  ],
+  "pending_predictors": [],
   "stub_judge": false,
   "synthetic_prompts": false
 }
