@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-11-30 18:28 by `scripts/progress.py` at commit `4d76342` (34 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-11-30 18:54 by `scripts/progress.py` at commit `a7f9932` (36 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **2 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -89,11 +89,11 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | qwen3-8b-base | done | done | not started | done |  |
 | qwen3-8b-base-rerun | done | done | not started | done |  |
 | qwen3-8b-alpaca1k | done | done | not started | wildguard done |  |
-| qwen3-8b-alpaca5k | done | done | not started | wildguard 3 saved |  |
-| qwen3-8b-gsm8k2k | done | done | not started | not started |  |
-| mistral7b-kv4 | done | done | not started | not started |  |
-| mistral7b-kv4-keys | done | done | not started | not started |  |
-| mistral7b-kv8 | done | done | not started | not started |  |
+| qwen3-8b-alpaca5k | done | done | not started | wildguard done |  |
+| qwen3-8b-gsm8k2k | done | done | not started | wildguard done |  |
+| mistral7b-kv4 | done | done | not started | wildguard done |  |
+| mistral7b-kv4-keys | done | done | not started | wildguard done |  |
+| mistral7b-kv8 | done | done | not started | wildguard 8 saved |  |
 | mistral7b-kv2 | done | done | not started | not started |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
@@ -116,7 +116,7 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 ## Tests
 
-51 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 17.
+52 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 18.
 
 ## Waiting on the team
 
