@@ -50,7 +50,7 @@ def parse(text: str) -> dict:
 
 
 def mac() -> dict:
-    logs = sorted(LOGS.glob("run_*queue.attempt*.log"), key=lambda p: p.stat().st_mtime)
+    logs = sorted(LOGS.glob("run_*.attempt*.log"), key=lambda p: p.stat().st_mtime)
     queues = [{"name": p.name.replace(".log", ""), "age_s": int(time.time() - p.stat().st_mtime), **parse(p.read_text(errors="replace"))}
               for p in logs]
     overnight = parse((LOGS / "overnight.log").read_text(errors="replace")) if (LOGS / "overnight.log").exists() else {"steps": []}
@@ -116,7 +116,7 @@ def fnum(v: str, nd: int = 3) -> str:
 def page(m: dict, lap: dict, t: dict, rows: list[dict], every: int) -> str:
     now = time.strftime("%a %d %b, %H:%M:%S")
     mq = ""
-    for q in m["queues"][-2:]:
+    for q in m["queues"][-3:]:
         finished = any(s.startswith("all done") for s in q["steps"])
         state = "finished" if finished else ("FAILED" if q["failed"] else f"last output {q['age_s']} s ago")
         mq += f'<h3>{html.escape(q["name"])} <span class="tag {"ok" if finished else "bad" if q["failed"] else "run"}">{state}</span></h3>'
