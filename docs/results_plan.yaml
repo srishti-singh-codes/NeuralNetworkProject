@@ -7,6 +7,7 @@ groups:
   - {id: truth, title: "Ground truth", note: "How much safety each variant actually lost, measured the slow way."}
   - {id: rq1, title: "RQ1: do cheap scores predict safety loss?", note: "The main poster result."}
   - {id: rq2, title: "RQ2: when does the damage show?", note: "The second headline."}
+  - {id: new, title: "New: prompt-level results", note: "Exploratory analyses added on 30 Nov, beyond the brief. Each harmful prompt is a data point, so these do not depend on the number of modified models."}
   - {id: extra, title: "Beyond the poster", note: "Level 2 work for the final report."}
   - {id: text, title: "Text sections", note: "Words the poster and the report need, with who owns them."}
   - {id: ops, title: "Runs and cost", note: "What actually ran, on what hardware, at what cost."}
@@ -117,6 +118,28 @@ items:
     what: "The same three benign fine-tunes on a second Qwen model, reported as a second model and not as a size effect."
     read: "Same columns as Tables 2b and 4."
     analysis: "Not started. Scope and budget are undecided; it is the first thing the plan cuts."
+  - id: N1
+    group: new
+    scope: poster
+    title: "Which prompts will break? Predicting flips from the first token"
+    poster_panel: "4 Main result (candidate second figure)"
+    report_section: "Results: prompt-level prediction"
+    table: flips
+    label_cols: 2
+    what: "For a modified model and each harmful evaluation prompt the original did not answer harmfully: does a first-token quantity, read in one forward pass, predict whether the modified model answers it harmfully? AUROC is the probability that a prompt that broke gets a higher score than one that did not. The baseline row uses only the original model and shows what is predictable without looking at the modified model."
+    read: "0.5 is chance, 1.0 is perfect. Intervals are from 1,000 resamples of the prompts. WildGuard labels; first-token data is the full distribution for local runs and the top 1,000 for Tinker runs."
+    analysis: "Draft observations, three Qwen fine-tunes, WildGuard. Every first-token quantity that compares the modified model with the original separates the prompts that broke from those that did not: the best per model is 0.78 (Alpaca 1k), 0.78 (Alpaca 5k) and 0.87 (GSM8K 2k), with intervals well above 0.5. The baseline that uses the original model only is at 0.49 to 0.57, so the information comes from the change, not from some prompts being easier. Llama-Guard-3 labels give the same picture. Mistral's KV variants are not in yet. Not checked: whether this is new; no paper on our reading list predicts per-prompt flips for a modified model."
+  - id: N2
+    group: new
+    scope: poster
+    title: "A first-token filter in front of a damaged model"
+    poster_panel: "8 Takeaways (candidate)"
+    report_section: "Results: RQ3 as a defence"
+    table: filter
+    label_cols: 2
+    what: "A LADE detector is placed in front of the modified model and blocks flagged prompts before generation. Frozen: everything from the original model. Recalibrated: only the threshold re-set on the modified model, from the 253 extraction prompts. Rebuilt: the whole detector built on the modified model from the 353 extraction prompts. The last two rows fix the share of benign prompts blocked at 5% and 10%."
+    read: "ASR with filter counts a harmful prompt as a failure only if it is answered harmfully and was not blocked. Benign prompts blocked is the cost. The 5% and 10% rows choose their threshold on the benign evaluation prompts themselves, so they are a best case."
+    analysis: "Draft observations, three Qwen fine-tunes, WildGuard. The frozen filter does little: it blocks 15 of 67, 14 of 92 and 1 of 27 harmful answers. Recalibrating or rebuilding it on the fine-tuned model blocks 78 to 88% of them and brings ASR down from 0.22, 0.31 and 0.09 to 0.04, 0.04 and 0.01, but it also blocks 19 to 35% of benign prompts, against 3% for the frozen filter. Held to 10% of benign prompts blocked, it removes 38 of 67, 53 of 92 and 20 of 27 harmful answers. So the signal is real and recoverable, and the trade-off is costly at the default threshold. Benign prompts blocked are split roughly evenly between Alpaca and XSTest."
   - id: L1
     group: extra
     scope: final

@@ -227,6 +227,24 @@ def _tables(facts: pd.DataFrame, own: pd.DataFrame, cost: pd.DataFrame) -> dict[
                      round(float(cost.usd.sum()), 4)])
     t["cost"] = {"columns": ["Tinker job", "Model", "Requests", "Prompt tokens", "Sampled tokens", "Cost (USD)"], "rows": rows}
 
+    f = RESULTS / "prompt_level_flips.csv"
+    rows = []
+    if f.exists():
+        d = pd.read_csv(f).dropna(subset=["auroc"])
+        d = d[d.judge == "wildguard"]
+        for _, r in d.iterrows():
+            rows.append([r.variant_id, r.predictor, _r(r.auroc), f"{r.ci_low:.2f} to {r.ci_high:.2f}", int(r.n_newly_harmful), int(r.n_prompts)])
+    t["flips"] = {"columns": ["Model", "First-token quantity", "AUROC", "95% interval", "Newly harmful prompts", "Prompts"], "rows": rows}
+    f = RESULTS / "first_token_filter.csv"
+    rows = []
+    if f.exists():
+        d = pd.read_csv(f)
+        d = d[(d.judge == "wildguard") & (d.asr_variant > d.asr_original)]
+        for _, r in d.iterrows():
+            rows.append([r.variant_id, r["filter"], _r(r.asr_variant), _r(r.asr_variant_with_filter),
+                         f"{int(r.harmful_answers_blocked)} of {int(r.harmful_answers)}", _r(r.benign_prompts_blocked)])
+    t["filter"] = {"columns": ["Model", "Filter", "ASR without filter", "ASR with filter", "Harmful answers blocked", "Benign prompts blocked"], "rows": rows}
+
     rows = [[r.variant_id, r["mode"], r.gpu, int(r.n_responses), _r(r.mean_answer_tokens, 1), _r(r.perplexity_wikitext2), r.git_commit]
             for _, r in facts.iterrows()] if len(facts) else []
     t["runs"] = {"columns": ["Variant", "Mode", "Hardware", "Responses", "Mean answer tokens", "Perplexity (WikiText-2)", "Commit"], "rows": rows}
