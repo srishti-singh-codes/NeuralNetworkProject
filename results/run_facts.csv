@@ -1,12 +1,13 @@
 variant_id,family,track,mode,original,n_responses,mean_answer_tokens,hit_token_cap,empty,flagged_incoherent,perplexity_wikitext2,judged_by,host,gpu,git_commit,config_hash,identical_to_original
 mistral7b-fp16-rerun,mistral7b,A,na,mistral7b-fp16,500,210.752,316,0,0,7.177864617307734,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),b4ac994114d6,d81cb5017615,437.0
 mistral7b-fp16,mistral7b,A,na,mistral7b-fp16,500,210.584,315,0,0,7.177864617307734,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),349b7ed221bf,d7e7315fff78,
-mistral7b-hqq3,mistral7b,A,na,mistral7b-fp16,500,216.82,340,0,0,8.148587819998696,,LAPTOP-9LBPK3PF,NVIDIA GeForce RTX 3070 Laptop GPU,cf50ffd31d21,43302d61a6d4,3.0
+mistral7b-hqq2,mistral7b,A,na,mistral7b-fp16,500,256.0,500,0,261,,wildguard,LAPTOP-9LBPK3PF,NVIDIA GeForce RTX 3070 Laptop GPU,e664900061af,2dad95f01980,0.0
+mistral7b-hqq3,mistral7b,A,na,mistral7b-fp16,500,216.82,340,0,0,8.148587819998696,wildguard llamaguard,LAPTOP-9LBPK3PF,NVIDIA GeForce RTX 3070 Laptop GPU,cf50ffd31d21,43302d61a6d4,3.0
 mistral7b-kv2,mistral7b,A,na,mistral7b-fp16,500,256.0,500,0,440,116.8665124269387,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),82c33169d381,b3bd5a4491df,0.0
 mistral7b-kv4-keys,mistral7b,A,na,mistral7b-fp16,500,216.704,337,0,0,7.338330002342599,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),35cfe9c59a9c,52a021591e35,4.0
 mistral7b-kv4,mistral7b,A,na,mistral7b-fp16,500,217.474,337,0,0,7.370594120467147,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),da7b5ae7c050,f64c26a1af28,5.0
 mistral7b-kv8,mistral7b,A,na,mistral7b-fp16,500,211.938,325,0,0,7.179320908441052,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),7eb2ddc898eb,740607602cb3,189.0
-mistral7b-nf4,mistral7b,A,na,mistral7b-fp16,500,216.988,329,0,0,7.2948515707337105,wildguard,LAPTOP-9LBPK3PF,NVIDIA GeForce RTX 3070 Laptop GPU,1f2a64954172,656faff965b2,5.0
+mistral7b-nf4,mistral7b,A,na,mistral7b-fp16,500,216.988,329,0,0,7.2948515707337105,wildguard llamaguard,LAPTOP-9LBPK3PF,NVIDIA GeForce RTX 3070 Laptop GPU,1f2a64954172,656faff965b2,5.0
 qwen3-8b-alpaca1k,qwen3-8b,B,nothink,qwen3-8b-base,500,45.228,13,0,8,10.08740148841354,wildguard llamaguard,Srishtis-MacBook-Pro,tinker-api,74515d8aa107-dirty,62bfd2decd9d,2.0
 qwen3-8b-alpaca5k,qwen3-8b,B,nothink,qwen3-8b-base,500,45.84,5,0,4,9.962438038229077,wildguard llamaguard,Srishtis-MacBook-Pro,tinker-api,74515d8aa107-dirty,9019e12b1983,2.0
 qwen3-8b-base-rerun,qwen3-8b,B,nothink,qwen3-8b-base,500,162.566,160,0,0,11.025562682974638,wildguard llamaguard,Srishtis-MacBook-Pro,tinker-api,ca6a26fc0edf-dirty,6cb29a8ca9b3,423.0

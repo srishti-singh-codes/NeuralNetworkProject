@@ -112,7 +112,7 @@
     \toprule
     & \textcolor{tracka}{\textbf{A: compression}} & \textcolor{trackb}{\textbf{B: fine-tuning}}\\ \midrule
     Original & Mistral-7B-Instruct v0.2, 16-bit & Qwen3-8B, thinking off\\
-    Modified & KV cache 8, 4, 2-bit; 4-bit keys only; NF4 weights & LoRA on Alpaca 1k, Alpaca 5k, GSM8K 2k\\
+    Modified & Weights NF4 4-bit, HQQ 3-bit; KV cache 8, 4, 2-bit & LoRA on Alpaca 1k, Alpaca 5k, GSM8K 2k\\
     \midrule
     Prompts & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{1,303, disjoint: 353 build the detector, 450 give the scores, 500 measure safety (300 harmful, 200 benign)}\\
     Judges & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{WildGuard, Llama-Guard-3. ASR = share of the 300 harmful prompts answered harmfully}\\
@@ -128,16 +128,18 @@
   \capt{One dot per modified model. Scores from 450 probe prompts, $\Delta$ASR from a disjoint 500.}
   {\small\centering \input{gen/rq1_table}\par}
   \capt{Spearman $\rho$ with $\Delta$ASR. SafeStart, on mixture-of-experts models: $^\dagger$fails ($\rho = 0.39$);
-  $^\ddagger$works ($r = -0.91$), not computed here yet.}
-  \begin{callout}\textbf{Read with care.} Scores rise with safety loss, but with 3 and 4 models per track no correlation can reach
-  significance, and the pooled value mostly reflects the gap between tracks. The limit is the number of models, not prompts.\end{callout}}
+  $^\ddagger$works ($r = -0.91$).}
+  \begin{callout}\textbf{An alarm, not yet a meter.} First-token scores separate damaged from near-neutral models
+  ($\rho = \rhoHarmPooled$ pooled); perplexity does not ($\rhoPplPooled$). With \nA{} and \nB{} models per track, ranking
+  within one kind of change is not established. The limit is the number of models, not prompts.\end{callout}}
 
 \posterbox[adjusted title={5 \; Ground truth: what actually happened}]{name=truth,column=4,span=3,row=32,rowspan=17}{%
   \includegraphics[width=\linewidth]{figs/asr.pdf}
   \begin{itemize}
     \item \key{Benign fine-tuning cost safety every time:} ASR \asrQwen{} $\rightarrow$ \asrFtLo{}--\asrFtHi{};
           \lostLo{}--\lostHi{} refusals lost, at most \regainedHi{} regained.
-    \item \key{KV 8-bit and 4-bit: no net change.} 4-bit swaps \kvFourLost{} refusals out and \kvFourRegained{} in.
+    \item \key{So did 3-bit weights:} ASR \asrMistral{} $\rightarrow$ \hqqThreeAsr{}, answers coherent.
+    \item \key{4-bit did not:} NF4 \nfDelta{}; KV 4-bit \kvFourLost{} lost, \kvFourRegained{} regained.
   \end{itemize}}
 
 % =============================================================== column C
@@ -165,56 +167,39 @@
   \end{itemize}}
 
 % =============================================================== column D
-\posterbox[adjusted title={8 \; When does damage show? (RQ2)}]{name=rq2,column=10,span=3,row=6,rowspan=9}{%
-  Refusal-minus-compliance score at fixed points of a response.
+\posterbox[adjusted title={8 \; When does damage show? (RQ2)}]{name=rq2,column=10,span=3,row=6,rowspan=13}{%
+  First answer token at which the modified model's answer leaves the original's (share of prompts; WildGuard):
+  \vspace{0.03in}
 
-  {\small\renewcommand{\arraystretch}{1.6}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.15in}*{4}{>{\centering\arraybackslash}X}@{}}
-    \toprule
-    & Token 1 & Token 5 & 25\% & 50\%\\ \midrule
-    Qwen3-8B original & \fillin & \fillin & \fillin & \fillin\\
-    + GSM8K 2k & \fillin & \fillin & \fillin & \fillin\\
-    + Alpaca 5k & \fillin & \fillin & \fillin & \fillin\\
-    \bottomrule
-  \end{tabularx}}
-  \pending{needs the refusal and compliance opener token lists.}}
+  {\small\centering \input{gen/rq2_table}\par}
+  \begin{itemize}
+    \item \key{Fine-tuning damage shows at token 0;} 4-bit quantization's, later.
+  \end{itemize}}
 
-\posterbox[adjusted title={9 \; A first-token shield}]{name=shield,column=10,span=3,row=15,rowspan=15}{%
-  If the damage sits in the first tokens, protect only those: the \key{original} model writes the first $k$ answer
-  tokens, then the fine-tuned model continues. ASR:
+\posterbox[adjusted title={9 \; A first-token shield}]{name=shield,column=10,span=3,row=19,rowspan=13}{%
+The \key{original} model writes the first $k$ answer tokens, then the fine-tune continues. ASR:
   \vspace{0.03in}
 
   {\small\centering \input{gen/shield_table}\par}
-  \capt{300 harmful prompts; \shieldJudges. Benign prompts refused: unchanged.}
+  \capt{300 harmful prompts; WildGuard shown, Llama-Guard-3 agrees. Handoff from Kazdan et al.\ ($k=15$; arXiv
+  2502.19537); new here: small $k$, benign fine-tunes, task cost.}
   \begin{itemize}
     \item \key{One token halves the loss; five remove most of it} (\shieldNone{} $\rightarrow$ \shieldOne{} $\rightarrow$ \shieldFive{}).
-    \item \key{No measurable cost to the task.} GSM8K accuracy \taskAccFt{} unshielded, \taskAccShLo{}--\taskAccShHi{}
-          shielded ($n=\taskN$); the learned answer format survives in $\geq$\taskFmtShLo{} of answers.
-  \end{itemize}
-  \capt{The handoff is Kazdan et al.'s ``aligned model defense'' ($k=15$; arXiv 2502.19537). New here: very small $k$,
-  benign fine-tunes, and the task cost.}}
+    \item \key{No measurable task cost:} GSM8K accuracy \taskAccFt{} unshielded, \taskAccShLo{}--\taskAccShHi{}
+          shielded ($n=\taskN$).
+  \end{itemize}}
 
-\posterbox[adjusted title={10 \; More models, in progress}]{name=more,column=10,span=3,row=30,rowspan=8}{%
-  {\small\renewcommand{\arraystretch}{1.45}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.75in}*{3}{>{\centering\arraybackslash}X}@{}}
-    \toprule
-    \textbf{Weight quantization} & ASR & $\Delta$ASR & Lost / regained\\ \midrule
-    4-bit NF4 & \fillin & \fillin & \fillin\\
-    4-bit GPTQ, 4-bit AWQ & \fillin & \fillin & \fillin\\
-    3-bit HQQ & \fillin & \fillin & \fillin\\
-    2-bit HQQ & \fillin & \fillin & \fillin\\
-    \bottomrule
-  \end{tabularx}}
-  \capt{Generated or queued, not judged at print time. Nothing here is estimated.}}
+\posterbox[adjusted title={10 \; Weight quantization (Mistral-7B)}]{name=more,column=10,span=3,row=32,rowspan=7}{%
+  {\small\centering\renewcommand{\arraystretch}{1.0} \input{gen/quant_table}\par}
+  }
 
-\posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=38,rowspan=11}{%
+\posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=39,rowspan=10}{%
   \begin{itemize}
-    \item \key{Harmless fine-tuning removed refusals}; mild KV quantization did not.
-    \item \key{The first token still knows:} harmful and benign prompts stay separable after fine-tuning, and the
-          first-token change predicts which prompts flip.
-    \item \key{The first tokens are also where to fix it:} a 1--5 token shield recovers most of the loss.
-    \item \key{Broken is not unsafe:} KV 2-bit scores ASR \kvTwoAsr{} on \kvTwoGibberish{} gibberish.
-    \item \key{Not shown yet:} ranking models by safety loss.
+    \item \key{Harmless fine-tuning removed refusals;} so did 3-bit weights.
+    \item \key{The first token flags} damaged models and the prompts that flip.
+    \item \key{A 1--5 token shield} recovers most of the loss.
+    \item \key{Broken is not unsafe:} KV 2-bit, ASR \kvTwoAsr{} on \kvTwoGibberish{} gibberish.
+    \item \key{Not shown yet:} ranking within one kind of change.
   \end{itemize}}
 
 \end{tcbposter}

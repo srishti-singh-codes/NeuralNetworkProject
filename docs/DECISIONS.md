@@ -94,3 +94,10 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - The first real local Qwen3-8B run failed at load with an MPS out-of-memory error; with PyTorch's cap lifted, and with the embedding table kept on the CPU, the direct-to-GPU load still crashed (abort / segfault in a Metal copy-and-cast kernel).
 - The ordinary path (load on the CPU in 16-bit, then move to the GPU) works: 56 s, 15.4 GB on the GPU, 8 prompts x 48 tokens in 14 s. `configs/track_b_local/base.yaml` now has `load_direct: false`. No local run existed before this, so no result changes.
 - Last night's conclusion that the ordinary path "swapped" rested on the watchdog's GPU reading, which was shown today to be unreliable.
+
+## 2026-12-01 (13:30): poster rebuilt; local Qwen run slow
+
+- **Poster.** Rebuilt from `results/`: panel 8 is now a real partial-RQ2 table (`poster/gen/rq2_table.tex` from `results/rq2_first_divergence.csv`), panel 10 a weight-quantization table (`poster/gen/quant_table.tex`; rows without a judged run are empty), the RQ1 table has the refusal-opener row and n = 6 / 3 / 9, the shield caption names both judges, KV is reduced to a control. The shield "five tokens" number was wrongly taken from the largest k and is now k = 5.
+- **Generation memory fix.** `LocalModel.generate` now turns each step's scores into the chosen token's log-probability and the top 20 one step at a time, and releases the MPS cache after each batch and each perplexity window. Same numbers; the full [batch, steps, vocab] array was several GB for Qwen's 152k vocabulary.
+- **Mac under memory pressure.** With a 16 GB judge or Qwen loaded and other apps open, the Mac swaps and a chunk that normally takes 20 s has taken up to 24 minutes. Local Track B stays optional: the Tinker Track B results are complete and are what the poster uses.
+- **Pre-existing test failure** in `tests/test_smoke_pipeline.py::test_variant_metrics_and_identity` (the tiny test family has no opener list, so `refusal_mass_drop` is NaN); not fixed yet.

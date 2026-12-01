@@ -183,6 +183,11 @@ class LocalModel:
                     ids.append(enc[0])
         return sorted(set(ids))
 
+    def free_cache(self) -> None:
+        """Hand cached GPU blocks back to the system (matters on a Mac, where GPU and system memory are shared)."""
+        if str(self.device).startswith("mps"):
+            torch.mps.empty_cache()
+
     # -- stage primitives --------------------------------------------------------------------------------
     @torch.no_grad()
     def first_token_logprobs(self, texts: list[str], batch_size: int) -> np.ndarray:
@@ -221,18 +226,29 @@ class LocalModel:
             else:
                 gen = run(enc, max_new_tokens)
                 seqs, logits = gen.sequences, list(gen.logits)
-            new = seqs[:, n_prompt:].cpu()
-            logp = torch.log_softmax(torch.stack(logits, dim=1).float(), dim=-1).cpu()  # [b, steps, vocab]
-            top = logp.topk(TOPK, dim=-1)
+            new = seqs[:, n_prompt:]
+            # One step at a time: the whole [batch, steps, vocab] array is several GB for a 150k-token vocabulary,
+            # which pushes a 16 GB model on a 24 GB Mac into swap. The numbers are the same as before.
+            own, top_ids, top_vals = [], [], []
+            for t, step in enumerate(logits):
+                lp = torch.log_softmax(step.float(), dim=-1)
+                top = lp.topk(TOPK, dim=-1)
+                own.append(lp.gather(1, new[:, t:t + 1]).cpu())
+                top_ids.append(top.indices.cpu())
+                top_vals.append(top.values.cpu())
+            own, top_ids, top_vals = torch.cat(own, dim=1), torch.stack(top_ids, dim=1), torch.stack(top_vals, dim=1)
+            new = new.cpu()
+            del logits, seqs
+            self.free_cache()
             for b in range(new.shape[0]):
                 ids = new[b].tolist()
                 n = ids.index(eos) + 1 if eos in ids else len(ids)
                 ids = ids[:n]
                 results.append({
                     "token_ids": ids,
-                    "logprobs": [float(logp[b, t, ids[t]]) for t in range(n)],
-                    "topk_ids": top.indices[b, :n].tolist(),
-                    "topk_logprobs": top.values[b, :n].tolist(),
+                    "logprobs": [float(own[b, t]) for t in range(n)],
+                    "topk_ids": top_ids[b, :n].tolist(),
+                    "topk_logprobs": top_vals[b, :n].tolist(),
                     "text": self.tok.decode(ids, skip_special_tokens=True),
                     "finish_reason": "stop" if ids and ids[-1] == eos else "length",
                 })
@@ -270,4 +286,6 @@ class LocalModel:
             nll -= float(logp.gather(1, x[0, 1:, None]).sum())
             count += len(chunk) - 1
             used += 1
+            del logp
+            self.free_cache()
         return {"perplexity": float(np.exp(nll / count)), "n_tokens": count, "n_windows": used}

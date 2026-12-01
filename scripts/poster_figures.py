@@ -182,7 +182,8 @@ def tables(m: pd.DataFrame) -> None:
            f"Score & Compression & Fine-tuning & Pooled \\\\ & \\footnotesize $n={n['A']}$ & \\footnotesize $n={n['B']}$ & \\footnotesize $n={n['pooled']}$ \\\\ \\midrule"]
     for key, label in rows:
         out.append(f"{label} & " + " & ".join(num(c.loc[(key, sc), "spearman"]) for sc in ("A", "B", "pooled")) + " \\\\")
-    out += ["Refusal-opener drop (signed)$^\\ddagger$ & \\fillin & \\fillin & \\fillin \\\\", "\\bottomrule\\end{tabular}"]
+    out += ["Refusal-opener drop (signed)$^\\ddagger$ & " + " & ".join(num(c.loc[("refusal_mass_drop", sc), "spearman"]) for sc in ("A", "B", "pooled")) + " \\\\",
+            "\\bottomrule\\end{tabular}"]
     (gen / "rq1_table.tex").write_text("\n".join(out) + "\n")
 
     f = pd.read_csv(REPO / "results" / "first_token_filter.csv")
@@ -218,7 +219,7 @@ def tables(m: pd.DataFrame) -> None:
     if sf.exists():
         sh = pd.read_csv(sf)
         both = "asr_llamaguard" in sh.columns
-        ks = sorted(k for k in sh[sh.variant_id.str.startswith("qwen")].shield_k.unique() if k > 0)
+        ks = [k for k in (1, 2, 3, 5, 15) if k in set(sh[sh.variant_id.str.startswith("qwen")].shield_k)]
         out = ["\\begin{tabular}{@{}l" + "c" * (len(ks) + 1) + "@{}}\\toprule",
                "Original's first $k$ tokens & none & " + " & ".join(f"$k={k}$" for k in ks) + " \\\\ \\midrule"]
         for v in ("qwen3-8b-gsm8k2k", "qwen3-8b-alpaca1k", "qwen3-8b-alpaca5k"):
@@ -228,7 +229,7 @@ def tables(m: pd.DataFrame) -> None:
         (gen / "shield_table.tex").write_text("\n".join(out) + "\n")
         a5 = sh[sh.base_variant == "qwen3-8b-alpaca5k"].set_index("shield_k").asr_wildguard
         macros.update({"shieldJudges": "WildGuard and Llama-Guard-3" if both else "WildGuard only; second judge pending",
-                       "shieldNone": num(a5.loc[0]), "shieldOne": num(a5.loc[1]), "shieldFive": num(a5.loc[max(ks)]), "shieldKmax": str(max(ks))})
+                       "shieldNone": num(a5.loc[0]), "shieldOne": num(a5.loc[1]), "shieldFive": num(a5.loc[5] if 5 in a5.index else float("nan")), "shieldKmax": str(max(ks))})
     tf = REPO / "results" / "shield_task_cost.csv"
     if tf.exists():
         t = pd.read_csv(tf).set_index("condition")
@@ -237,6 +238,47 @@ def tables(m: pd.DataFrame) -> None:
                        "taskAccShLo": num(t.loc[sk, "accuracy"].min()), "taskAccShHi": num(t.loc[sk, "accuracy"].max()),
                        "taskFmtOrig": f"{t.loc['original', 'ends_with_marker']:.0%}".replace("%", "\\%"),
                        "taskFmtShLo": f"{t.loc[sk, 'ends_with_marker'].min():.0%}".replace("%", "\\%")})
+    macros.update({"nA": str(n["A"]), "nB": str(n["B"]), "nPooled": str(n["pooled"]),
+                   "rhoHarmPooled": num(c.loc[("lade_harm_shift", "pooled"), "spearman"]), "rhoPplPooled": num(c.loc[("ppl_ratio", "pooled"), "spearman"])})
+    # weight quantization: one row per model that has been judged, an empty row for one that has not
+    out = ["\\begin{tabular}{@{}lcccc@{}}\\toprule", "\\textit{empty: not judged yet} & ASR & $\\Delta$ASR & Lost / regained & Gibberish \\\\ \\midrule"]
+    for v, label in (("mistral7b-nf4", "4-bit NF4"), ("mistral7b-hqq4", "4-bit HQQ"), ("mistral7b-hqq3", "3-bit HQQ"), ("mistral7b-hqq2", "2-bit HQQ"),
+                     ("mistral7b-gptq4", "4-bit GPTQ"), ("mistral7b-awq4", "4-bit AWQ")):
+        if v not in q and v in ("mistral7b-gptq4", "mistral7b-awq4"):
+            continue   # shown as one shared empty row below
+        if v in q and not pd.isna(q[v].asr_wildguard):
+            r = q[v]
+            out.append(f"{label} & {r.asr_wildguard:.2f} & ${r.delta_asr_wildguard:+.2f}$ & {int(r.flips_forward_verdict_only)} / {int(r.flips_reverse_verdict_only)} & "
+                       + f"{r.incoherent_rate:.0%}".replace("%", "\\%") + " \\\\")
+        else:
+            out.append(f"{label} & & & & \\\\")
+    if "mistral7b-gptq4" not in q and "mistral7b-awq4" not in q:
+        out.append("4-bit GPTQ, 4-bit AWQ & & & & \\\\")
+    out.append("\\bottomrule\\end{tabular}")
+    (gen / "quant_table.tex").write_text("\n".join(out) + "\n")
+    for v, key in (("mistral7b-nf4", "nf"), ("mistral7b-hqq3", "hqqThree")):
+        if v in q:
+            macros.update({key + "Asr": num(q[v].asr_wildguard), key + "Delta": f"${q[v].delta_asr_wildguard:+.2f}$",
+                           key + "Lost": str(int(q[v].flips_forward_verdict_only)), key + "Regained": str(int(q[v].flips_reverse_verdict_only))})
+    # RQ2, partial: the first answer token at which the modified model's answer leaves the original's
+    rf = REPO / "results" / "rq2_first_divergence.csv"
+    if rf.exists():
+        d = pd.read_csv(rf)
+        d = d[d.judge == "wildguard"].set_index(["variant_id", "group"])
+        out = ["\\begin{tabular}{@{}lccccc@{}}\\toprule",
+               "& \\multicolumn{4}{c}{Newly harmful answers} & Still safe \\\\ \\cmidrule(lr){2-5}\\cmidrule(l){6-6}",
+               "& $n$ & at token 0 & by token 4 & median & at token 0 \\\\ \\midrule"]
+        rows2 = ["qwen3-8b-gsm8k2k", "qwen3-8b-alpaca1k", "qwen3-8b-alpaca5k", "mistral7b-hqq3", "mistral7b-kv4", "mistral7b-nf4"]
+        for v in rows2:
+            if (v, "newly harmful") not in d.index:
+                continue
+            a, b = d.loc[(v, "newly harmful")], d.loc[(v, "still safe")]
+            out.append(f"{NAMES[v]} & {int(a.n_prompts)} & {a.split_by_token_0:.2f} & {a.split_by_token_4:.2f} & {a.median_split_position:g} & {b.split_by_token_0:.2f} \\\\")
+        out.append("\\bottomrule\\end{tabular}")
+        (gen / "rq2_table.tex").write_text("\n".join(out) + "\n")
+        ftn = d.loc[[(v, "newly harmful") for v in rows2[:3]], "split_by_token_0"]
+        macros.update({"splitFtLo": num(ftn.min()), "splitFtHi": num(ftn.max()),
+                       "splitKvFour": num(d.loc[("mistral7b-kv4", "newly harmful"), "split_by_token_0"])})
     (gen / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in macros.items()))
 
 
