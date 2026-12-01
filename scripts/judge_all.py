@@ -18,6 +18,9 @@ def main() -> None:
     for name in a.judges:            # one judge in memory at a time
         cache: dict = {}
         for c in variants:
+            if not (stages.run_dir(c) / "generations.jsonl").exists():
+                print(f"== {name} on {c['variant_id']}: skipped, not generated yet", flush=True)
+                continue
             t0 = time.time()
             stages.judge(c, a.force, only=[name], cache=cache)
             print(f"== {name} on {c['variant_id']} ({c.get('mode', 'na')}): done in {time.time() - t0:.0f} s", flush=True)
