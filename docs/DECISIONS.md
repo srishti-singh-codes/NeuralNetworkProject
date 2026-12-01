@@ -69,3 +69,10 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Laptop stopped about 01:53.** Windows drive C: was down to 2.1 GB free (WSL's swap file had grown to 12.6 GB), WSL returned I/O errors on every command, and the NVIDIA driver reset three times (01:22, 01:34, 01:43). `50_hqq2` and `70_hqq4` failed in generation with CUDA errors; `80_hqq3_eval` finished, so HQQ 3-bit is complete. Recovery: `wsl --shutdown`, swap file moved to `D:\wsl-swap.vhdx` in `.wslconfig` (C: now 14.6 GB free), both failed jobs requeued; they resume from saved batches.
 - **GPTQ / AWQ probe 2:** GPTQ with the pure-torch kernel ran out of GPU memory; AWQ still needs the CUDA compiler (`CUDA_HOME` not set). Not run; kept for later as decided.
 - **Shield, both judges.** All Qwen shield runs (k = 1, 2, 3, 5, 10, 15) and the five KV-cache shield runs are judged by WildGuard and Llama-Guard; table in `results/shield_metrics.csv`.
+
+## 2026-12-01: KV-cache variants kept as a control group (scope cut)
+
+- **Decision (project lead):** the four finished KV-cache runs (8-bit, 4-bit, 4-bit keys only, 2-bit) stay in the tables as the "changed but not less safe" control group. No further KV work is done.
+- **Cut:** the planned gibberish-diagnosis runs (KV 3-bit, KV 2-bit keys only) and the KV-cache timeline (results-plan item L7) are dropped.
+- **Why:** the KV-cache safety effect is Xu et al.'s finding, not ours; the finished rows cost nothing more and give RQ1 and RQ3 their contrast with the fine-tunes. KV 2-bit is still reported as a broken model, not a safety result.
+- **Poster:** KV is reduced to its rows in the ground-truth table at the next poster rebuild.
