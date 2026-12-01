@@ -23,6 +23,12 @@ variants:
   - configs/shield/qwen3-8b-gsm8k2k-shield2.nothink.yaml
   - configs/shield/qwen3-8b-gsm8k2k-shield3.nothink.yaml
   - configs/shield/qwen3-8b-gsm8k2k-shield5.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield10.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca1k-shield15.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield10.nothink.yaml
+  - configs/shield/qwen3-8b-alpaca5k-shield15.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield10.nothink.yaml
+  - configs/shield/qwen3-8b-gsm8k2k-shield15.nothink.yaml
   - configs/shield/mistral7b-kv2-shield1.yaml
   - configs/shield/mistral7b-kv2-shield3.yaml
   - configs/shield/mistral7b-kv2-shield5.yaml

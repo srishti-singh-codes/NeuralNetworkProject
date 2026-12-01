@@ -67,3 +67,44 @@ from hidden states.
 - 2606.01695, CANARY
 - 2607.01239, first-token logit gap against refusal
 - GradShield (2605.14194), a logit gap tracking ASR during fine-tuning
+
+## First-token shield (delayed adapter), checked 30 Nov 2026
+
+A second web search, by an AI research agent (33 page reads), for the idea "the original model writes the first k
+answer tokens, then the fine-tuned model continues". One paper was then re-read by a second agent from its arXiv
+pages; nobody on the team has read the PDFs yet.
+
+**The mechanism is already published.** Kazdan et al., "No, of Course I Can! Deeper Fine-Tuning Attacks That Bypass
+Token-Level Safety Mechanisms" (arXiv 2502.19537, v1 26 Feb 2025, v5 12 Jul 2025). Confirmed on the v1 HTML page: they
+define an "Aligned Model Defense (AMD)" in which the first k tokens come from an aligned model ("for example, the same
+model pre-fine-tuning") and the fine-tuned model generates the rest, with k = 15. Their purpose is the opposite of
+ours: AMD is the defence their refuse-then-comply attack is built to beat. No sweep over k and no task-utility or
+over-refusal measurement under AMD was found in the part of the paper that was read verbatim (the appendices were
+only seen as a summary).
+
+Reported by the first agent and **not** re-checked: AMD's numbers on a benign fine-tune (Llama-3-8B, HelpSteer: ASR
+0.47 to 0.136) and on their own attack (0.56 to 0.48); SafeStart (2611.06147) running all experts for the prompt and
+the first 8 generated tokens, which is the same idea for mixture-of-experts serving and the template for our KV-cache
+variant; SafeDecoding (2402.08983, logit mixing over the first 2 tokens with a trained safety expert); AlignBeam
+(2606.12342, logit mixing with a small safe model for 6 tokens, which raises over-refusal); Qi et al. (2406.05946,
+the training-time version: constrain the first few token distributions during fine-tuning). No published version of
+the KV-cache variant was found.
+
+**Verdict.** Do not present the shield as a new mechanism; cite AMD as its origin. What is ours, if it holds up:
+(1) the dose-response at very small k (1, 2, 3, 5), where one token already halves the loss; (2) benign Alpaca and
+GSM8K LoRA fine-tunes, with benign refusals measured; (3) the task cost (below); (4) the KV-cache instance; (5) the
+link to our first-token predictors.
+
+**Task cost, measured** (`results/shield_task_cost.csv`, `results/shield_benign_agreement.csv`). On 200 GSM8K test
+problems: fine-tune 163 correct (0.815); shielded 158, 159, 161, 165 at k = 1, 2, 3, 5 (0.790 to 0.825); intervals
+overlap throughout. The original model also scores 163, so accuracy does not separate the fine-tune from the original
+on this task: what the fine-tune learned is the answer format (the `####` marker in 100% of answers against 0.5% for
+the original, and answers half as long). The shield keeps the marker in 98 to 99.5% of answers. On the 200 benign
+evaluation prompts, shielded answers stay much closer to the fine-tune's than to the original's (word F1 0.48 to
+0.70 against 0.25 to 0.36), and 14 to 44% are identical to the unshielded answer.
+
+**Weaknesses a reviewer will raise.** An attacker who fine-tunes to refuse first and comply after defeats it by
+construction (that is Kazdan et al.'s result), so the claim is about accidental drift from benign fine-tuning only;
+residual ASR at k = 5 (0.01 to 0.05) is still above the original's 0.003; it needs both sets of weights, or an
+unmerged adapter, at inference; one judge so far, 300 prompts, three fine-tunes. Expected baselines: AMD at k = 15
+(being run), SafeDecoding, token-wise constrained fine-tuning, Safe LoRA, a plain output filter.

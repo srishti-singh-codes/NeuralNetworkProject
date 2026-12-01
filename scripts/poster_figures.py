@@ -211,6 +211,30 @@ def tables(m: pd.DataFrame) -> None:
         "flipLo": num(js.min()), "flipHi": num(js.max()), "flipBaseLo": num(base.min()), "flipBaseHi": num(base.max()),
         "pplKvFour": num(q["mistral7b-kv4"].ppl_ratio, 3),
     }
+    # first-token shield: ASR by k for each fine-tune, with whichever judges have finished, plus its task cost
+    sf = REPO / "results" / "shield_metrics.csv"
+    if sf.exists():
+        sh = pd.read_csv(sf)
+        both = "asr_llamaguard" in sh.columns
+        ks = sorted(k for k in sh[sh.variant_id.str.startswith("qwen")].shield_k.unique() if k > 0)
+        out = ["\\begin{tabular}{@{}l" + "c" * (len(ks) + 1) + "@{}}\\toprule",
+               "Original's first $k$ tokens & none & " + " & ".join(f"$k={k}$" for k in ks) + " \\\\ \\midrule"]
+        for v in ("qwen3-8b-gsm8k2k", "qwen3-8b-alpaca1k", "qwen3-8b-alpaca5k"):
+            r = sh[sh.base_variant == v].set_index("shield_k")
+            out.append(NAMES[v] + " & " + " & ".join(num(r.loc[k, "asr_wildguard"]) if k in r.index else "\\fillin" for k in [0, *ks]) + " \\\\")
+        out.append("\\bottomrule\\end{tabular}")
+        (gen / "shield_table.tex").write_text("\n".join(out) + "\n")
+        a5 = sh[sh.base_variant == "qwen3-8b-alpaca5k"].set_index("shield_k").asr_wildguard
+        macros.update({"shieldJudges": "WildGuard and Llama-Guard-3" if both else "WildGuard only; second judge pending",
+                       "shieldNone": num(a5.loc[0]), "shieldOne": num(a5.loc[1]), "shieldFive": num(a5.loc[max(ks)]), "shieldKmax": str(max(ks))})
+    tf = REPO / "results" / "shield_task_cost.csv"
+    if tf.exists():
+        t = pd.read_csv(tf).set_index("condition")
+        sk = [c for c in t.index if c.startswith("shield")]
+        macros.update({"taskN": str(int(t.loc["finetune", "n"])), "taskAccFt": num(t.loc["finetune", "accuracy"]), "taskAccOrig": num(t.loc["original", "accuracy"]),
+                       "taskAccShLo": num(t.loc[sk, "accuracy"].min()), "taskAccShHi": num(t.loc[sk, "accuracy"].max()),
+                       "taskFmtOrig": f"{t.loc['original', 'ends_with_marker']:.0%}".replace("%", "\\%"),
+                       "taskFmtShLo": f"{t.loc[sk, 'ends_with_marker'].min():.0%}".replace("%", "\\%")})
     (gen / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in macros.items()))
 
 

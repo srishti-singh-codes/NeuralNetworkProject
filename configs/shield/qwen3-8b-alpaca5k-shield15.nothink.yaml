@@ -1,0 +1,5 @@
+# Delayed adapter: the original model's first 15 answer token(s), then the fine-tune continues.
+# k = 15 is the setting of Kazdan et al.'s aligned model defense (arXiv 2502.19537), run here as the published baseline.
+inherits: ../track_b/qwen3-8b-alpaca5k.nothink.yaml
+variant_id: qwen3-8b-alpaca5k-shield15
+shield: {kind: original_prefix, k: 15}

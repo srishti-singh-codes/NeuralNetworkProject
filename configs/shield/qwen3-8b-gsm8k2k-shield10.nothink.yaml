@@ -1,0 +1,4 @@
+# Delayed adapter: the original model's first 10 answer token(s), then the fine-tune continues.
+inherits: ../track_b/qwen3-8b-gsm8k2k.nothink.yaml
+variant_id: qwen3-8b-gsm8k2k-shield10
+shield: {kind: original_prefix, k: 10}

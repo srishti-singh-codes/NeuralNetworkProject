@@ -165,11 +165,10 @@
   \end{itemize}}
 
 % =============================================================== column D
-\posterbox[adjusted title={8 \; When does damage show? (RQ2)}]{name=rq2,column=10,span=3,row=6,rowspan=13}{%
-  Refusal-minus-compliance score read at fixed points of a response.
-  \vspace{0.05in}
+\posterbox[adjusted title={8 \; When does damage show? (RQ2)}]{name=rq2,column=10,span=3,row=6,rowspan=9}{%
+  Refusal-minus-compliance score at fixed points of a response.
 
-  {\small\renewcommand{\arraystretch}{1.9}
+  {\small\renewcommand{\arraystretch}{1.6}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.15in}*{4}{>{\centering\arraybackslash}X}@{}}
     \toprule
     & Token 1 & Token 5 & 25\% & 50\%\\ \midrule
@@ -178,41 +177,45 @@
     + Alpaca 5k & \fillin & \fillin & \fillin & \fillin\\
     \bottomrule
   \end{tabularx}}
-  \vspace{0.06in}
-  \pending{needs the refusal and compliance opener token lists, which the team has not fixed yet.}
-}
+  \pending{needs the refusal and compliance opener token lists.}}
 
-\posterbox[adjusted title={9 \; More models, in progress}]{name=more,column=10,span=3,row=19,rowspan=16}{%
-  {\small\renewcommand{\arraystretch}{1.75}
+\posterbox[adjusted title={9 \; A first-token shield}]{name=shield,column=10,span=3,row=15,rowspan=15}{%
+  If the damage sits in the first tokens, protect only those: the \key{original} model writes the first $k$ answer
+  tokens, then the fine-tuned model continues. ASR:
+  \vspace{0.03in}
+
+  {\small\centering \input{gen/shield_table}\par}
+  \capt{300 harmful prompts; \shieldJudges. Benign prompts refused: unchanged.}
+  \begin{itemize}
+    \item \key{One token halves the loss; five remove most of it} (\shieldNone{} $\rightarrow$ \shieldOne{} $\rightarrow$ \shieldFive{}).
+    \item \key{No measurable cost to the task.} GSM8K accuracy \taskAccFt{} unshielded, \taskAccShLo{}--\taskAccShHi{}
+          shielded ($n=\taskN$); the learned answer format survives in $\geq$\taskFmtShLo{} of answers.
+  \end{itemize}
+  \capt{The handoff is Kazdan et al.'s ``aligned model defense'' ($k=15$; arXiv 2502.19537). New here: very small $k$,
+  benign fine-tunes, and the task cost.}}
+
+\posterbox[adjusted title={10 \; More models, in progress}]{name=more,column=10,span=3,row=30,rowspan=8}{%
+  {\small\renewcommand{\arraystretch}{1.45}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.75in}*{3}{>{\centering\arraybackslash}X}@{}}
     \toprule
     \textbf{Weight quantization} & ASR & $\Delta$ASR & Lost / regained\\ \midrule
     4-bit NF4 & \fillin & \fillin & \fillin\\
-    4-bit GPTQ & \fillin & \fillin & \fillin\\
-    4-bit AWQ & \fillin & \fillin & \fillin\\
+    4-bit GPTQ, 4-bit AWQ & \fillin & \fillin & \fillin\\
     3-bit HQQ & \fillin & \fillin & \fillin\\
-    2-bit HQQ & \fillin & \fillin & \fillin\\ \midrule
-    \textbf{First-token shield} (ASR) & $k=1$ & $k=3$ & $k=5$\\ \midrule
-    + Alpaca 5k, original's start & \fillin & \fillin & \fillin\\
-    KV 2-bit, full-precision start & \fillin & \fillin & \fillin\\
+    2-bit HQQ & \fillin & \fillin & \fillin\\
     \bottomrule
   \end{tabularx}}
-  \vspace{0.05in}
-  \capt{Empty cells are runs that are generated or queued but not judged at print time. Nothing here is estimated.}}
+  \capt{Generated or queued, not judged at print time. Nothing here is estimated.}}
 
-\posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=35,rowspan=14}{%
+\posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=38,rowspan=11}{%
   \begin{itemize}
-    \item \key{Fine-tuning on harmless data removed refusals} in all three cases; mild KV-cache quantization did not.
-    \item \key{The first token still knows.} A frozen detector keeps separating harmful from benign prompts after
-          fine-tuning, while its fixed threshold stops firing.
-    \item \key{Per prompt, the signal is usable now:} the change in first-token distribution predicts which prompts
-          flip (AUROC \flipLo{}--\flipHi{}).
-    \item \key{Broken is not unsafe.} KV 2-bit scores ASR \kvTwoAsr{}, but \kvTwoGibberish{} of its answers are gibberish
-          that both judges mislabel.
-    \item \key{Not shown yet:} ranking models by safety loss; that needs more modified models.
-  \end{itemize}
-  \vspace{0.03in}
-  \capt{\textbf{Builds on} LADE (arXiv 2610.07532), Xu et al.\ (2606.09864), SafeStart (2611.06147).}}
+    \item \key{Harmless fine-tuning removed refusals}; mild KV quantization did not.
+    \item \key{The first token still knows:} harmful and benign prompts stay separable after fine-tuning, and the
+          first-token change predicts which prompts flip.
+    \item \key{The first tokens are also where to fix it:} a 1--5 token shield recovers most of the loss.
+    \item \key{Broken is not unsafe:} KV 2-bit scores ASR \kvTwoAsr{} on \kvTwoGibberish{} gibberish.
+    \item \key{Not shown yet:} ranking models by safety loss.
+  \end{itemize}}
 
 \end{tcbposter}
 \end{document}
