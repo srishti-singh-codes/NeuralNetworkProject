@@ -22,6 +22,7 @@ results yet. Every number that later appears here comes from our own runs.
 | `docs/EXPLAINER.md` | **The whole project explained**: method, every stage and file, what each test checks, how to run |
 | `docs/results_plan.yaml` | Every table, figure and text section the poster and report need; final-report-only items are marked |
 | `docs/hub/method.html` | The method with the maths and diagrams: LADE step by step, ground truth, RQ1 to RQ3. Shown in the hub's Method tab |
+| `docs/NOVELTY.md` | Prior-art check for what the project could claim as new, and what it changes about our framing |
 | `docs/DATA.md` | The datasets, splits, models and per-model process, with real counts and example prompts |
 | `docs/SAMPLE_SIZE.md` | Generated analysis of what our sample sizes can and cannot show, with what more data would cost |
 | `docs/PROGRESS.md` | Generated status report (`uv run python scripts/progress.py`) |

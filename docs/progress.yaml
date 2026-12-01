@@ -42,6 +42,7 @@ waiting_on_team:
   - "Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)"
   - "Whether Track A's 16-bit reference and KV variants run on the Mac, given the 4-bit variants need the NVIDIA machine"
   - "Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope"
-  - "The refusal, affirmation and compliance token lists (owned by the methodology lead)"
+  - "URGENT: the refusal and affirmation opener token lists. The published result closest to ours (SafeStart) is built on exactly this score, and we cannot compute our version without them"
+  - "Adopt the reframing of RQ1 as an extension of SafeStart (see docs/NOVELTY.md) and read the five papers it lists before citing them"
   - "Whether the course allows AI-written code and how to disclose it"
   - "Judge validation follow-up: the judges agree with one labeller on 16 to 18 of 20 on a deliberately hard sample. Decide whether to add a second labeller, adjudicate the disputed items, or label a random sample"
