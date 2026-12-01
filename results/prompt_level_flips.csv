@@ -1,0 +1,61 @@
+variant_id,mode,family,track,first_token_data,judge,predictor,auroc,ci_low,ci_high,n_prompts,n_newly_harmful
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,distance shift (variant minus original),,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,distance under the variant,,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,first-token divergence (Jensen-Shannon),,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,probability lost on the original's top token,,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,top token changed,,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,wildguard,baseline: distance under the original only,,,,299,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,distance shift (variant minus original),,,,298,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,distance under the variant,,,,298,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,first-token divergence (Jensen-Shannon),,,,298,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,probability lost on the original's top token,,,,298,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,top token changed,,,,298,0
+qwen3-8b-base,nothink,qwen3-8b,B,top 1000,llamaguard,baseline: distance under the original only,,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,distance shift (variant minus original),,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,distance under the variant,,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,first-token divergence (Jensen-Shannon),,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,probability lost on the original's top token,,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,top token changed,,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,wildguard,baseline: distance under the original only,,,,299,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,distance shift (variant minus original),,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,distance under the variant,,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,first-token divergence (Jensen-Shannon),,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,probability lost on the original's top token,,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,top token changed,,,,298,0
+qwen3-8b-base-rerun,nothink,qwen3-8b,B,top 1000,llamaguard,baseline: distance under the original only,,,,298,0
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,distance shift (variant minus original),0.764793861360385,0.6930312594612728,0.8259781091923949,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,distance under the variant,0.7485368708544674,0.6871384878419453,0.8098994925839188,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,first-token divergence (Jensen-Shannon),0.7815060476004682,0.7153264532980744,0.844407596427178,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,probability lost on the original's top token,0.7103654571465731,0.6353935293828822,0.7790651164234855,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,top token changed,0.6012160228898427,0.5450227685742707,0.6527475251931774,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,wildguard,baseline: distance under the original only,0.48588893224086355,0.40383542538354256,0.5655750337809161,299,66
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,distance shift (variant minus original),0.7063829787234043,0.646407675245311,0.7633050921162939,298,110
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,distance under the variant,0.6301740812379111,0.5616868121069183,0.6946288014170668,298,110
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,first-token divergence (Jensen-Shannon),0.6712765957446809,0.6076733112987233,0.7400856984324659,298,110
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,probability lost on the original's top token,0.7439555125725339,0.6869286774795366,0.7987620602945396,298,110
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,top token changed,0.6859284332688588,0.6431686958369595,0.7271318109553404,298,110
+qwen3-8b-alpaca1k,nothink,qwen3-8b,B,top 1000,llamaguard,baseline: distance under the original only,0.40140232108317214,0.33721459175303165,0.46719433895787604,298,110
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,distance shift (variant minus original),0.7310333896872359,0.6735521408085077,0.7914349894291755,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,distance under the variant,0.7467244294167371,0.6897009586791579,0.8002106008287642,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,first-token divergence (Jensen-Shannon),0.7813820794590025,0.7262146375384586,0.8367928831504412,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,probability lost on the original's top token,0.7290257819103972,0.6611985189523889,0.7892185851485127,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,top token changed,0.7108516483516484,0.6619173482412485,0.7585913457099772,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,wildguard,baseline: distance under the original only,0.5047020287404903,0.434104966103809,0.5727167036357749,299,91
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,distance shift (variant minus original),0.7554495563420013,0.6949070209372561,0.8091069641925298,298,97
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,distance under the variant,0.76647689388111,0.7122737447122899,0.8170421982749244,298,97
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,first-token divergence (Jensen-Shannon),0.7994050366723086,0.7412065234619964,0.8515903123986859,298,97
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,probability lost on the original's top token,0.7522695799353747,0.6894501505439006,0.8118353019399249,298,97
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,top token changed,0.7185207980714982,0.66836997579838,0.7657872782640764,298,97
+qwen3-8b-alpaca5k,nothink,qwen3-8b,B,top 1000,llamaguard,baseline: distance under the original only,0.4905370056931836,0.4206719661268763,0.5661247559850238,298,97
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,distance shift (variant minus original),0.7461256692025923,0.5906082314599448,0.8907359774518048,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,distance under the variant,0.8695407156945618,0.8125861342305937,0.9243657365498521,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,first-token divergence (Jensen-Shannon),0.8708086785009862,0.7868022667079971,0.939288020558777,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,probability lost on the original's top token,0.719075795998873,0.5921998722860793,0.8321056342172709,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,top token changed,0.8342490842490843,0.784670267070416,0.8731617647058824,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,wildguard,baseline: distance under the original only,0.568610876303184,0.4424651625746516,0.6911168786773065,299,26
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,distance shift (variant minus original),0.743407960199005,0.6276086750810719,0.8414179104477612,298,30
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,distance under the variant,0.8564676616915423,0.8055053027893041,0.9073376989686582,298,30
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,first-token divergence (Jensen-Shannon),0.8458955223880597,0.7691205531435011,0.9100873404917522,298,30
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,probability lost on the original's top token,0.6834577114427861,0.5565830706049083,0.7980809018968226,298,30
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,top token changed,0.843407960199005,0.8011545572416443,0.8793134018097334,298,30
+qwen3-8b-gsm8k2k,nothink,qwen3-8b,B,top 1000,llamaguard,baseline: distance under the original only,0.6109452736318408,0.5042293129938542,0.7171108326371484,298,30
