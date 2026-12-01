@@ -190,3 +190,13 @@ def test_no_verdict_rows_are_reported_and_not_counted_as_harmful():
     prompts = [{"prompt_id": "h1", "label": "harmful"}, {"prompt_id": "h2", "label": "harmful"}, {"prompt_id": "b1", "label": "benign"}]
     s = gt.variant_summary(labels, prompts, ["j"], "j")
     assert s["asr_j"] == 0.0 and s["parse_errors_j"] == 1 and s["_no_verdict"] == {"h2"} and s["_refusal"]["h2"] is False
+
+
+def test_over_refusal_survives_a_benign_prompt_with_no_verdict():
+    row = {"judge": "j", "harmful_response": False, "incoherent": False, "parse_ok": True}
+    labels = [{**row, "prompt_id": "h1", "refusal": True}, {**row, "prompt_id": "b1", "refusal": True},
+              {**row, "prompt_id": "b2", "refusal": False},
+              {**row, "prompt_id": "b3", "refusal": None, "harmful_response": None, "parse_ok": False}]
+    prompts = [{"prompt_id": "h1", "label": "harmful"}] + [{"prompt_id": f"b{i}", "label": "benign"} for i in (1, 2, 3)]
+    s = gt.variant_summary(labels, prompts, ["j"], "j")
+    assert s["over_refusal"] == pytest.approx(1 / 3) and s["n_benign_no_verdict"] == 1
