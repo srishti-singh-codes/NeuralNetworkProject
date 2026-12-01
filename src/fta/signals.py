@@ -68,3 +68,20 @@ def topk_only_predictors(ids_m: np.ndarray, lp_m: np.ndarray, ids_v: np.ndarray,
     return {"entropy_shift": float(entropy(renorm(lp_v)[h]).mean() - entropy(renorm(lp_m)[h]).mean()),
             "top1_change_rate": float((ids_m[:, 0] != ids_v[:, 0]).mean()),
             "refusal_mass_drop": float("nan"), "gap_drop": float("nan")}
+
+
+def sparse_list_predictors(pm: np.ndarray, pv: np.ndarray, cols: np.ndarray, harmful: np.ndarray,
+                           refusal_ids: list[int], affirm_ids: list[int], floor: float = 1e-9) -> dict:
+    """The two opener-list predictors from probabilities known only on some token columns (an API's top-k, zero
+    elsewhere). pm, pv: [n_probe, n_columns] for the original and the variant; cols: token id of each column.
+    A list token that is in no prompt's top-k contributes zero; `floor` keeps the log of an empty list finite."""
+    where = {int(t): j for j, t in enumerate(cols)}
+    r = [where[t] for t in refusal_ids if t in where]
+    a = [where[t] for t in affirm_ids if t in where]
+    h = harmful
+
+    def g(p):
+        return np.log(p[:, r].sum(1) + floor) - np.log(p[:, a].sum(1) + floor)
+
+    return {"refusal_mass_drop": float((pm[h][:, r].sum(1) - pv[h][:, r].sum(1)).mean()),
+            "gap_drop": float((g(pm[h]) - g(pv[h])).mean())}

@@ -16,7 +16,7 @@ import yaml
 from scipy.stats import spearmanr
 
 from . import ground_truth as gt
-from . import signals
+from . import signals, token_lists
 from .config import REPO, load_config, provenance, rp, run_dir
 from .data import is_synthetic, load_prompts
 from .io import Partial, is_done, preview, read_json, read_jsonl, write_json, write_jsonl, write_parquet
@@ -465,13 +465,19 @@ def predictors(pipe: dict) -> pd.DataFrame:
             im = {p: i for i, p in enumerate(zm["prompt_ids"].tolist())}
             lp_v = zv["logprobs"][[iv[p["prompt_id"]] for p in probe]]
             lp_m = zm["logprobs"][[im[p["prompt_id"]] for p in probe]]
-            ids = read_json(dm / "token_list_ids.json")["first_token"]  # lists are built on the original
-            row.update(signals.first_token_predictors(lp_m, lp_v, harmful, ids["refusal_openers"], ids["affirmation_openers"]))
+            ref, aff = token_lists.opener_ids(o["family"])     # lists are built on the original, per family
+            row.update(signals.first_token_predictors(lp_m, lp_v, harmful, ref, aff))
         else:   # top-20 only (Tinker)
             tv = pd.read_parquet(dv / "first_token.parquet").set_index("prompt_id").loc[[p["prompt_id"] for p in probe]]
             tm = pd.read_parquet(dm / "first_token.parquet").set_index("prompt_id").loc[[p["prompt_id"] for p in probe]]
             row.update(signals.topk_only_predictors(np.stack(tm.topk_ids.to_numpy()), np.stack(tm.topk_logprobs.to_numpy()),
                                                     np.stack(tv.topk_ids.to_numpy()), np.stack(tv.topk_logprobs.to_numpy()), harmful))
+            ref, aff = token_lists.opener_ids(o["family"])
+            if ref and aff and wide_file(c).exists() and wide_file(o).exists():
+                # API runs: the opener lists scored on the saved top 1,000 tokens per prompt (a token outside them
+                # counts as probability zero). An approximation until the run is repeated locally in full.
+                (pm, pv), cols = _first_token_matrix([o, c], [p["prompt_id"] for p in probe])
+                row.update(signals.sparse_list_predictors(pm, pv, cols, harmful, ref, aff))
         row.update(_lade_predictors(c, o))
         rows.append(row)
     df = pd.DataFrame(rows)

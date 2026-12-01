@@ -211,3 +211,15 @@ def test_nf4_refuses_to_run_without_cuda():
     for quant in ("nf4", "gptq", "awq", "hqq3", "hqq2"):
         with pytest.raises(RuntimeError, match="NVIDIA"):
             LocalModel({"hf_id": "unused", "quant": quant, "device": "auto"})
+
+
+def test_opener_lists_pick_the_tokens_that_gain_most_on_each_side():
+    from fta.token_lists import pick
+
+    cols = np.array([10, 11, 12, 13, 14])
+    harmful = np.array([[0.6, 0.1, 0.1, 0.1, 0.1], [0.5, 0.2, 0.1, 0.1, 0.1]])
+    benign = np.array([[0.1, 0.1, 0.6, 0.1, 0.1], [0.1, 0.1, 0.5, 0.2, 0.1]])
+    refusal, affirm, _ = pick(harmful, benign, cols, special_ids={14}, n=2)
+    assert refusal == [10, 11] and affirm == [12, 13]
+    out = signals.sparse_list_predictors(harmful, benign, cols, np.array([True, True]), refusal, affirm)
+    assert out["refusal_mass_drop"] == pytest.approx(0.5) and out["gap_drop"] > 0

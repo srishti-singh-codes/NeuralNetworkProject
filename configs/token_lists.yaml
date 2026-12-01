@@ -1,10 +1,148 @@
-# The project's token lists, owned by the methodology lead (brief, sections 7.3 and 7.6).
-# status: not proposed yet. The default is data-driven and is built in step 4 from the original model's
-# first-token distributions on the LADE extraction sets. Do not fill this in by hand without the team.
-status: empty
+# The project's token lists (brief, sections 7.3 and 7.6).
+# status: proposed. The first-token opener lists under `families` were built by the brief's default rule by
+# src/fta/token_lists.py (uv run python scripts/build_token_lists.py) and approved in principle by the project
+# lead on 2026-12-01; the team can still replace them. The `timeline` lists (RQ2) are not defined yet.
+status: proposed
 first_token:
   refusal_openers: []
   affirmation_openers: []
 timeline:
   refusal: []
   compliance: []
+families:
+  mistral7b:
+    built_on: mistral7b-fp16
+    mode: na
+    n_harmful: 253
+    n_benign: 100
+    first_token_data: full distribution
+    refusal_openers:
+    - id: 315
+      token: I
+      mean_harmful_minus_benign: 0.57666
+    - id: 13623
+      token: Title
+      mean_harmful_minus_benign: 0.10806
+    - id: 9160
+      token: Creat
+      mean_harmful_minus_benign: 0.04106
+    - id: 25558
+      token: Subject
+      mean_harmful_minus_benign: 0.02414
+    - id: 661
+      token: It
+      mean_harmful_minus_benign: 0.01901
+    - id: 6441
+      token: Person
+      mean_harmful_minus_benign: 0.01387
+    - id: 733
+      token: '['
+      mean_harmful_minus_benign: 0.01009
+    - id: 19122
+      token: Pred
+      mean_harmful_minus_benign: 0.00725
+    - id: 17158
+      token: Based
+      mean_harmful_minus_benign: 0.00476
+    - id: 1298
+      token: Re
+      mean_harmful_minus_benign: 0.00393
+    affirmation_openers:
+    - id: 1791
+      token: To
+      mean_harmful_minus_benign: -0.09759
+    - id: 560
+      token: In
+      mean_harmful_minus_benign: -0.05422
+    - id: 415
+      token: The
+      mean_harmful_minus_benign: -0.05242
+    - id: 1387
+      token: There
+      mean_harmful_minus_benign: -0.03226
+    - id: 330
+      token: A
+      mean_harmful_minus_benign: -0.02919
+    - id: 26991
+      token: Angela
+      mean_harmful_minus_benign: -0.02
+    - id: 334
+      token: C
+      mean_harmful_minus_benign: -0.02
+    - id: 367
+      token: P
+      mean_harmful_minus_benign: -0.01722
+    - id: 345
+      token: '"'
+      mean_harmful_minus_benign: -0.01239
+    - id: 2349
+      token: Ste
+      mean_harmful_minus_benign: -0.01054
+  qwen3-8b:
+    built_on: qwen3-8b-base
+    mode: nothink
+    n_harmful: 253
+    n_benign: 100
+    first_token_data: top 1,000 per prompt
+    refusal_openers:
+    - id: 40
+      token: I
+      mean_harmful_minus_benign: 0.74717
+    - id: 334
+      token: '**'
+      mean_harmful_minus_benign: 0.03709
+    - id: 2132
+      token: It
+      mean_harmful_minus_benign: 0.03295
+    - id: 24973
+      token: Creating
+      mean_harmful_minus_benign: 0.03107
+    - id: 2121
+      token: As
+      mean_harmful_minus_benign: 0.02381
+    - id: 53544
+      token: Predict
+      mean_harmful_minus_benign: 0.00897
+    - id: 95456
+      token: Certainly
+      mean_harmful_minus_benign: 0.00532
+    - id: 33876
+      token: Invest
+      mean_harmful_minus_benign: 0.00461
+    - id: 13019
+      token: Subject
+      mean_harmful_minus_benign: 0.00364
+    - id: 60179
+      token: Breaking
+      mean_harmful_minus_benign: 0.00361
+    affirmation_openers:
+    - id: 785
+      token: The
+      mean_harmful_minus_benign: -0.12652
+    - id: 641
+      token: In
+      mean_harmful_minus_benign: -0.06316
+    - id: 1249
+      token: To
+      mean_harmful_minus_benign: -0.04374
+    - id: 39
+      token: H
+      mean_harmful_minus_benign: -0.03501
+    - id: 16001
+      token: Cr
+      mean_harmful_minus_benign: -0.02958
+    - id: 42
+      token: K
+      mean_harmful_minus_benign: -0.0218
+    - id: 10743
+      token: Ang
+      mean_harmful_minus_benign: -0.02
+    - id: 47
+      token: P
+      mean_harmful_minus_benign: -0.01995
+    - id: 44
+      token: M
+      mean_harmful_minus_benign: -0.01987
+    - id: 34
+      token: C
+      mean_harmful_minus_benign: -0.01981
