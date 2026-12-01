@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 W="$HOME/.local/bin/fta-wssh"
 LOCAL="base alpaca5k gsm8k2k alpaca1k alpaca10k gsm8k4k base-rerun"
 done_local() { ls outputs/qwen3-8b-local-$1/nothink/*/first_token_eval_full.npz >/dev/null 2>&1; }
-while pgrep -f "scripts/overnight.sh|scripts/run_shield_queue.sh" >/dev/null; do sleep 30; done
+while pgrep -f "^(/bin/)?bash scripts/(overnight|run_shield_queue)\.sh" >/dev/null; do sleep 30; done
 for round in $(seq 1 60); do
   echo "== round $round: pull laptop outputs $(date '+%F %T')"
   rsync -a --rsync-path="wsl rsync" -e "$W" --exclude '_partial' --include 'mistral7b-*/***' --exclude '*' \
