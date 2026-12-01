@@ -5,7 +5,6 @@
 #  3. Llama-Guard-3 on all shield runs, final metrics
 set -u
 cd "$(dirname "$0")/.."
-while pgrep -f "scripts/run_evening_queue.sh" >/dev/null; do sleep 30; done
 J="uv run python scripts/judge_all.py --config configs/shield/pipeline.yaml --judges"
 echo "== wildguard on sampled shield runs $(date '+%F %T')"
 $J wildguard || { echo "FAILED judging 1"; exit 1; }
