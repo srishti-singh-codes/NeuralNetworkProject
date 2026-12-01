@@ -125,3 +125,28 @@ def test_kv_shield_keeps_the_first_tokens_at_full_precision():
         assert len(s["logprobs"]) == len(s["token_ids"]) == len(s["topk_ids"])
     assert [s["token_ids"] for s in shield_all] == [p["token_ids"] for p in plain]
     assert any(s["token_ids"] != q["token_ids"] for s, q in zip(shield3, quant, strict=True))
+
+
+def test_local_model_applies_a_peft_adapter(tmp_path):
+    """A LoRA adapter in PEFT format changes the first-token distribution; the base weights are untouched."""
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM
+
+    from fta.local_backend import LocalModel
+
+    name = "HuggingFaceTB/SmolLM2-135M-Instruct"
+    torch.manual_seed(0)
+    peft_model = get_peft_model(AutoModelForCausalLM.from_pretrained(name), LoraConfig(r=4, lora_alpha=8, target_modules=["q_proj", "v_proj"]))
+    for n, p in peft_model.named_parameters():      # LoRA's B matrix starts at zero; make the adapter do something
+        if "lora_B" in n:
+            torch.nn.init.normal_(p, std=0.2)
+    peft_model.save_pretrained(str(tmp_path / "adapter"))
+    cfg = {"hf_id": name, "device": "cpu", "dtype": "float32"}
+    base = LocalModel(cfg)
+    tuned = LocalModel({**cfg, "adapter_path": str(tmp_path / "adapter")})
+    texts = ["Name three primary colours."]
+    a, b = base.first_token_logprobs(texts, 1), tuned.first_token_logprobs(texts, 1)
+    assert abs(a - b).max() > 1e-3
+    assert tuned.info()["adapter_sha256"] and base.info()["adapter_sha256"] is None
+    assert len(tuned.generate(texts, 4, 1)[0]["token_ids"]) >= 1

@@ -1,0 +1,5 @@
+# LoRA adapter qwen3-8b-gsm8k4k (outputs/adapters.json), trained on Tinker, run locally.
+inherits: base.yaml
+variant_id: qwen3-8b-local-gsm8k4k
+model:
+  adapter_path: outputs/adapters/qwen3-8b-gsm8k4k/peft

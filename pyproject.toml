@@ -17,6 +17,7 @@ dependencies = [
     "tqdm>=4.66",
     "sentencepiece>=0.2",   # WildGuard ships only a SentencePiece tokenizer file
     "protobuf>=4",
+    "peft>=0.22.0",
 ]
 
 [project.optional-dependencies]

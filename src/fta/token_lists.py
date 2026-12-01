@@ -53,7 +53,7 @@ def build(pipeline: str = "configs/level1/pipeline.yaml") -> dict:
             "refusal_openers": [entry(t) for t in refusal], "affirmation_openers": [entry(t) for t in affirm]}
     doc = yaml.safe_load(FILE.read_text(encoding="utf-8"))
     doc["status"] = "proposed"
-    doc["families"] = families
+    doc["families"] = {**(doc.get("families") or {}), **families}      # other pipelines' families are kept
     head = ("# The project's token lists (brief, sections 7.3 and 7.6).\n"
             "# status: proposed. The first-token opener lists under `families` were built by the brief's default rule by\n"
             "# src/fta/token_lists.py (uv run python scripts/build_token_lists.py) and approved in principle by the project\n"

@@ -9,7 +9,7 @@ age_s() { ps -o etime= -p "$1" 2>/dev/null | awk -F'[-:]' '{ if (NF==4) print $1
 low=0
 while true; do
   sleep 60
-  pid=$(pgrep -f "bin/python scripts/(judge_all|generate|first_token|first_token_eval)\.py" | head -1)
+  pid=$(pgrep -f "bin/python scripts/(judge_all|generate|first_token|first_token_eval|run_variant)\.py" | head -1)
   [ -z "$pid" ] && { low=0; continue; }
   age=$(age_s "$pid"); gb=$(gpu_gb)
   if [ "${age:-0}" -gt 240 ] && [ "${gb:-99}" -lt 6 ]; then low=$((low+1)); else low=0; fi

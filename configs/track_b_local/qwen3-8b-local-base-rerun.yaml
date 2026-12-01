@@ -1,0 +1,5 @@
+inherits: base.yaml
+variant_id: qwen3-8b-local-base-rerun
+rerun_of: qwen3-8b-local-base
+generation:
+  shuffle_seed: 7   # same batch size, different prompt order, so different batch composition

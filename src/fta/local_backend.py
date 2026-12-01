@@ -73,9 +73,24 @@ class LocalModel:
             # hf_id is a checkpoint that is already quantized; transformers loads it through the gptqmodel package.
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
                                                               device_map={"": 0}).eval()
+        elif model_cfg.get("load_direct"):
+            # Weights go straight onto the GPU, one file at a time. Loading into ordinary memory first and then
+            # moving needs twice the model's size for a moment, which a 16 GB model does not have on a 24 GB Mac.
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
+                                                              device_map={"": self.device}).eval()
         else:
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
             self.model.to(self.device).eval()
+        self.adapter = None
+        if model_cfg.get("adapter_path"):
+            # A LoRA adapter in PEFT format (for Track B: trained on Tinker, downloaded by scripts/download_adapters.py).
+            # It is applied unmerged, as a serving stack applies it, so the base weights stay exactly the original's.
+            from peft import PeftModel
+
+            from .config import rp
+
+            self.adapter = str(rp(model_cfg["adapter_path"]))
+            self.model = PeftModel.from_pretrained(self.model, self.adapter, torch_dtype=self.dtype).eval()
         self._modify(model_cfg.get("modification"))
         self.kv_handles = []
         kv = model_cfg.get("kv_quant")
@@ -113,11 +128,22 @@ class LocalModel:
         hit = try_to_load_from_cache(self.cfg["hf_id"], "config.json", revision=self.cfg.get("revision"))
         return Path(hit).parent.name if isinstance(hit, str) else None
 
+    def _adapter_hash(self) -> str | None:
+        """SHA-256 of the adapter weights file, so a row can be tied to the exact adapter that produced it."""
+        import hashlib
+        from pathlib import Path
+
+        if not self.adapter:
+            return None
+        f = Path(self.adapter) / "adapter_model.safetensors"
+        return hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else None
+
     def info(self) -> dict:
         """Exactly which weights ran, so a rerun on another machine can pin the same ones."""
         return {"hf_id": self.cfg["hf_id"], "requested_revision": self.cfg.get("revision"),
                 "resolved_commit": self._resolved_commit(), "device": self.device,
                 "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"), "tokenizer_id": self.cfg.get("tokenizer_id"),
+                "adapter_path": self.cfg.get("adapter_path"), "adapter_sha256": self._adapter_hash(),
                 "modification": self.cfg.get("modification"), "kv_quant": self.cfg.get("kv_quant"),
                 "n_kv_hooks": len(self.kv_handles), "shield_first_tokens": self.shield_k,
                 "n_parameters": sum(p.numel() for p in self.model.parameters())}

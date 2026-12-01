@@ -1,0 +1,14 @@
+# Track B on our own hardware (full first-token distributions). Metrics go to results/local_b/ until these runs
+# replace the Tinker-sampled ones in the main table.
+outputs_dir: outputs/_local_b
+results_dir: results/local_b
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/track_b_local/qwen3-8b-local-base-rerun.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca1k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca5k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca10k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k2k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k4k.yaml

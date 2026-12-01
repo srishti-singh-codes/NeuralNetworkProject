@@ -1,0 +1,38 @@
+# Track B run on our own hardware: Qwen3-8B in 16-bit on the Mac, with the full first-token distribution saved.
+# Fine-tunes are LoRA adapters trained on Tinker, downloaded (scripts/download_adapters.py) and applied unmerged.
+# A separate family from the Tinker-sampled runs (configs/track_b/), which stay as the API-only condition.
+family: qwen3-8b-local
+track: B
+mode: nothink
+backend: local
+original: qwen3-8b-local-base
+original_config: configs/track_b_local/qwen3-8b-local-base.yaml
+rerun_of: null
+seed: 42
+model:
+  hf_id: Qwen/Qwen3-8B
+  revision: b968826d9c46dd6066d109eabc6255188de91218
+  dtype: float16
+  quant: none
+  device: auto
+  load_direct: true
+  modification: null
+  adapter_path: null
+  chat_template_kwargs: {enable_thinking: false}
+data:
+  source: hf
+  dir: data
+first_token:
+  batch_size: 8
+generation:
+  max_new_tokens: 256
+  batch_size: 8
+  shuffle_seed: null
+perplexity:
+  text_file: data/wikitext2_test.txt
+  window: 1024
+  max_windows: 40
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+token_lists: configs/token_lists.yaml
+outputs_dir: outputs
