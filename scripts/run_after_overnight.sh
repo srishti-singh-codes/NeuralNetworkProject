@@ -36,6 +36,7 @@ for round in $(seq 1 60); do
     next=$v; break
   done
   if [ -n "$next" ]; then
+    while [ -f outputs/PAUSE ]; do sleep 60; done   # touch outputs/PAUSE to hold before the next local Qwen run
     echo "== local Qwen run: $next $(date '+%F %T')"
     uv run --no-sync python scripts/run_variant.py --config configs/track_b_local/qwen3-8b-local-$next.yaml first_token generate first_token_eval \
       || echo "FAILED local run $next (will retry next round)"
