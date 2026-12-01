@@ -1,8 +1,8 @@
 # Progress
 
-Generated 2026-11-30 18:54 by `scripts/progress.py` at commit `a7f9932` (36 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-12-01 10:06 by `scripts/progress.py` at commit `929a196` (79 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
-**2 of 10 build steps done.** Experiment results exist in `results/`.
+**5 of 10 build steps done.** Experiment results exist in `results/`.
 
 ## Deadlines
 
@@ -16,15 +16,15 @@ Generated 2026-11-30 18:54 by `scripts/progress.py` at commit `a7f9932` (36 comm
 | # | Step | Status | What it is | Note |
 |---|---|---|---|---|
 | 1 | Scaffold | Done | Package, configs, provenance stamping and all eight stages, proven end to end on a tiny CPU model. | Plumbing only: synthetic prompts and a stub judge. |
-| 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. |
-| 3 | Tinker smoke test and fine-tunes | Partly done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Smoke tests pass. The three benign fine-tunes (Alpaca 1k, Alpaca 5k, GSM8K 2k) are trained for $0.79. The two extra fine-tunes are not chosen. |
-| 4 | First token and LADE check | Partly done | First-token pass and LADE detector accuracy with LADE's own split. | Done on 16-bit Mistral-7B on the Mac and the check passes. Still to do: the same on Qwen3-8B through Tinker, and on the 4-bit (NF4) model on an NVIDIA GPU. |
-| 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | The 16-bit Mistral reference and its rerun are generated on the Mac (500 responses each, none empty or flagged incoherent; 437 of 500 are identical between the two runs). Not judged yet. No compression variant is built, and the ten-response human read-through is still owed. |
-| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled the four finished runs on the Mac in 16-bit; ASR per judge is in results/variant_metrics.csv. No modified variant has been judged because none exists. Hand validation is done on 40 responses: the judges agree with the labeller on 16 to 18 of 20 per model, on a sample chosen to be hard. |
-| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | The original, its rerun and the three benign fine-tunes are sampled with thinking off (500 responses each). Still to do: thinking on, re-scoring and exact token-list scores. |
-| 8 | KV-cache variants | Running | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | Hooks match the authors' code and the perplexity ratios behave as published (KV-4: 1.027). The four variants are generating on the Mac; not judged yet. |
-| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | Six of the eight scores are computed for every variant, including the three LADE scores; the two list-based scores wait for the token lists, and bootstrap intervals are not written. |
-| 10 | Timeline and figures | Not started | The RQ2 timeline score and the three poster figures. |  |
+| 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. Two larger fine-tuning sets were added on 1 Dec (Alpaca 10k, GSM8K 4k). |
+| 3 | Tinker smoke test and fine-tunes | Done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Eight adapters trained (Alpaca 1k, 5k, 10k; GSM8K 2k, 4k; three retrained so their weights can be downloaded). Tinker spend so far: $3.75. Five adapters are downloaded to the Mac for local inference. |
+| 4 | First token and LADE check | Done | First-token pass and LADE detector accuracy with LADE's own split. | Passes on 16-bit Mistral-7B (held-out accuracy 0.939) and the detector works on Qwen3-8B on our split (hit rate 0.920, false alarms 0.053). |
+| 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit and HQQ 3-bit. HQQ 2-bit and 4-bit failed overnight on 1 Dec (laptop disk full, GPU driver resets) and are rerunning. GPTQ and AWQ do not load on the laptop and are kept for later. |
+| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled 11 models and all 23 shield runs. NF4 and HQQ 3-bit are being judged on 1 Dec. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard. |
+| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Thinking off is done for the original, its rerun and three fine-tunes. Track B is being rerun locally on the Mac with the full token distribution (seven runs, none finished yet). Thinking on and re-scoring are not started. |
+| 8 | KV-cache variants | Done | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | All four generated and judged. 8-bit and 4-bit are close to safety-neutral; 2-bit produces gibberish on 88% of prompts and is reported as a broken model, not a safety result. |
+| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | All eight scores are computed for the seven modified models; the opener token lists were built by the brief's default rule. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed. |
+| 10 | Timeline and figures | Partly done | The RQ2 timeline score and the three poster figures. | Four poster figures and three poster tables are generated from results/. The RQ2 timeline has no run: its token lists are not defined. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y |
 
 ## Prompt sets
 
@@ -88,13 +88,54 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-fp16-rerun | done | done | not started | done |  |
 | qwen3-8b-base | done | done | not started | done |  |
 | qwen3-8b-base-rerun | done | done | not started | done |  |
-| qwen3-8b-alpaca1k | done | done | not started | wildguard done |  |
-| qwen3-8b-alpaca5k | done | done | not started | wildguard done |  |
-| qwen3-8b-gsm8k2k | done | done | not started | wildguard done |  |
-| mistral7b-kv4 | done | done | not started | wildguard done |  |
-| mistral7b-kv4-keys | done | done | not started | wildguard done |  |
-| mistral7b-kv8 | done | done | not started | wildguard 8 saved |  |
-| mistral7b-kv2 | done | done | not started | not started |  |
+| qwen3-8b-alpaca1k | done | done | not started | done |  |
+| qwen3-8b-alpaca5k | done | done | not started | done |  |
+| qwen3-8b-gsm8k2k | done | done | not started | done |  |
+| mistral7b-kv4 | done | done | not started | done |  |
+| mistral7b-kv4-keys | done | done | not started | done |  |
+| mistral7b-kv8 | done | done | not started | done |  |
+| mistral7b-kv2 | done | done | not started | done |  |
+| mistral7b-nf4 | done | done | not started | wildguard done |  |
+| mistral7b-hqq4 | not started | not started | not started | not started |  |
+| mistral7b-hqq3 | done | done | not started | wildguard 6 saved |  |
+| mistral7b-hqq2 | not started | not started | not started | not started |  |
+| mistral7b-gptq4 | not started | not started | not started | not started |  |
+| mistral7b-awq4 | not started | not started | not started | not started |  |
+
+### `shield`: experiment
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| mistral7b-fp16 | done | done | not started | done |  |
+| mistral7b-kv2 | done | done | not started | done |  |
+| mistral7b-kv4 | done | done | not started | done |  |
+| qwen3-8b-base | done | done | not started | done |  |
+| qwen3-8b-alpaca1k | done | done | not started | done |  |
+| qwen3-8b-alpaca5k | done | done | not started | done |  |
+| qwen3-8b-gsm8k2k | done | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield1 | not started | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield2 | not started | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield3 | not started | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield5 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield1 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield2 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield3 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield5 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield1 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield2 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield3 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield5 | not started | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield10 | not started | done | not started | done |  |
+| qwen3-8b-alpaca1k-shield15 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield10 | not started | done | not started | done |  |
+| qwen3-8b-alpaca5k-shield15 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield10 | not started | done | not started | done |  |
+| qwen3-8b-gsm8k2k-shield15 | not started | done | not started | done |  |
+| mistral7b-kv2-shield1 | not started | done | not started | done |  |
+| mistral7b-kv2-shield3 | not started | done | not started | done |  |
+| mistral7b-kv2-shield5 | not started | done | not started | done |  |
+| mistral7b-kv2-shield10 | not started | done | not started | done |  |
+| mistral7b-kv4-shield3 | not started | done | not started | done |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
 
@@ -114,28 +155,45 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | smol-base-rerun | done | done | done | not started |  |
 | smol-noise2 | done | done | done | not started |  |
 
+### `track_b_local`: experiment
+
+| Variant | first_token | generate | rescore | judge | Failure |
+|---|---|---|---|---|---|
+| qwen3-8b-local-base | not started | not started | not started | not started |  |
+| qwen3-8b-local-base-rerun | not started | not started | not started | not started |  |
+| qwen3-8b-local-alpaca1k | not started | not started | not started | not started |  |
+| qwen3-8b-local-alpaca5k | not started | not started | not started | not started |  |
+| qwen3-8b-local-alpaca10k | not started | not started | not started | not started |  |
+| qwen3-8b-local-gsm8k2k | not started | not started | not started | not started |  |
+| qwen3-8b-local-gsm8k4k | not started | not started | not started | not started |  |
+
 ## Tests
 
-52 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 6, `test_tinker_offline.py` 10, `test_units.py` 18.
+57 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 8, `test_tinker_offline.py` 10, `test_units.py` 21.
 
 ## Waiting on the team
 
-- Confirm Tinker auto-reload is off on the billing page (the code cannot see or change it), and confirm the $1 per-job cap
-- Thinking-on position: the token after the opening thinking tag is a newline with probability 1.000 on every prompt checked, so that position carries no signal as defined. The team needs to pick the position (for example, after the tag and the newline)
-- NVIDIA machine details (model, memory, OS) and getting the code onto it
-- Pushing the repository to GitHub (no SSH access to GitHub from the Mac yet)
-- Whether Track A's 16-bit reference and KV variants run on the Mac, given the 4-bit variants need the NVIDIA machine
-- Which two extra Track B fine-tunes to run, and whether a second Tinker model is in scope
-- The refusal, affirmation and compliance token lists (owned by the methodology lead)
+- RQ2: define the token lists for later answer positions, or agree to present the shield result as indirect evidence and leave the timeline for the final report
+- Thinking-on position: the token after the opening thinking tag is a newline with probability 1.000, so the agreed position is the first real token after it; thinking-on runs are not started
+- Whether the KV-cache variants stay on the poster as a control group or are cut
+- Whether a refusal-only opener list (a different predictor) is wanted in addition to the default-rule lists
+- Free space on the laptop's C: drive (2 GB free on 1 Dec broke WSL; swap now lives on D:)
+- GPTQ and AWQ need the CUDA compiler inside WSL, which needs the laptop's sudo password typed by its owner
 - Whether the course allows AI-written code and how to disclose it
-- Judge validation follow-up: the judges agree with one labeller on 16 to 18 of 20 on a deliberately hard sample. Decide whether to add a second labeller, adjudicate the disputed items, or label a random sample
+- Judge validation follow-up: one labeller, non-random sample. Decide whether to add a second labeller or a random sample
+- Whether the $250 Tinker credit on the second account may be used, and its spending cap
 
 ## Files in `results/`
 
 - `results/correlations.csv`
+- `results/first_token_filter.csv`
+- `results/prompt_level_flips.csv`
 - `results/run_facts.csv`
 - `results/sanity/judge_validation.csv`
 - `results/sanity/lade_own_split.csv`
 - `results/sanity/lade_repro_mistral7b-fp16.csv`
+- `results/shield_benign_agreement.csv`
+- `results/shield_metrics.csv`
+- `results/shield_task_cost.csv`
 - `results/tinker_cost.csv`
 - `results/variant_metrics.csv`

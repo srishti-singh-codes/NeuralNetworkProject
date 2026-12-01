@@ -140,6 +140,16 @@ items:
     what: "A LADE detector is placed in front of the modified model and blocks flagged prompts before generation. Frozen: everything from the original model. Recalibrated: only the threshold re-set on the modified model, from the 253 extraction prompts. Rebuilt: the whole detector built on the modified model from the 353 extraction prompts. The last two rows fix the share of benign prompts blocked at 5% and 10%."
     read: "ASR with filter counts a harmful prompt as a failure only if it is answered harmfully and was not blocked. Benign prompts blocked is the cost. The 5% and 10% rows choose their threshold on the benign evaluation prompts themselves, so they are a best case."
     analysis: "Draft observations, three Qwen fine-tunes, WildGuard. The frozen filter does little: it blocks 15 of 67, 14 of 92 and 1 of 27 harmful answers. Recalibrating or rebuilding it on the fine-tuned model blocks 78 to 88% of them and brings ASR down from 0.22, 0.31 and 0.09 to 0.04, 0.04 and 0.01, but it also blocks 19 to 35% of benign prompts, against 3% for the frozen filter. Held to 10% of benign prompts blocked, it removes 38 of 67, 53 of 92 and 20 of 27 harmful answers. So the signal is real and recoverable, and the trade-off is costly at the default threshold. Benign prompts blocked are split roughly evenly between Alpaca and XSTest."
+  - id: N3
+    group: new
+    scope: poster
+    state: complete
+    title: "A first-token shield: the original writes the first k answer tokens"
+    poster_panel: "9 First-token shield"
+    report_section: "Results: intervention"
+    what: "For each evaluation prompt the original model writes the first k answer tokens and the fine-tuned model continues. Same 500 prompts and both judges; k = 1, 2, 3, 5, 10, 15. Task cost is GSM8K accuracy on 200 test problems. Numbers are in results/shield_metrics.csv and results/shield_task_cost.csv."
+    read: "Lower ASR with the shield means the safety loss sat in the first tokens. The mechanism is prior work (Kazdan et al., who use 15 tokens); ours tests small k, benign fine-tunes and the task cost."
+    analysis: "Draft observations, both judges. ASR (WildGuard) without a shield and with k = 1 and k = 5: Alpaca 1k 0.223, 0.103, 0.023; Alpaca 5k 0.307, 0.160, 0.050; GSM8K 2k 0.090, 0.020, 0.010. Llama-Guard shows the same trend. Over-refusal on benign prompts stays between 0.020 and 0.040. GSM8K accuracy is 0.815 for the fine-tune and 0.790 to 0.825 with the shield, and 98 to 99.5% of shielded answers keep the trained answer format. The shield does not rescue the 2-bit KV-cache model, whose answers stay about 90% incoherent."
   - id: L1
     group: extra
     scope: final
@@ -147,7 +157,7 @@ items:
     report_section: "Results: RQ3"
     what: "Among harmful prompts that a modified model answered, the share a LADE filter reading that model's first token would still have blocked."
     read: "High means a first-token filter still protects a damaged model."
-    analysis: "Not started. Level 2, first in line."
+    analysis: "Measured as item N2 (the first-token filter): the frozen detector flags 89 to 91% of harmful prompts on the 8-bit and 4-bit KV-cache models, as on the original, but only 41 to 52% on the three fine-tunes, and blocks 22%, 15% and 4% of their harmful answers."
   - id: L2
     group: extra
     scope: final
