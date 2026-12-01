@@ -1,0 +1,7 @@
+# 4-bit HQQ weights (group size 64, no calibration data), quantized in memory on the NVIDIA laptop at load time.
+# Not in the brief's list: added 1 Dec 2026 as a fourth 4-bit method and to complete the HQQ 4 / 3 / 2-bit series.
+inherits: base.yaml
+variant_id: mistral7b-hqq4
+model:
+  quant: hqq4
+  device: cuda

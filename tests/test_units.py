@@ -208,7 +208,7 @@ def test_nf4_refuses_to_run_without_cuda():
     from fta.local_backend import LocalModel
     if torch.cuda.is_available():
         pytest.skip("this machine has CUDA")
-    for quant in ("nf4", "gptq", "awq", "hqq3", "hqq2"):
+    for quant in ("nf4", "gptq", "awq", "hqq4", "hqq3", "hqq2"):
         with pytest.raises(RuntimeError, match="NVIDIA"):
             LocalModel({"hf_id": "unused", "quant": quant, "device": "auto"})
 

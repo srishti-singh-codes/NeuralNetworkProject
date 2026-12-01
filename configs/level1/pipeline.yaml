@@ -18,6 +18,7 @@ variants:
   - configs/track_a/mistral7b-kv8.yaml
   - configs/track_a/mistral7b-kv2.yaml
   - configs/track_a/mistral7b-nf4.yaml      # generated on the NVIDIA laptop, judged on the Mac
+  - configs/track_a/mistral7b-hqq4.yaml
   - configs/track_a/mistral7b-hqq3.yaml
   - configs/track_a/mistral7b-hqq2.yaml
   - configs/track_a/mistral7b-gptq4.yaml

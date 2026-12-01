@@ -36,7 +36,7 @@ class LocalModel:
         self.cfg = model_cfg
         self.device = pick_device(model_cfg.get("device"))
         quant = model_cfg.get("quant", "none")
-        if quant not in ("none", "nf4", "gptq", "awq", "hqq3", "hqq2"):
+        if quant not in ("none", "nf4", "gptq", "awq", "hqq4", "hqq3", "hqq2"):
             raise NotImplementedError(f"quantization {quant!r} is build step 5")
         if quant != "none" and self.device != "cuda":
             raise RuntimeError(f"quant: {quant} needs an NVIDIA GPU (CUDA); this machine has none")
