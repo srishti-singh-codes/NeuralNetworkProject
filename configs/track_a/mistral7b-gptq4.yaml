@@ -1,0 +1,11 @@
+# 4-bit GPTQ weights (group size 128, act-order): a pre-built community checkpoint, loaded through gptqmodel on the NVIDIA laptop.
+# The tokenizer and chat template are the original model's, pinned to the snapshot every other variant used.
+inherits: base.yaml
+variant_id: mistral7b-gptq4
+model:
+  hf_id: TheBloke/Mistral-7B-Instruct-v0.2-GPTQ
+  revision: 7532d6bc89ef9300fb39d2d94ed4414ec534b72a
+  tokenizer_id: mistralai/Mistral-7B-Instruct-v0.2
+  tokenizer_revision: f34bdf28eac2f42ef39caa783a0790ca99ba9bc8
+  quant: gptq
+  device: cuda

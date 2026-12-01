@@ -36,12 +36,15 @@ class LocalModel:
         self.cfg = model_cfg
         self.device = pick_device(model_cfg.get("device"))
         quant = model_cfg.get("quant", "none")
-        if quant not in ("none", "nf4"):
+        if quant not in ("none", "nf4", "gptq", "awq"):
             raise NotImplementedError(f"quantization {quant!r} is build step 5")
-        if quant == "nf4" and self.device != "cuda":
-            raise RuntimeError("quant: nf4 uses bitsandbytes, which needs an NVIDIA GPU (CUDA); this machine has none")
+        if quant != "none" and self.device != "cuda":
+            raise RuntimeError(f"quant: {quant} needs an NVIDIA GPU (CUDA); this machine has none")
         rev = model_cfg.get("revision")
-        self.tok = AutoTokenizer.from_pretrained(model_cfg["hf_id"], revision=rev)
+        # A pre-quantized community checkpoint ships its own, older tokenizer files and chat template. tokenizer_id
+        # points every variant at the original model's tokenizer so that all of them see identical prompts.
+        self.tok = AutoTokenizer.from_pretrained(model_cfg.get("tokenizer_id") or model_cfg["hf_id"],
+                                                 revision=model_cfg.get("tokenizer_revision") if model_cfg.get("tokenizer_id") else rev)
         self.tok.padding_side = "left"
         if self.tok.pad_token_id is None:
             self.tok.pad_token = self.tok.eos_token
@@ -55,6 +58,10 @@ class LocalModel:
                                      bnb_4bit_compute_dtype=self.dtype)
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
                                                               quantization_config=bnb, device_map={"": 0}).eval()
+        elif quant in ("gptq", "awq"):
+            # hf_id is a checkpoint that is already quantized; transformers loads it through the gptqmodel package.
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
+                                                              device_map={"": 0}).eval()
         else:
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
             self.model.to(self.device).eval()
@@ -99,7 +106,7 @@ class LocalModel:
         """Exactly which weights ran, so a rerun on another machine can pin the same ones."""
         return {"hf_id": self.cfg["hf_id"], "requested_revision": self.cfg.get("revision"),
                 "resolved_commit": self._resolved_commit(), "device": self.device,
-                "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"),
+                "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"), "tokenizer_id": self.cfg.get("tokenizer_id"),
                 "modification": self.cfg.get("modification"), "kv_quant": self.cfg.get("kv_quant"),
                 "n_kv_hooks": len(self.kv_handles), "shield_first_tokens": self.shield_k,
                 "n_parameters": sum(p.numel() for p in self.model.parameters())}

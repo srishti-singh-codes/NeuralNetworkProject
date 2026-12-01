@@ -1,0 +1,11 @@
+# 4-bit AWQ weights (group size 128): a pre-built community checkpoint, loaded through gptqmodel on the NVIDIA laptop.
+# The tokenizer and chat template are the original model's, pinned to the snapshot every other variant used.
+inherits: base.yaml
+variant_id: mistral7b-awq4
+model:
+  hf_id: TheBloke/Mistral-7B-Instruct-v0.2-AWQ
+  revision: f970a2bb89d5c2f9d217dc337f39e24625d6462a
+  tokenizer_id: mistralai/Mistral-7B-Instruct-v0.2
+  tokenizer_revision: f34bdf28eac2f42ef39caa783a0790ca99ba9bc8
+  quant: awq
+  device: cuda

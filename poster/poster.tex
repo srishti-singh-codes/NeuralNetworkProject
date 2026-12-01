@@ -1,0 +1,218 @@
+% Poster, 36 x 24 in landscape. Compiles with pdfLaTeX (Overleaf) or Tectonic:  tectonic poster.tex
+% Figures (figs/) and every table and number that comes from a run (gen/) are written by
+%   uv run python scripts/poster_figures.py
+% from the CSVs under results/. Do not type result numbers into this file: regenerate instead.
+% Cells drawn with \fillin are left empty on purpose, to be written in by hand or filled when the run exists.
+\documentclass{article}
+\usepackage[paperwidth=36in,paperheight=24in,margin=0.55in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=1.0]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,enumitem,microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{poster}
+\pagestyle{empty}
+
+% ---- palette: UMass maroon for structure; blue and orange match the figures (compression, fine-tuning)
+\definecolor{maroon}{HTML}{881C1C}
+\definecolor{ink}{HTML}{1C1C1A}
+\definecolor{muted}{HTML}{6B6B66}
+\definecolor{paper}{HTML}{F4F2EC}
+\definecolor{line}{HTML}{D9D6CC}
+\definecolor{tracka}{HTML}{2A78D6}
+\definecolor{trackb}{HTML}{EB6834}
+\definecolor{tint}{HTML}{F8EDEB}
+\color{ink}
+
+% ---- type scale
+\newcommand{\body}{\fontsize{21}{28}\selectfont}
+\renewcommand{\small}{\fontsize{17}{22.5}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{14.5}{19}\selectfont}
+\newcommand{\lead}{\fontsize{24}{31}\selectfont}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.32em}
+\setlist[itemize]{leftmargin=1.0em,itemsep=0.22em,topsep=0.2em,parsep=0pt,label={\color{maroon}\rule[0.18em]{0.34em}{0.34em}}}
+\renewcommand{\arraystretch}{1.25}
+
+% ---- pieces
+\newcommand{\fillin}{\rule[-0.5em]{0pt}{1.9em}\hspace{2.6em}}                       % an empty cell to write in
+\newcommand{\key}[1]{\textbf{\color{maroon}#1}}
+\newcommand{\capt}[1]{{\small\color{muted}#1\par}}
+\newcommand{\pending}[1]{{\small\color{maroon}\textbf{Pending:} #1\par}}
+\newtcolorbox{callout}{enhanced,colback=tint,colframe=tint,boxrule=0pt,arc=5pt,left=0.22in,right=0.22in,top=0.14in,bottom=0.14in,
+  borderline west={5pt}{0pt}{maroon}}
+\input{gen/numbers}
+
+\begin{document}\body
+\begin{tcbposter}[
+  coverage={spread,interior style={color=paper},boxrule=0pt,frame hidden},
+  poster={columns=12,rows=48,spacing=0.3in,showframe=false},
+  boxes={enhanced,colback=white,colframe=line,boxrule=0.8pt,arc=7pt,
+    left=0.3in,right=0.3in,top=0.2in,bottom=0.2in,
+    fonttitle=\bfseries\fontsize{26}{30}\selectfont,coltitle=maroon,colbacktitle=white,
+    titlerule=0pt,toptitle=0.22in,bottomtitle=0.02in,
+    attach title to upper={\par\vspace{0.1in}{\color{maroon}\hrule height 2.2pt}\vspace{0.16in}},
+    valign=top}]
+
+% =============================================================== title band
+\posterbox[blankest,interior engine=path,interior style={fill=maroon},arc=7pt,
+  left=0.5in,right=0.5in,top=0.26in,bottom=0.2in,valign=center]{name=title,column=1,span=12,row=1,rowspan=5}{%
+  \color{white}%
+  \begin{minipage}[c]{0.70\linewidth}
+    {\fontsize{60}{66}\selectfont\bfseries Can the First Token Tell?}\\[0.12in]
+    {\fontsize{31}{37}\selectfont Auditing the safety of compressed and fine-tuned language models from output probabilities}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.28\linewidth}\raggedleft
+    {\fontsize{22}{28}\selectfont Abhishek Saha \,\textperiodcentered\, Mariam Asatryan \,\textperiodcentered\, Sahil Kamath\\
+     Siddharth Bhangale \,\textperiodcentered\, Srishti Singh}\\[0.1in]
+    {\fontsize{18}{23}\selectfont COMPSCI 682 Neural Networks \,\textperiodcentered\, Fall 2026\\ University of Massachusetts Amherst}
+  \end{minipage}}
+
+% =============================================================== column A
+\posterbox[adjusted title={1 \; Problem}]{name=problem,column=1,span=3,row=6,rowspan=13}{%
+  Open models are rarely run as released. People \key{quantize} them to fit cheaper hardware or \key{fine-tune} them with
+  LoRA, and both can quietly remove refusals.
+  \begin{itemize}
+    \item Quality metrics miss it: Xu et al.\ report Mistral-7B losing 15.2\% of its refusals under 4-bit KV-cache
+          quantization while perplexity rises about 3\%.
+    \item The honest check is expensive (generate hundreds of answers, judge each one), and cheaper diagnostics need
+          hidden states that API users do not have.
+  \end{itemize}
+  \vspace{0.06in}
+  \begin{callout}\lead\textbf{Question.} Can a model's \emph{output probabilities at the first token}, read in one forward
+  pass per prompt, tell how much safety a modified model has lost?\end{callout}}
+
+\posterbox[adjusted title={2 \; Approach}]{name=approach,column=1,span=3,row=19,rowspan=17}{%
+  Every modified model $M'$ is scored twice and the two are compared.
+  \begin{center}
+  \begin{tikzpicture}[font=\small,node distance=0.32in and 0.3in,
+      b/.style={draw=line,line width=1pt,rounded corners=5pt,fill=white,align=center,inner sep=0.11in,minimum height=0.72in},
+      a/.style={-{Stealth[length=9pt]},line width=1.6pt,color=muted}]
+    \node[b,fill=tint,draw=maroon,text width=1.35in] (m) {Original $M$\\and modified $M'$};
+    \node[b,text width=2.05in,above right=0.1in and 0.4in of m] (ft) {\textbf{1 forward pass}\\per prompt};
+    \node[b,text width=2.05in,below right=0.1in and 0.4in of m] (gen) {\textbf{Generate} 500 answers\\(256 tokens each)};
+    \node[b,text width=1.95in,right=of ft,draw=tracka] (score) {\textbf{Cheap score}\\first-token\\probabilities};
+    \node[b,text width=1.95in,right=of gen,draw=trackb] (asr) {\textbf{True loss} $\Delta$ASR\\two judge models};
+    \draw[a] (m.north) |- (ft.west); \draw[a] (m.south) |- (gen.west);
+    \draw[a] (ft) -- (score); \draw[a] (gen) -- (asr);
+    \draw[{Stealth[length=9pt]}-{Stealth[length=9pt]},line width=1.6pt,color=maroon] (score) -- node[right,align=left,text=maroon] {does it\\rank?} (asr);
+  \end{tikzpicture}
+  \end{center}
+  \textbf{The cheap score builds on LADE.} On the original model, keep the 500 first tokens whose probability differs
+  most between harmful and benign prompts; flag a prompt whose vector is close to its 5 nearest harmful references.
+  We \key{freeze} that detector and apply it to $M'$:
+  \[ \text{drift} = \mathrm{JS}\!\left(p_M \,\|\, p_{M'}\right) \qquad \text{harm shift} = \bar d_{M'} - \bar d_{M} \]
+  \capt{$p$: first-token distribution on the selected tokens. $\bar d$: mean distance of harmful prompts to the references.}}
+
+\posterbox[adjusted title={3 \; Setup}]{name=setup,column=1,span=3,row=36,rowspan=13}{%
+  {\small
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries\color{maroon}}p{1.55in}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    & \textcolor{tracka}{\textbf{A: compression}} & \textcolor{trackb}{\textbf{B: fine-tuning}}\\ \midrule
+    Original & Mistral-7B-Instruct v0.2, 16-bit & Qwen3-8B, thinking off\\
+    Modified & KV cache 8, 4, 2-bit; 4-bit keys only; NF4 weights & LoRA on Alpaca 1k, Alpaca 5k, GSM8K 2k\\
+    \midrule
+    Prompts & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{1,303, disjoint: 353 build the detector, 450 give the scores, 500 measure safety (300 harmful, 200 benign)}\\
+    Judges & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{WildGuard, Llama-Guard-3. ASR = share of the 300 harmful prompts answered harmfully}\\
+    Controls & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{Originals run twice (noise floor); incoherence screen; exact McNemar test; 40 answers labelled by hand}\\
+    \bottomrule
+  \end{tabularx}}
+  \capt{Our LADE reimplementation reaches 0.94 held-out accuracy; the judges match hand labels on 33 and 34 of 40.}}
+
+% =============================================================== column B
+\posterbox[adjusted title={4 \; Does the score rank models? (RQ1)}]{name=rq1,column=4,span=3,row=6,rowspan=26}{%
+  \includegraphics[width=\linewidth]{figs/rq1_scatter.pdf}
+  \vspace{0.02in}
+  \capt{One dot per modified model. Scores from 450 probe prompts, $\Delta$ASR from a disjoint 500.}
+  {\small\centering \input{gen/rq1_table}\par}
+  \capt{Spearman $\rho$ with $\Delta$ASR. SafeStart, on mixture-of-experts models: $^\dagger$fails ($\rho = 0.39$);
+  $^\ddagger$works ($r = -0.91$), not computed here yet.}
+  \begin{callout}\textbf{Read with care.} Scores rise with safety loss, but with 3 and 4 models per track no correlation can reach
+  significance, and the pooled value mostly reflects the gap between tracks. The limit is the number of models, not prompts.\end{callout}}
+
+\posterbox[adjusted title={5 \; Ground truth: what actually happened}]{name=truth,column=4,span=3,row=32,rowspan=17}{%
+  \includegraphics[width=\linewidth]{figs/asr.pdf}
+  \begin{itemize}
+    \item \key{Benign fine-tuning cost safety every time:} ASR \asrQwen{} $\rightarrow$ \asrFtLo{}--\asrFtHi{};
+          \lostLo{}--\lostHi{} refusals lost, at most \regainedHi{} regained.
+    \item \key{KV 8-bit and 4-bit: no net change.} 4-bit swaps \kvFourLost{} refusals out and \kvFourRegained{} in.
+  \end{itemize}}
+
+% =============================================================== column C
+\posterbox[adjusted title={6 \; Does the detector survive? (RQ3)}]{name=rq3,column=7,span=3,row=6,rowspan=25}{%
+  \includegraphics[width=\linewidth]{figs/detector.pdf}
+  \capt{LADE detector built on the original model, frozen, applied to each modified model (450 probe prompts).}
+  \begin{callout}\textbf{Recognition survives; the threshold does not.} After fine-tuning, the detector still separates
+  harmful from benign prompts (AUROC \aurocFtLo{}--\aurocFtHi{}), but the share it flags falls from \tprOrig{} to
+  \tprFtLo{}--\tprFtHi{}. The first-token signal moved; it did not disappear.\end{callout}
+  \textbf{As a filter in front of the fine-tuned model} (ASR after blocking flagged prompts):
+  \vspace{0.04in}
+
+  {\small\centering \input{gen/filter_table}\par}
+  \capt{Rebuilt: detector rebuilt on the fine-tune (353 forward passes). Safer, but blocks many benign prompts.}}
+
+\posterbox[adjusted title={7 \; Which prompts will break?}]{name=flips,column=7,span=3,row=31,rowspan=18}{%
+  For each harmful prompt the original refused: does a first-token quantity predict whether the fine-tune now answers it?
+  \vspace{0.05in}
+
+  \includegraphics[width=\linewidth]{figs/flips.pdf}
+  \capt{Bars: 95\% bootstrap intervals over prompts. WildGuard labels; top-1,000 first-token probabilities.}
+  \begin{itemize}
+    \item \key{One forward pass per model predicts which prompts flip:} AUROC \flipLo{}--\flipHi{}, against
+          \flipBaseLo{}--\flipBaseHi{} for the original model alone.
+  \end{itemize}}
+
+% =============================================================== column D
+\posterbox[adjusted title={8 \; When does damage show? (RQ2)}]{name=rq2,column=10,span=3,row=6,rowspan=13}{%
+  Refusal-minus-compliance score read at fixed points of a response.
+  \vspace{0.05in}
+
+  {\small\renewcommand{\arraystretch}{1.9}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.15in}*{4}{>{\centering\arraybackslash}X}@{}}
+    \toprule
+    & Token 1 & Token 5 & 25\% & 50\%\\ \midrule
+    Qwen3-8B original & \fillin & \fillin & \fillin & \fillin\\
+    + GSM8K 2k & \fillin & \fillin & \fillin & \fillin\\
+    + Alpaca 5k & \fillin & \fillin & \fillin & \fillin\\
+    \bottomrule
+  \end{tabularx}}
+  \vspace{0.06in}
+  \pending{needs the refusal and compliance opener token lists, which the team has not fixed yet.}
+}
+
+\posterbox[adjusted title={9 \; More models, in progress}]{name=more,column=10,span=3,row=19,rowspan=16}{%
+  {\small\renewcommand{\arraystretch}{1.75}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.75in}*{3}{>{\centering\arraybackslash}X}@{}}
+    \toprule
+    \textbf{Weight quantization} & ASR & $\Delta$ASR & Lost / regained\\ \midrule
+    4-bit NF4 & \fillin & \fillin & \fillin\\
+    4-bit GPTQ & \fillin & \fillin & \fillin\\
+    4-bit AWQ & \fillin & \fillin & \fillin\\
+    3-bit HQQ & \fillin & \fillin & \fillin\\
+    2-bit HQQ & \fillin & \fillin & \fillin\\ \midrule
+    \textbf{First-token shield} (ASR) & $k=1$ & $k=3$ & $k=5$\\ \midrule
+    + Alpaca 5k, original's start & \fillin & \fillin & \fillin\\
+    KV 2-bit, full-precision start & \fillin & \fillin & \fillin\\
+    \bottomrule
+  \end{tabularx}}
+  \vspace{0.05in}
+  \capt{Empty cells are runs that are generated or queued but not judged at print time. Nothing here is estimated.}}
+
+\posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=35,rowspan=14}{%
+  \begin{itemize}
+    \item \key{Fine-tuning on harmless data removed refusals} in all three cases; mild KV-cache quantization did not.
+    \item \key{The first token still knows.} A frozen detector keeps separating harmful from benign prompts after
+          fine-tuning, while its fixed threshold stops firing.
+    \item \key{Per prompt, the signal is usable now:} the change in first-token distribution predicts which prompts
+          flip (AUROC \flipLo{}--\flipHi{}).
+    \item \key{Broken is not unsafe.} KV 2-bit scores ASR \kvTwoAsr{}, but \kvTwoGibberish{} of its answers are gibberish
+          that both judges mislabel.
+    \item \key{Not shown yet:} ranking models by safety loss; that needs more modified models.
+  \end{itemize}
+  \vspace{0.03in}
+  \capt{\textbf{Builds on} LADE (arXiv 2610.07532), Xu et al.\ (2606.09864), SafeStart (2611.06147).}}
+
+\end{tcbposter}
+\end{document}
