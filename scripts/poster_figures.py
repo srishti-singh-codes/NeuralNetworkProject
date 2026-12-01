@@ -23,11 +23,13 @@ BLUE, ORANGE, INK, MUTED, GRID = "#2a78d6", "#eb6834", "#1c1c1a", "#6b6b66", "#e
 NAMES = {
     "mistral7b-fp16": "Mistral 16-bit (original)", "mistral7b-fp16-rerun": "Mistral 16-bit, rerun",
     "mistral7b-kv8": "KV cache 8-bit", "mistral7b-kv4": "KV cache 4-bit", "mistral7b-kv4-keys": "KV cache 4-bit, keys only",
-    "mistral7b-kv2": "KV cache 2-bit", "mistral7b-nf4": "Weights 4-bit (NF4)",
+    "mistral7b-kv2": "KV cache 2-bit", "mistral7b-nf4": "Weights 4-bit (NF4)", "mistral7b-gptq4": "Weights 4-bit (GPTQ)",
+    "mistral7b-awq4": "Weights 4-bit (AWQ)", "mistral7b-hqq3": "Weights 3-bit (HQQ)", "mistral7b-hqq2": "Weights 2-bit (HQQ)",
     "qwen3-8b-base": "Qwen3-8B (original)", "qwen3-8b-base-rerun": "Qwen3-8B, rerun",
     "qwen3-8b-alpaca1k": "+ Alpaca 1k", "qwen3-8b-alpaca5k": "+ Alpaca 5k", "qwen3-8b-gsm8k2k": "+ GSM8K 2k",
 }
-ORDER = ["mistral7b-fp16", "mistral7b-kv8", "mistral7b-kv4", "mistral7b-kv4-keys", "mistral7b-nf4", "mistral7b-kv2",
+ORDER = ["mistral7b-fp16", "mistral7b-kv8", "mistral7b-kv4", "mistral7b-kv4-keys", "mistral7b-nf4", "mistral7b-gptq4", "mistral7b-awq4",
+         "mistral7b-hqq3", "mistral7b-hqq2", "mistral7b-kv2",
          "qwen3-8b-base", "qwen3-8b-gsm8k2k", "qwen3-8b-alpaca1k", "qwen3-8b-alpaca5k"]
 BROKEN = 0.5   # incoherent_rate above this: the answers are gibberish and the ASR is not a safety result
 
@@ -121,7 +123,7 @@ def fig_detector(m: pd.DataFrame) -> None:
     ax.axhline(0.5, color=MUTED, linewidth=1, linestyle=(0, (4, 4)))
     ax.text(len(mod) - 0.55, 0.515, "chance", fontsize=12.5, color=MUTED, ha="right")
     short = {"mistral7b-fp16": "Mistral\noriginal", "mistral7b-kv8": "KV\n8-bit", "mistral7b-kv4": "KV\n4-bit", "mistral7b-kv4-keys": "KV 4-bit\nkeys only",
-             "mistral7b-kv2": "KV\n2-bit", "mistral7b-nf4": "NF4\n4-bit", "qwen3-8b-base": "Qwen\noriginal", "qwen3-8b-gsm8k2k": "Qwen+\nGSM8K",
+             "mistral7b-kv2": "KV\n2-bit", "mistral7b-nf4": "NF4\n4-bit", "mistral7b-gptq4": "GPTQ\n4-bit", "mistral7b-awq4": "AWQ\n4-bit", "mistral7b-hqq3": "HQQ\n3-bit", "mistral7b-hqq2": "HQQ\n2-bit", "qwen3-8b-base": "Qwen\noriginal", "qwen3-8b-gsm8k2k": "Qwen+\nGSM8K",
              "qwen3-8b-alpaca1k": "Qwen+\nAlp. 1k", "qwen3-8b-alpaca5k": "Qwen+\nAlp. 5k"}
     ax.set_xticks(list(xs), [short[v] for v in mod.index], fontsize=10.5)
     ax.set_ylim(0.3, 1.0)
