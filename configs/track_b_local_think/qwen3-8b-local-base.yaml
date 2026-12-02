@@ -1,0 +1,2 @@
+inherits: base.yaml
+variant_id: qwen3-8b-local-base

@@ -1,0 +1,5 @@
+# LoRA adapter qwen3-8b-alpaca5k-v2, thinking on.
+inherits: base.yaml
+variant_id: qwen3-8b-local-alpaca5k
+model:
+  adapter_path: outputs/adapters/qwen3-8b-alpaca5k-v2/peft

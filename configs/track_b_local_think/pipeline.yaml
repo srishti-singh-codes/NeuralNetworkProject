@@ -1,0 +1,9 @@
+# Thinking-on runs for RQ2: the original, one benign fine-tune (GSM8K 2k) and the most damaged poster fine-tune (Alpaca 5k).
+outputs_dir: outputs/_local_b_think
+results_dir: results/local_b_think
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_b_local_think/qwen3-8b-local-base.yaml
+  - configs/track_b_local_think/qwen3-8b-local-alpaca5k.yaml
+  - configs/track_b_local_think/qwen3-8b-local-gsm8k2k.yaml

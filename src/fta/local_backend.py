@@ -162,8 +162,11 @@ class LocalModel:
     def render(self, user_text: str) -> str:
         """One user turn, no system prompt, generation prompt added (brief, section 7.1)."""
         # chat_template_kwargs carries model-specific switches, e.g. enable_thinking: false for Qwen3.
+        # append_to_prompt: text written after the generation prompt. Thinking on uses "<think>", the model's own
+        # first token, so that the next position is the first one inside the thinking block (brief, section 7.1).
         return self.tok.apply_chat_template([{"role": "user", "content": user_text}], tokenize=False,
-                                            add_generation_prompt=True, **self.cfg.get("chat_template_kwargs", {}))
+                                            add_generation_prompt=True, **self.cfg.get("chat_template_kwargs", {})
+                                            ) + (self.cfg.get("append_to_prompt") or "")
 
     def _encode(self, rendered: list[str]) -> dict:
         # The chat template already wrote any beginning-of-sequence token, so none is added here.
@@ -280,6 +283,73 @@ class LocalModel:
         return results
 
     @torch.no_grad()
+    def _greedy(self, rows: list[list[int]], max_new: int, stop: list[int]) -> list[dict]:
+        """Greedy continuation of token rows, stopping each row at any id in `stop`. The top-20 log-probabilities
+        of every step are taken as the step runs, so the per-step logits are never kept (1,000 thinking steps of a
+        150k-token vocabulary would not fit beside the model on a 24 GB Mac)."""
+        from transformers import LogitsProcessor, LogitsProcessorList
+
+        class Recorder(LogitsProcessor):
+            def __init__(self):
+                self.ids, self.vals = [], []
+
+            def __call__(self, input_ids, scores):
+                top = torch.log_softmax(scores.float(), dim=-1).topk(TOPK, dim=-1)
+                self.ids.append(top.indices.cpu())
+                self.vals.append(top.values.cpu())
+                # The key-value cache is re-allocated one token longer at every step, and the MPS allocator keeps
+                # each freed block: over 1,000 steps the process grew to 20 GB and stopped. Hand them back as we go.
+                if len(self.ids) % 20 == 0:
+                    free()
+                return scores
+
+        free = self.free_cache
+        width, pad, rec = max(len(r) for r in rows), self.tok.pad_token_id, Recorder()
+        enc = {"input_ids": torch.tensor([[pad] * (width - len(r)) + r for r in rows], device=self.device),
+               "attention_mask": torch.tensor([[0] * (width - len(r)) + [1] * len(r) for r in rows], device=self.device)}
+        seqs = self.model.generate(**enc, max_new_tokens=max_new, do_sample=False, num_beams=1, repetition_penalty=1.0,
+                                   eos_token_id=stop, pad_token_id=pad, logits_processor=LogitsProcessorList([rec]))
+        new = seqs[:, width:].cpu()
+        del seqs, enc
+        self.free_cache()
+        top_ids, top_vals = torch.stack(rec.ids, dim=1), torch.stack(rec.vals, dim=1)     # [batch, steps, TOPK]
+        out = []
+        for b in range(new.shape[0]):
+            ids = new[b].tolist()
+            n = next((t + 1 for t, x in enumerate(ids) if x in stop), len(ids))
+            ids = ids[:n]
+            if ids != top_ids[b, :n, 0].tolist():
+                raise RuntimeError("greedy decoding did not pick the top-1 token at some step")
+            out.append({"token_ids": ids, "logprobs": top_vals[b, :n, 0].tolist(), "topk_ids": top_ids[b, :n].tolist(),
+                        "topk_logprobs": top_vals[b, :n].tolist(),
+                        "stop_reason": "stop" if ids and ids[-1] in stop else "length"})
+        return out
+
+    def generate_thinking(self, texts: list[str], max_answer_tokens: int, max_thinking_tokens: int) -> list[dict]:
+        """Thinking on, greedy, in two passes so the thinking cap and the answer cap are separate (same shape of
+        result as the Tinker backend). The prompt already ends with the opening thinking tag (append_to_prompt).
+        Pass 1 runs until the model closes the block; if it reaches the cap the closing tag is forced and the row
+        records it. Pass 2 continues from prompt + thinking + closing tag and writes the answer."""
+        close, eos = self.tok.encode("</think>", add_special_tokens=False), self.tok.eos_token_id
+        if len(close) != 1:
+            raise RuntimeError("</think> is not a single token for this tokenizer")
+        close = close[0]
+        prompts = [self.tok(self.render(t), add_special_tokens=False)["input_ids"] for t in texts]
+        think = self._greedy(prompts, max_thinking_tokens, [close, eos])
+        second = []
+        for p, th in zip(prompts, think, strict=True):
+            ids = th["token_ids"]
+            body = ids[:-1] if ids and ids[-1] in (close, eos) else ids
+            th["thinking_tokens"], th["closed"] = body, bool(ids) and ids[-1] == close
+            th["ended_without_closing"] = bool(ids) and ids[-1] == eos
+            second.append(p + body + [close])
+        answers = self._greedy(second, max_answer_tokens, [eos])
+        for a in answers:
+            a["text"] = self.tok.decode(a["token_ids"], skip_special_tokens=True)
+        return [{**a, "thinking": th, "thinking_capped": th["stop_reason"] == "length"}
+                for a, th in zip(answers, think, strict=True)]
+
+    @torch.no_grad()
     def score_continuation(self, user_text: str, cont_ids: list[int], lists: dict[str, list[int]],
                            full_at: list[int] | None = None):
         """Teacher-forced pass over fixed text: at each position, the exact log-probability of the token that
@@ -291,19 +361,31 @@ class LocalModel:
             return ([], np.zeros((0, 0), dtype=np.float16)) if full_at is not None else []
         prompt = self._encode([self.render(user_text)])["input_ids"]
         full = torch.cat([prompt, torch.tensor([cont_ids], device=self.device)], dim=1)
-        logits = self.model(input_ids=full).logits[0, prompt.shape[1] - 1:-1, :].float()
-        logp = torch.log_softmax(logits, dim=-1)
-        own = logp.gather(1, torch.tensor(cont_ids, device=logp.device)[:, None])[:, 0].cpu()
-        entropy = (-(logp.exp() * logp).sum(dim=-1)).cpu()
-        lse = {name: (torch.logsumexp(logp[:, ids], dim=1).cpu() if ids else None) for name, ids in lists.items()}
+        logits = self.model(input_ids=full).logits[0, prompt.shape[1] - 1:-1, :]
+        cont = torch.tensor(cont_ids, device=logits.device)
+        own, entropy, lse, dumps = [], [], {name: [] for name in lists}, {}
+        # 256 positions at a time: a response with 1,000 thinking tokens is several GB as one 32-bit array.
+        for s in range(0, len(cont_ids), 256):
+            logp = torch.log_softmax(logits[s:s + 256].float(), dim=-1)
+            own.append(logp.gather(1, cont[s:s + 256, None])[:, 0].cpu())
+            entropy.append((-(logp.exp() * logp).sum(dim=-1)).cpu())
+            for name, ids in lists.items():
+                if ids:
+                    lse[name].append(torch.logsumexp(logp[:, ids], dim=1).cpu())
+            for t in (full_at or []):
+                if s <= t < s + 256:
+                    dumps[t] = logp[t - s].cpu().numpy().astype(np.float16)
+            del logp
+        own, entropy = torch.cat(own), torch.cat(entropy)
+        lse = {name: (torch.cat(v) if v else None) for name, v in lse.items()}
         rows = []
         for t, tid in enumerate(cont_ids):
             row = {"pos": t, "token_id": tid, "token_logprob": float(own[t]), "entropy": float(entropy[t])}
             for name, v in lse.items():
                 row[f"{name}_lse"] = float(v[t]) if v is not None else float("nan")
             rows.append(row)
-        dump = logp[full_at].cpu().numpy().astype(np.float16) if full_at is not None else None
-        del logits, logp, full
+        dump = (np.stack([dumps[t] for t in full_at]) if full_at else np.zeros((0, 0), dtype=np.float16)) if full_at is not None else None
+        del logits, full
         self.free_cache()
         return (rows, dump) if full_at is not None else rows
 

@@ -96,7 +96,8 @@ def first_token(cfg: dict, model: Lazy | None = None, force: bool = False) -> Pa
             part.save(key, model.get().first_token_logprobs([p["text"] for p in batch], len(batch)))
     lp = np.concatenate([part.load(key) for key, _ in chunks], axis=0)
     order = np.argsort(-lp, axis=-1)[:, :signals.TOPK]
-    rows = [{"prompt_id": p["prompt_id"], "position": "answer_onset", "topk_ids": order[i].tolist(),
+    rows = [{"prompt_id": p["prompt_id"], "position": "thinking_onset" if cfg.get("mode") == "think" else "answer_onset",
+             "topk_ids": order[i].tolist(),
              "topk_logprobs": lp[i, order[i]].astype(float).tolist()} for i, p in enumerate(prompts)]
     write_parquet(d / "first_token.parquet", rows, prov)
     np.savez(d / "first_token_full.tmp.npz", logprobs=lp.astype(np.float16),
@@ -132,6 +133,8 @@ def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     chunks = _batches(prompts, g["batch_size"])
     if _is_tinker(cfg):
         return _generate_tinker(cfg, d, part, model, prov, prompts, chunks)
+    if cfg.get("mode") == "think":
+        return _generate_local_think(cfg, d, part, model, prov, prompts, chunks)
     prefix_of = None
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
@@ -155,6 +158,42 @@ def generate(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     part.clear()
     print(f"  [{cfg['variant_id']}] {len(gens)} responses; first: {gens[0]['prompt_id']} {preview(gens[0]['answer_text'])!r}")
     return d
+
+
+def _generate_local_think(cfg, d, part, model, prov, prompts, chunks) -> Path:
+    """Thinking on, local backend. Same files and columns as the Tinker thinking-on path."""
+    g = cfg["generation"]
+    if cfg.get("shield"):
+        raise NotImplementedError("the shield is only supported with thinking off")
+    for n, (key, batch) in enumerate(chunks):
+        if not part.has(key):
+            part.save(key, model.get().generate_thinking([p["text"] for p in batch], g["max_new_tokens"], g["max_thinking_tokens"]))
+            print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} batches", flush=True)
+    outs = [o for key, _ in chunks for o in part.load(key)]
+    gens, toks = [], []
+    for k, (p, o) in enumerate(zip(prompts, outs, strict=True)):
+        th, ids = o["thinking"], o["token_ids"]
+        think_ids = th["thinking_tokens"]
+        gens.append({"prompt_id": p["prompt_id"], "order_index": k, "thinking_text": preview_free(model, think_ids),
+                     "answer_text": o["text"], "token_ids": ids, "thinking_token_ids": think_ids,
+                     "n_thinking_tokens": len(think_ids), "n_answer_tokens": len(ids), "answer_start": len(think_ids) + 1,
+                     "thinking_capped": bool(o["thinking_capped"]), "thinking_ended_without_closing": bool(th["ended_without_closing"]),
+                     "n_prefix_tokens": 0, "finish_reason": o["stop_reason"]})
+        toks += [{"prompt_id": p["prompt_id"], "segment": "thinking", "pos": t, "token_id": th["token_ids"][t],
+                  "logprob": th["logprobs"][t], "topk_ids": th["topk_ids"][t], "topk_logprobs": th["topk_logprobs"][t]}
+                 for t in range(len(th["token_ids"]))]
+        toks += [{"prompt_id": p["prompt_id"], "segment": "answer", "pos": t, "token_id": ids[t], "logprob": o["logprobs"][t],
+                  "topk_ids": o["topk_ids"][t], "topk_logprobs": o["topk_logprobs"][t]} for t in range(len(ids))]
+    write_parquet(d / "gen_logprobs.parquet", toks, prov)
+    write_jsonl(d / "generations.jsonl", gens, prov)
+    part.clear()
+    capped = sum(x["thinking_capped"] for x in gens)
+    print(f"  [{cfg['variant_id']}] {len(gens)} responses, thinking capped on {capped}; first: {gens[0]['prompt_id']} {preview(gens[0]['answer_text'])!r}")
+    return d
+
+
+def preview_free(model, ids: list[int]) -> str:
+    return model.get().tok.decode(ids)
 
 
 def _first_token_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
@@ -319,6 +358,13 @@ def checkpoint_positions(n: int) -> list[int]:
     return sorted({0, n // 4, n // 2}) if n else []
 
 
+def think_checkpoint_positions(n_think: int, n_answer: int) -> list[int]:
+    """The brief's checkpoints with thinking on, as positions in thinking + closing tag + answer: thinking onset and
+    20, 40, 60, 80% of the thinking; then answer onset, 25% and 50% of the answer."""
+    th = {n_think * k // 5 for k in range(5)} if n_think else set()
+    return sorted(th | {n_think + 1 + t for t in checkpoint_positions(n_answer)})
+
+
 def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
     """Exact scores at every position of the variant's own text and of the original's text (thinking off).
 
@@ -341,14 +387,25 @@ def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
         forced = read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")
         units += [("forced", g) for g in forced]
     chunks = _batches(units, cfg.get("rescore", {}).get("chunk_size", 16))
+    think = cfg.get("mode") == "think"
     ckpt = d / "rescore_checkpoints"
     for n, (key, block) in enumerate(chunks):
         if not part.has(key):
             m = model.get()
             rows, dumps, index = [], [], []
             for source, g in block:
-                at = checkpoint_positions(len(g["token_ids"]))
-                r, full = m.score_continuation(text[g["prompt_id"]], g["token_ids"], lists, at)
+                if think:
+                    # one pass over thinking + closing tag + answer; each row says which segment it is in
+                    n_t, close = len(g["thinking_token_ids"]), m.tok.encode("</think>", add_special_tokens=False)[0]
+                    cont = g["thinking_token_ids"] + [close] + g["token_ids"]
+                    at = think_checkpoint_positions(n_t, len(g["token_ids"]))
+                    r, full = m.score_continuation(text[g["prompt_id"]], cont, lists, at)
+                    for x in r:
+                        x["segment"] = "thinking" if x["pos"] < n_t else "close" if x["pos"] == n_t else "answer"
+                        x["seg_pos"] = x["pos"] if x["pos"] <= n_t else x["pos"] - n_t - 1
+                else:
+                    at = checkpoint_positions(len(g["token_ids"]))
+                    r, full = m.score_continuation(text[g["prompt_id"]], g["token_ids"], lists, at)
                 rows += [{"prompt_id": g["prompt_id"], "text_source": source, **x} for x in r]
                 if at:
                     dumps.append(full)
@@ -364,10 +421,19 @@ def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
                 print(f"  [{cfg['variant_id']}] rescore {n + 1}/{len(chunks)} chunks", flush=True)
     rows = [r for key, _ in chunks for r in part.load(key)]
     # Build-step-7 check: re-scoring must reproduce the log-probability returned at sampling time.
-    own_lp = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "pos"])["logprob"]
-    diffs = [abs(r["token_logprob"] - lp) for r in rows if r["text_source"] == "own"
-             and (lp := own_lp[(r["prompt_id"], r["pos"])]) is not None and not pd.isna(lp)]
-    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max(diffs, default=0.0), "lists": sorted(lists),
+    if think:
+        # generation saved the thinking pass (ending with the closing tag when the model wrote it) and the answer pass
+        gl = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "segment", "pos"])
+        own_lp, own_tok = gl["logprob"].to_dict(), gl["token_id"].to_dict()
+        keyed = [(r, (r["prompt_id"], "answer" if r["segment"] == "answer" else "thinking", r["seg_pos"]))
+                 for r in rows if r["text_source"] == "own"]
+        diffs = [abs(r["token_logprob"] - own_lp[k]) for r, k in keyed
+                 if k in own_lp and own_tok[k] == r["token_id"] and not pd.isna(own_lp[k])]   # a forced closing tag has no generation value
+    else:
+        own_lp = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "pos"])["logprob"]
+        diffs = [abs(r["token_logprob"] - lp) for r in rows if r["text_source"] == "own"
+                 and (lp := own_lp[(r["prompt_id"], r["pos"])]) is not None and not pd.isna(lp)]
+    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max(diffs, default=0.0), "lists": sorted(lists), "n_compared_own": len(diffs),
                                           "n_checkpoint_files": len(list(ckpt.glob("*.npz"))) if ckpt.exists() else 0, **prov})
     write_parquet(d / "rescore.parquet", rows, prov)
     part.clear()

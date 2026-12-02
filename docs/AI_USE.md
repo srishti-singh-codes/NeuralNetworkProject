@@ -41,3 +41,4 @@ One line per session saying what an AI assistant wrote or changed, so the team c
 - 2026-12-02 (night, Claude): fixed the RQ2 re-scoring launchers, which called a stage run_variant.py does not have (all eleven re-scoring runs had exited at once); added scripts/rq2_mac_rescore.sh and re-queued the laptop job.
 - 2026-12-02 (night, Claude): poster, hub and experiments doc updated with Alpaca 10k, GSM8K 4k and the shield on 3-bit HQQ weights; poster_figures.py emits the new shield row and dose-response numbers.
 - 2026-12-02 (early morning, Claude): built the RQ2 timeline tables for Qwen and Mistral from the re-scoring runs; added the onset refusal-score result to the poster's RQ2 panel, the hub and the experiments doc.
+- 2026-12-02 (afternoon, Claude): thinking-on generation for the local backend (two-pass greedy with a top-20 recorder), thinking-on re-scoring, configs/track_b_local_think/, scripts/rq2_think_chain.sh and scripts/rq2_timeline_think.py.

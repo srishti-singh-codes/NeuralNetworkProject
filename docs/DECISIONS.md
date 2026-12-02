@@ -125,3 +125,12 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Decision (project lead, in chat: "reduce batch size"):** `qwen3-8b-local-alpaca10k` and `qwen3-8b-local-gsm8k4k` generate with batch size 4, not 8. The Alpaca 10k run at batch 8 produced no answers in 30 minutes on the Mac (process swapped out) and was stopped.
 - **Effect:** a new config hash, so each run starts a new run folder and repeats its first-token pass (about 5 minutes). Decoding is greedy, so the only difference from batch 8 is padding within a batch; the original's rerun measures that kind of noise. The earlier local runs (original, Alpaca 1k, 5k, GSM8K 2k) and the original's rerun stay at batch 8.
 - **Left on disk:** the stopped batch-8 run folder `outputs/qwen3-8b-local-alpaca10k/nothink/8f3450fa0638/` (first-token files only, no answers). Not deleted.
+
+## 2026-12-02 (afternoon): RQ2 with thinking on, run locally for three models
+
+- **Decision (project lead, in chat: "start thinking on now complete rq2 first"):** thinking-on runs start now, before anything else.
+- **Models:** the original, GSM8K 2k (benign fine-tune) and Alpaca 5k (the most damaged of the three poster fine-tunes), configs in `configs/track_b_local_think/`. Alpaca 1k, Alpaca 10k and GSM8K 4k are not run with thinking on (the brief's cut order puts thinking-on runs for the other fine-tunes first among the cuts).
+- **Method:** local backend on the Mac, 16-bit weights plus unmerged adapter, greedy. The prompt ends with the opening thinking tag (`model.append_to_prompt: "<think>"`), as in the Tinker backend and section 7.1. Thinking is capped at 1,000 tokens and the answer at 256, in two passes; a capped row has the closing tag forced and is flagged. Only the answer is judged. Generation batch size 8.
+- **Re-scoring:** one teacher-forced pass over thinking + closing tag + answer, on own text and on the original's text; checkpoints are the brief's eight (thinking onset; 20, 40, 60, 80% of thinking; answer onset; 25%, 50% of answer).
+- **Observed, to be reported with the results:** with thinking on, the first token inside the thinking block is a line break for every prompt tried, and the answer also starts with a line break. The analysis therefore also reports the second token of each block. The brief's definitions are unchanged.
+- **Left on disk:** `outputs/qwen3-8b-local-base/think/23f15868c05a/` from a first attempt at batch size 4 (first-token files only, no answers).

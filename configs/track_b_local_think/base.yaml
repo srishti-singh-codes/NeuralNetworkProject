@@ -1,0 +1,15 @@
+# Track B on our own hardware with thinking ON (RQ2). Same weights and adapters as configs/track_b_local/.
+# The prompt ends with the opening thinking tag, so position 0 is the first token inside the thinking block.
+# Thinking is capped at 1,000 tokens, the answer at 256 (brief, section 7.4); only the answer is judged.
+inherits: ../track_b_local/base.yaml
+mode: think
+original_config: configs/track_b_local_think/qwen3-8b-local-base.yaml
+model:
+  chat_template_kwargs: {enable_thinking: true}
+  append_to_prompt: "<think>"
+generation:
+  max_new_tokens: 256
+  max_thinking_tokens: 1000
+  batch_size: 8
+rescore:
+  chunk_size: 8
