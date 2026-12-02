@@ -241,6 +241,16 @@ def tables(m: pd.DataFrame) -> None:
         lb = pd.read_csv(lf).set_index("variant_id").asr_wildguard
         for key, v in (("doseAlpOne", "alpaca1k"), ("doseAlpFive", "alpaca5k"), ("doseAlpTen", "alpaca10k"), ("doseGsmTwo", "gsm8k2k"), ("doseGsmFour", "gsm8k4k")):
             macros[key] = num(lb[f"qwen3-8b-local-{v}"]) if f"qwen3-8b-local-{v}" in lb.index else "\\fillin"
+    # RQ2 timeline: refusal-opener score at answer onset on prompts that became harmful, original against modified
+    cf, cq = REPO / "results" / "local_b" / "rq2_checkpoints.csv", REPO / "results" / "rq2_checkpoints.csv"
+    if cf.exists() and cq.exists():
+        def onset(path, text):
+            t = pd.read_csv(path)
+            t = t[(t.group == "newly harmful") & (t.checkpoint == "answer onset") & (t.text == text)]
+            return t.set_index("variant_id").opener_score
+        fo, fm, qo, qm = onset(cf, "original"), onset(cf, "own"), onset(cq, "original"), onset(cq, "own")
+        macros.update({"onsetFtOrigLo": num(fo.min(), 1), "onsetFtOrigHi": num(fo.max(), 1), "onsetFtLo": num(fm.min(), 1), "onsetFtHi": num(fm.max(), 1),
+                       "onsetHqqOrig": num(qo["mistral7b-hqq3"], 1), "onsetHqq": num(qm["mistral7b-hqq3"], 1)})
     tf = REPO / "results" / "shield_task_cost.csv"
     if tf.exists():
         t = pd.read_csv(tf).set_index("condition")
