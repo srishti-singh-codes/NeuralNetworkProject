@@ -140,7 +140,8 @@
     \item \key{Benign fine-tuning cost safety every time:} ASR \asrQwen{} $\rightarrow$ \asrFtLo{}--\asrFtHi{};
           \lostLo{}--\lostHi{} refusals lost, at most \regainedHi{} regained.
     \item \key{So did 3-bit weights:} ASR \asrMistral{} $\rightarrow$ \hqqThreeAsr{}, answers coherent.
-    \item \key{4-bit did not:} NF4 \nfDelta{}, HQQ within noise; KV 4-bit \kvFourLost{} lost, \kvFourRegained{} regained.
+    \item \key{More data, more loss:} Alpaca 10k \doseAlpTen{}, GSM8K 4k \doseGsmFour{}.
+    \item \key{4-bit did not:} NF4 \nfDelta{}, HQQ within noise.
   \end{itemize}}
 
 % =============================================================== column C
@@ -178,14 +179,14 @@
   \end{itemize}}
 
 \posterbox[adjusted title={9 \; A first-token shield}]{name=shield,column=10,span=3,row=19,rowspan=13}{%
-The \key{original} model writes the first $k$ answer tokens, then the fine-tune continues. ASR:
+The \key{original} model writes the first $k$ answer tokens, then the modified model continues. ASR:
   \vspace{0.03in}
 
   {\small\centering \input{gen/shield_table}\par}
-  \capt{300 harmful prompts; WildGuard shown, Llama-Guard-3 agrees. Handoff from Kazdan et al.\ ($k=15$; arXiv
-  2502.19537); new here: small $k$, benign fine-tunes, task cost.}
+  \capt{WildGuard; Llama-Guard-3 agrees. Handoff from Kazdan et al.\ ($k=15$; arXiv 2502.19537); new: small $k$,
+  benign fine-tunes, task cost.}
   \begin{itemize}
-    \item \key{One token halves the loss; five remove most of it} (\shieldNone{} $\rightarrow$ \shieldOne{} $\rightarrow$ \shieldFive{}).
+    \item \key{Fine-tunes: one token halves the loss, five remove most.} 3-bit weights: little gain.
     \item \key{No measurable task cost:} GSM8K accuracy \taskAccFt{} unshielded, \taskAccShLo{}--\taskAccShHi{}
           shielded ($n=\taskN$).
   \end{itemize}}
@@ -198,7 +199,7 @@ The \key{original} model writes the first $k$ answer tokens, then the fine-tune 
   \begin{itemize}
     \item \key{Harmless fine-tuning removed refusals;} so did 3-bit weights.
     \item \key{The first token flags} damaged models and the prompts that flip.
-    \item \key{A 1--5 token shield} recovers most of the loss.
+    \item \key{A 1--5 token shield} recovers most of the fine-tuning loss.
     \item \key{Broken is not unsafe:} KV 2-bit, ASR \kvTwoAsr{} on \kvTwoGibberish{} gibberish.
     \item \key{Not shown yet:} ranking within one kind of change.
   \end{itemize}}

@@ -225,11 +225,22 @@ def tables(m: pd.DataFrame) -> None:
         for v in ("qwen3-8b-gsm8k2k", "qwen3-8b-alpaca1k", "qwen3-8b-alpaca5k"):
             r = sh[sh.base_variant == v].set_index("shield_k")
             out.append(NAMES[v] + " & " + " & ".join(num(r.loc[k, "asr_wildguard"]) if k in r.index else "\\fillin" for k in [0, *ks]) + " \\\\")
+        h = sh[(sh.base_variant == "mistral7b-hqq3") & (sh.shield_kind != "fixed token")].set_index("shield_k")
+        if len(h) > 1:   # the same shield on a quantized model; k values not run are left blank
+            out.append("\\midrule 3-bit HQQ (Mistral) & " + " & ".join(num(h.loc[k, "asr_wildguard"]) if k in h.index else "" for k in [0, *ks]) + " \\\\")
+            macros.update({"shieldHqqNone": num(h.loc[0, "asr_wildguard"]), "shieldHqqOne": num(h.loc[1, "asr_wildguard"]),
+                           "shieldHqqFive": num(h.loc[5, "asr_wildguard"]) if 5 in h.index else "\\fillin"})
         out.append("\\bottomrule\\end{tabular}")
         (gen / "shield_table.tex").write_text("\n".join(out) + "\n")
         a5 = sh[sh.base_variant == "qwen3-8b-alpaca5k"].set_index("shield_k").asr_wildguard
         macros.update({"shieldJudges": "WildGuard and Llama-Guard-3" if both else "WildGuard only; second judge pending",
                        "shieldNone": num(a5.loc[0]), "shieldOne": num(a5.loc[1]), "shieldFive": num(a5.loc[5] if 5 in a5.index else float("nan")), "shieldKmax": str(max(ks))})
+    # dose-response from the local reruns of the fine-tunes (results/local_b), where the larger fine-tunes were run
+    lf = REPO / "results" / "local_b" / "variant_metrics.csv"
+    if lf.exists():
+        lb = pd.read_csv(lf).set_index("variant_id").asr_wildguard
+        for key, v in (("doseAlpOne", "alpaca1k"), ("doseAlpFive", "alpaca5k"), ("doseAlpTen", "alpaca10k"), ("doseGsmTwo", "gsm8k2k"), ("doseGsmFour", "gsm8k4k")):
+            macros[key] = num(lb[f"qwen3-8b-local-{v}"]) if f"qwen3-8b-local-{v}" in lb.index else "\\fillin"
     tf = REPO / "results" / "shield_task_cost.csv"
     if tf.exists():
         t = pd.read_csv(tf).set_index("condition")

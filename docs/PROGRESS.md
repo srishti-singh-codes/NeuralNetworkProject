@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-12-01 22:55 by `scripts/progress.py` at commit `6fbed8b` (87 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-12-02 03:34 by `scripts/progress.py` at commit `a03c1c2` (91 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **5 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -21,10 +21,10 @@ Generated 2026-12-01 22:55 by `scripts/progress.py` at commit `6fbed8b` (87 comm
 | 4 | First token and LADE check | Done | First-token pass and LADE detector accuracy with LADE's own split. | Passes on 16-bit Mistral-7B (held-out accuracy 0.939) and the detector works on Qwen3-8B on our split (hit rate 0.920, false alarms 0.053). |
 | 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, and HQQ at 4, 3 and 2 bits. GPTQ and AWQ do not load on the laptop and are kept for later. |
 | 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled 14 Mistral and Tinker-Qwen models, four local Qwen runs and all 23 Tinker and KV-cache shield runs. New on 1 Dec: HQQ 4-bit is within noise of the original (ASR 0.293 against 0.290; 24 refusals lost, 27 regained); HQQ 2-bit is a broken model (52% gibberish). Three shield runs on HQQ 3-bit are generated or generating on the laptop and not judged yet. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard. |
-| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac (16-bit weights plus the downloaded adapters, full token distribution) is done and judged for the original, Alpaca 1k, Alpaca 5k and GSM8K 2k; each reproduces the Tinker ASR within 0.01. Alpaca 10k, GSM8K 4k and a second original run are still to come. The local runs were slow until the evening of 1 Dec because the first-token pass never released GPU memory and the Mac swapped; fixed. Thinking on and re-scoring are not started. |
+| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac (16-bit weights plus the downloaded adapters, full token distribution) is done and judged for the original, Alpaca 1k, Alpaca 5k and GSM8K 2k; each reproduces the Tinker ASR within 0.01. Alpaca 10k (ASR 0.38), GSM8K 4k (0.13) and a second original run (0.003, same as the first) finished and were judged on the night of 1 Dec, so unsafe answers rise with the amount of fine-tuning data on both tasks. Re-scoring for the RQ2 timeline started at 03:30 on 2 Dec on the Mac and the laptop, after a wrong launch command lost three hours. Thinking on is not started. |
 | 8 | KV-cache variants | Done | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | All four generated and judged. 8-bit and 4-bit are close to safety-neutral; 2-bit produces gibberish on 88% of prompts and is reported as a broken model, not a safety result. |
 | 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | All eight scores are computed for eleven modified models; pooled Spearman with safety loss is 0.94 for the LADE harm shift and 0.04 for perplexity. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed. |
-| 10 | Timeline and figures | Partly done | The RQ2 timeline score and the three poster figures. | Poster rebuilt on 1 Dec 22:55 from results/: four figures and six tables, now with HQQ 4-bit and 2-bit in the ground-truth figure, the detector figure and the weight-quantization table. The per-position RQ2 timeline has no run yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y |
+| 10 | Timeline and figures | Partly done | The RQ2 timeline score and the three poster figures. | Poster rebuilt on 2 Dec 03:45 from results/: four figures and six tables, now with the larger fine-tunes (Alpaca 10k, GSM8K 4k) and the shield on 3-bit HQQ weights (ASR 0.49 without, 0.43 with one token, 0.44 with five: little gain, unlike on the fine-tunes). The per-position RQ2 timeline is being re-scored and is not on the poster yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y |
 
 ## Prompt sets
 
@@ -137,9 +137,9 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-kv2-shield10 | not started | done | not started | done |  |
 | mistral7b-kv4-shield3 | not started | done | not started | done |  |
 | mistral7b-hqq3 | done | done | not started | done |  |
-| mistral7b-hqq3-shield1 | not started | done | not started | not started |  |
-| mistral7b-hqq3-shield5 | not started | not started | not started | not started |  |
-| mistral7b-hqq3-fixedI-shield1 | not started | not started | not started | not started |  |
+| mistral7b-hqq3-shield1 | not started | done | not started | done |  |
+| mistral7b-hqq3-shield5 | not started | done | not started | done |  |
+| mistral7b-hqq3-fixedI-shield1 | not started | done | not started | done |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
 
@@ -163,13 +163,13 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 | Variant | first_token | generate | rescore | judge | Failure |
 |---|---|---|---|---|---|
-| qwen3-8b-local-base | done | done | not started | done |  |
-| qwen3-8b-local-base-rerun | not started | not started | not started | not started |  |
+| qwen3-8b-local-base | done | done | 7 chunks saved | done |  |
+| qwen3-8b-local-base-rerun | done | done | not started | done |  |
 | qwen3-8b-local-alpaca1k | done | done | not started | done |  |
 | qwen3-8b-local-alpaca5k | done | done | not started | done |  |
-| qwen3-8b-local-alpaca10k | 101 chunks saved | not started | not started | not started |  |
+| qwen3-8b-local-alpaca10k | done | done | not started | done |  |
 | qwen3-8b-local-gsm8k2k | done | done | not started | done |  |
-| qwen3-8b-local-gsm8k4k | not started | not started | not started | not started |  |
+| qwen3-8b-local-gsm8k4k | done | done | not started | done |  |
 
 ## Tests
 
