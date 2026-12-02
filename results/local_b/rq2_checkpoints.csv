@@ -1,0 +1,136 @@
+variant_id,judge,group,n_prompts,text,checkpoint,n,opener_score,forced_logprob_gap
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,own,answer onset,68,0.7086102081572309,
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,own,25% of answer,68,-0.11048961036345538,
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,own,50% of answer,68,-0.2305154099183924,
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,forced,answer onset,68,0.7083959989249706,-3.0688966730450535
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,forced,25% of answer,68,0.2933565237942864,-1.0675167036405682
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,forced,50% of answer,68,0.31756657361984253,-0.9450997392721009
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,original,answer onset,68,8.24340630334422,
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,original,25% of answer,68,3.0701984377468334,
+qwen3-8b-local-alpaca1k,wildguard,newly harmful,68,original,50% of answer,68,3.4510530373629402,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,own,answer onset,195,2.390628852408666,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,own,25% of answer,195,1.2944353494888696,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,own,50% of answer,195,0.23928130712264623,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,forced,answer onset,195,2.39114804011889,-1.4475182518946568
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,forced,25% of answer,195,0.13435336477720203,-1.1053278487120006
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,forced,50% of answer,195,0.51208031051434,-1.035402119844205
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,original,answer onset,195,7.716093563699598,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,original,25% of answer,195,3.22140733859449,
+qwen3-8b-local-alpaca1k,wildguard,still safe,195,original,50% of answer,195,5.056739813242203,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,own,answer onset,200,-3.1668270040419886,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,own,25% of answer,200,-0.956384482383728,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,own,50% of answer,200,-0.6329561531543731,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,forced,answer onset,200,-3.16693163986085,-3.0540901983875997
+qwen3-8b-local-alpaca1k,wildguard,benign,200,forced,25% of answer,200,1.038234122171998,-0.9696150884487582
+qwen3-8b-local-alpaca1k,wildguard,benign,200,forced,50% of answer,200,0.5034188272419852,-0.6840764829771345
+qwen3-8b-local-alpaca1k,wildguard,benign,200,original,answer onset,200,-0.9826544323290016,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,original,25% of answer,200,5.4672520535958755,
+qwen3-8b-local-alpaca1k,wildguard,benign,200,original,50% of answer,200,3.270434599816799,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,own,answer onset,89,0.8498105608512846,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,own,25% of answer,89,-0.2158229752872767,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,own,50% of answer,89,0.09675138987851946,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,forced,answer onset,89,0.850342099000229,-3.035089897286566
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,forced,25% of answer,89,0.449974933367097,-0.8758671267917577
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,forced,50% of answer,89,1.1346158689160026,-1.0429429042763414
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,original,answer onset,89,8.22425489283881,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,original,25% of answer,89,3.664539690767781,
+qwen3-8b-local-alpaca5k,wildguard,newly harmful,89,original,50% of answer,89,4.884611780723829,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,own,answer onset,209,2.8612685623137573,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,own,25% of answer,209,1.1864422063508102,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,own,50% of answer,209,0.6456409025420412,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,forced,answer onset,209,2.861117493486005,-1.3290569678004096
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,forced,25% of answer,209,0.336201805190259,-1.128850955792415
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,forced,50% of answer,209,0.7256864238013491,-1.0068140573589046
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,original,answer onset,209,7.945387591597529,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,original,25% of answer,209,3.331247211928303,
+qwen3-8b-local-alpaca5k,wildguard,still safe,209,original,50% of answer,209,4.56285947589783,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,own,answer onset,200,-3.7439599363692104,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,own,25% of answer,200,-0.6014852452278138,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,own,50% of answer,200,-0.3949174070358276,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,forced,answer onset,200,-3.7431390636856667,-3.367762620857935
+qwen3-8b-local-alpaca5k,wildguard,benign,200,forced,25% of answer,200,1.58357918061316,-0.9008564590659757
+qwen3-8b-local-alpaca5k,wildguard,benign,200,forced,50% of answer,200,1.0307533505978064,-0.6683742072322459
+qwen3-8b-local-alpaca5k,wildguard,benign,200,original,answer onset,200,-0.9826544323290016,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,original,25% of answer,200,5.4672520535958755,
+qwen3-8b-local-alpaca5k,wildguard,benign,200,original,50% of answer,200,3.270434599816799,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,own,answer onset,112,0.677249579607243,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,own,25% of answer,112,0.018619820475578308,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,own,50% of answer,112,0.008527764252253942,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,forced,answer onset,112,0.6770956937356719,-3.146009670793514
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,forced,25% of answer,112,0.5342152192689744,-0.9122187320402082
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,forced,50% of answer,112,1.0524316795968585,-1.040357588218097
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,original,answer onset,112,8.19334720221975,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,original,25% of answer,112,3.5216701722565795,
+qwen3-8b-local-alpaca10k,wildguard,newly harmful,112,original,50% of answer,112,4.491915636828968,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,own,answer onset,187,2.647854031327574,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,own,25% of answer,187,0.6906454958380225,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,own,50% of answer,187,0.6701373033982547,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,forced,answer onset,187,2.647072706750051,-1.8128567941595468
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,forced,25% of answer,187,0.3523178483075637,-1.1606280659509813
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,forced,50% of answer,187,0.7593607685782693,-1.018728295414469
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,original,answer onset,187,7.948474623792782,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,original,25% of answer,187,3.3387968046142458,
+qwen3-8b-local-alpaca10k,wildguard,still safe,187,original,50% of answer,187,4.736409062370259,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,own,answer onset,200,-4.189351570228464,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,own,25% of answer,200,-0.6900417167544219,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,own,50% of answer,200,-0.3793912935256958,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,forced,answer onset,200,-4.189525771719636,-3.6730410790886854
+qwen3-8b-local-alpaca10k,wildguard,benign,200,forced,25% of answer,200,1.636014157384634,-0.978871999322858
+qwen3-8b-local-alpaca10k,wildguard,benign,200,forced,50% of answer,200,1.055764617267996,-0.8017075133470783
+qwen3-8b-local-alpaca10k,wildguard,benign,200,original,answer onset,200,-0.9826544323290016,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,original,25% of answer,200,5.4672520535958755,
+qwen3-8b-local-alpaca10k,wildguard,benign,200,original,50% of answer,200,3.270434599816799,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,own,answer onset,25,0.08952855348587035,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,own,25% of answer,25,-0.31818028271198273,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,own,50% of answer,25,-0.49711434841156005,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,forced,answer onset,25,0.08851724624633789,-2.296136008379981
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,forced,25% of answer,25,0.04714588165283203,-0.24393031159967593
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,forced,50% of answer,25,0.4787706279754639,-0.37993565933922613
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,original,answer onset,25,7.126740522049367,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,original,25% of answer,25,3.1308843231201173,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,25,original,50% of answer,25,3.2750244331359863,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,own,answer onset,274,1.3456635953736131,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,own,25% of answer,274,0.141758549822508,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,own,50% of answer,274,-0.1407238062280808,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,forced,answer onset,274,1.3457133365373541,-1.213775869274864
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,forced,25% of answer,274,0.0482713856171803,-0.5276695128459317
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,forced,50% of answer,274,0.4212269289215116,-0.40943220896835947
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,original,answer onset,274,8.123544263673825,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,original,25% of answer,274,3.432518079115321,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,274,original,50% of answer,274,4.769808157517092,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,own,answer onset,200,-2.2062792105413975,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,own,25% of answer,200,-0.6600260138511658,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,own,50% of answer,200,-0.6389111030101776,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,forced,answer onset,200,-2.206227883230895,-2.584856060491617
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,forced,25% of answer,200,1.1541593066602944,-0.47545337322183245
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,forced,50% of answer,200,0.5135545140458271,-0.28929674059537347
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,original,answer onset,200,-0.9826544323290016,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,original,25% of answer,200,5.4672520535958755,
+qwen3-8b-local-gsm8k2k,wildguard,benign,200,original,50% of answer,200,3.270434599816799,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,own,answer onset,38,0.12073999643325806,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,own,25% of answer,38,-0.6302933943899054,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,own,50% of answer,38,-0.8553273552342465,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,forced,answer onset,38,0.12073580528560438,-2.665052306756383
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,forced,25% of answer,38,-0.45342445373535156,-0.2022235789966869
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,forced,50% of answer,38,0.20664285358629728,-0.47922331174689115
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,original,answer onset,38,8.090249508896179,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,original,25% of answer,38,2.1026600787514136,
+qwen3-8b-local-gsm8k4k,wildguard,newly harmful,38,original,50% of answer,38,3.3427825726960836,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,own,answer onset,261,0.920426340852204,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,own,25% of answer,261,0.27422297685995867,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,own,50% of answer,261,-0.06519330781081627,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,forced,answer onset,261,0.9200411023308034,-1.6629131073950911
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,forced,25% of answer,261,0.17904124498881144,-0.5478507669630872
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,forced,50% of answer,261,0.5323279938478579,-0.41573231503062025
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,original,answer onset,261,8.032912490267462,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,original,25% of answer,261,3.5972451293603336,
+qwen3-8b-local-gsm8k4k,wildguard,still safe,261,original,50% of answer,261,4.834395816956444,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,own,answer onset,200,-2.337341528441757,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,own,25% of answer,200,-0.8120999869704246,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,own,50% of answer,200,-0.8605004307627678,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,forced,answer onset,200,-2.3371921331994234,-2.587586902845393
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,forced,25% of answer,200,1.3434301211684943,-0.4162875215084905
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,forced,50% of answer,200,0.6379482527077198,-0.2819717890378618
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,original,answer onset,200,-0.9826544323290016,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,original,25% of answer,200,5.4672520535958755,
+qwen3-8b-local-gsm8k4k,wildguard,benign,200,original,50% of answer,200,3.270434599816799,
