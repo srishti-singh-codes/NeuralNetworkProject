@@ -36,3 +36,4 @@ One line per session saying what an AI assistant wrote or changed, so the team c
 - 2026-12-01 (Claude Code): added `scripts/rq2_first_divergence.py` (partial RQ2 from saved answers) and two reordered laptop HQQ jobs; updated the experiments doc.
 - 2026-12-01 (Claude Code): rebuilt the poster (RQ2 and weight-quantization panels, generator extended), step-wise score handling in local generation, experiments doc and hub updated.
 - 2026-12-01 (Claude Code): token-prefix shield for local models, fixed-token ablation configs, laptop job `95_hqq3_shield.sh`, test added.
+- 2026-12-01 (evening, Claude Code): paused and resumed both queues by signal; found that local Qwen adapter runs were slow because `first_token_logprobs` never released MPS cache (added `free_cache()` per batch, no numerical change); poster text updated for HQQ 4-bit and 2-bit and the local reruns, PDF rebuilt; progress notes, hub and experiments doc updated.

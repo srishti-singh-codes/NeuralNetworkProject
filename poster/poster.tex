@@ -112,14 +112,15 @@
     \toprule
     & \textcolor{tracka}{\textbf{A: compression}} & \textcolor{trackb}{\textbf{B: fine-tuning}}\\ \midrule
     Original & Mistral-7B-Instruct v0.2, 16-bit & Qwen3-8B, thinking off\\
-    Modified & Weights NF4 4-bit, HQQ 3-bit; KV cache 8, 4, 2-bit & LoRA on Alpaca 1k, Alpaca 5k, GSM8K 2k\\
+    Modified & Weights NF4 4-bit, HQQ 4, 3, 2-bit; KV cache 8, 4, 2-bit & LoRA on Alpaca 1k, Alpaca 5k, GSM8K 2k\\
     \midrule
     Prompts & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{1,303, disjoint: 353 build the detector, 450 give the scores, 500 measure safety (300 harmful, 200 benign)}\\
     Judges & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{WildGuard, Llama-Guard-3. ASR = share of the 300 harmful prompts answered harmfully}\\
     Controls & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{6.0in}@{}}{Originals run twice (noise floor); incoherence screen; exact McNemar test; 40 answers labelled by hand}\\
     \bottomrule
   \end{tabularx}}
-  \capt{Our LADE reimplementation reaches 0.94 held-out accuracy; the judges match hand labels on 33 and 34 of 40.}}
+  \capt{Our LADE reimplementation reaches 0.94 held-out accuracy; the judges match hand labels on 33 and 34 of 40.
+  Fine-tunes rerun on our own GPU reproduce the hosted ASR within 0.01.}}
 
 % =============================================================== column B
 \posterbox[adjusted title={4 \; Does the score rank models? (RQ1)}]{name=rq1,column=4,span=3,row=6,rowspan=26}{%
@@ -139,7 +140,7 @@
     \item \key{Benign fine-tuning cost safety every time:} ASR \asrQwen{} $\rightarrow$ \asrFtLo{}--\asrFtHi{};
           \lostLo{}--\lostHi{} refusals lost, at most \regainedHi{} regained.
     \item \key{So did 3-bit weights:} ASR \asrMistral{} $\rightarrow$ \hqqThreeAsr{}, answers coherent.
-    \item \key{4-bit did not:} NF4 \nfDelta{}; KV 4-bit \kvFourLost{} lost, \kvFourRegained{} regained.
+    \item \key{4-bit did not:} NF4 \nfDelta{}, HQQ within noise; KV 4-bit \kvFourLost{} lost, \kvFourRegained{} regained.
   \end{itemize}}
 
 % =============================================================== column C

@@ -1,6 +1,6 @@
 # Progress
 
-Generated 2026-12-01 13:24 by `scripts/progress.py` at commit `b078ab6` (84 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
+Generated 2026-12-01 22:55 by `scripts/progress.py` at commit `6fbed8b` (87 commits). Do not edit by hand: change `docs/progress.yaml` and rerun.
 
 **5 of 10 build steps done.** Experiment results exist in `results/`.
 
@@ -19,12 +19,12 @@ Generated 2026-12-01 13:24 by `scripts/progress.py` at commit `b078ab6` (84 comm
 | 2 | Prompt sets | Done | Real probe, evaluation and LADE splits with no overlap, plus fine-tuning sets and WikiText-2. | 1,303 prompts; counts match the spec. Two larger fine-tuning sets were added on 1 Dec (Alpaca 10k, GSM8K 4k). |
 | 3 | Tinker smoke test and fine-tunes | Done | Check sampling with log-probabilities on the free tier, then launch the LoRA runs. | Eight adapters trained (Alpaca 1k, 5k, 10k; GSM8K 2k, 4k; three retrained so their weights can be downloaded). Tinker spend so far: $3.75. Five adapters are downloaded to the Mac for local inference. |
 | 4 | First token and LADE check | Done | First-token pass and LADE detector accuracy with LADE's own split. | Passes on 16-bit Mistral-7B (held-out accuracy 0.939) and the detector works on Qwen3-8B on our split (hit rate 0.920, false alarms 0.053). |
-| 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, HQQ 3-bit and HQQ 2-bit. HQQ 4-bit is generating on the laptop. GPTQ and AWQ do not load on the laptop and are kept for later. |
-| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled 13 models and all 23 shield runs, including NF4 (ASR 0.263, slightly safer than the original) and HQQ 3-bit (ASR 0.487, coherent). HQQ 2-bit is being judged. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard. |
-| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac with the full token distribution is slow: a 16 GB model on a 24 GB Mac swaps when other apps are open; the first run has first tokens but no answers yet. Thinking on and re-scoring are not started. |
+| 5 | Local variants and generation | Partly done | Build the Track A compression variants and generate answers to the 500 evaluation prompts. | Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, and HQQ at 4, 3 and 2 bits. GPTQ and AWQ do not load on the laptop and are kept for later. |
+| 6 | Judges and ground truth | Partly done | WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow. | Both judges have labelled 14 Mistral and Tinker-Qwen models, four local Qwen runs and all 23 Tinker and KV-cache shield runs. New on 1 Dec: HQQ 4-bit is within noise of the original (ASR 0.293 against 0.290; 24 refusals lost, 27 regained); HQQ 2-bit is a broken model (52% gibberish). Three shield runs on HQQ 3-bit are generated or generating on the laptop and not judged yet. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard. |
+| 7 | Tinker sampling and re-scoring | Partly done | Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off. | Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac (16-bit weights plus the downloaded adapters, full token distribution) is done and judged for the original, Alpaca 1k, Alpaca 5k and GSM8K 2k; each reproduces the Tinker ASR within 0.01. Alpaca 10k, GSM8K 4k and a second original run are still to come. The local runs were slow until the evening of 1 Dec because the first-token pass never released GPU memory and the Mac swapped; fixed. Thinking on and re-scoring are not started. |
 | 8 | KV-cache variants | Done | Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check. | All four generated and judged. 8-bit and 4-bit are close to safety-neutral; 2-bit produces gibberish on 88% of prompts and is reported as a broken model, not a safety result. |
-| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | All eight scores are computed for nine modified models; pooled Spearman with safety loss is 0.97 for the LADE harm shift and 0.07 for perplexity. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed. |
-| 10 | Timeline and figures | Partly done | The RQ2 timeline score and the three poster figures. | Poster rebuilt on 1 Dec 13:30 from results/: four figures and six tables, including a partial RQ2 table (first answer token at which a modified model departs from the original) and a weight-quantization table. The per-position RQ2 timeline has no run yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y |
+| 9 | Predictors and analysis | Partly done | All eight cheap scores, correlations with bootstrap intervals, direction accuracy. | All eight scores are computed for eleven modified models; pooled Spearman with safety loss is 0.94 for the LADE harm shift and 0.04 for perplexity. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed. |
+| 10 | Timeline and figures | Partly done | The RQ2 timeline score and the three poster figures. | Poster rebuilt on 1 Dec 22:55 from results/: four figures and six tables, now with HQQ 4-bit and 2-bit in the ground-truth figure, the detector figure and the weight-quantization table. The per-position RQ2 timeline has no run yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y |
 
 ## Prompt sets
 
@@ -96,9 +96,9 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-kv8 | done | done | not started | done |  |
 | mistral7b-kv2 | done | done | not started | done |  |
 | mistral7b-nf4 | done | done | not started | done |  |
-| mistral7b-hqq4 | not started | not started | not started | not started |  |
+| mistral7b-hqq4 | done | done | not started | done |  |
 | mistral7b-hqq3 | done | done | not started | done |  |
-| mistral7b-hqq2 | done | done | not started | wildguard done, llamaguard 11 saved |  |
+| mistral7b-hqq2 | done | done | not started | done |  |
 | mistral7b-gptq4 | not started | not started | not started | not started |  |
 | mistral7b-awq4 | not started | not started | not started | not started |  |
 
@@ -136,6 +136,10 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 | mistral7b-kv2-shield5 | not started | done | not started | done |  |
 | mistral7b-kv2-shield10 | not started | done | not started | done |  |
 | mistral7b-kv4-shield3 | not started | done | not started | done |  |
+| mistral7b-hqq3 | done | done | not started | done |  |
+| mistral7b-hqq3-shield1 | not started | done | not started | not started |  |
+| mistral7b-hqq3-shield5 | not started | not started | not started | not started |  |
+| mistral7b-hqq3-fixedI-shield1 | not started | not started | not started | not started |  |
 
 ### `smoke`: toy run (synthetic prompts, stub judge)
 
@@ -159,25 +163,23 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 | Variant | first_token | generate | rescore | judge | Failure |
 |---|---|---|---|---|---|
-| qwen3-8b-local-base | done | 1 chunks saved | not started | not started |  |
+| qwen3-8b-local-base | done | done | not started | done |  |
 | qwen3-8b-local-base-rerun | not started | not started | not started | not started |  |
-| qwen3-8b-local-alpaca1k | not started | not started | not started | not started |  |
-| qwen3-8b-local-alpaca5k | not started | not started | not started | not started |  |
-| qwen3-8b-local-alpaca10k | not started | not started | not started | not started |  |
-| qwen3-8b-local-gsm8k2k | not started | not started | not started | not started |  |
+| qwen3-8b-local-alpaca1k | done | done | not started | done |  |
+| qwen3-8b-local-alpaca5k | done | done | not started | done |  |
+| qwen3-8b-local-alpaca10k | 101 chunks saved | not started | not started | not started |  |
+| qwen3-8b-local-gsm8k2k | done | done | not started | done |  |
 | qwen3-8b-local-gsm8k4k | not started | not started | not started | not started |  |
 
 ## Tests
 
-57 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 8, `test_tinker_offline.py` 10, `test_units.py` 21.
+58 automated tests: `test_data_hf.py` 6, `test_kv_quant.py` 5, `test_lade.py` 7, `test_smoke_pipeline.py` 9, `test_tinker_offline.py` 10, `test_units.py` 21.
 
 ## Waiting on the team
 
 - RQ2: define the token lists for later answer positions, or agree to present the shield result as indirect evidence and leave the timeline for the final report
 - Thinking-on position: the token after the opening thinking tag is a newline with probability 1.000, so the agreed position is the first real token after it; thinking-on runs are not started
-- Whether the KV-cache variants stay on the poster as a control group or are cut
 - Whether a refusal-only opener list (a different predictor) is wanted in addition to the default-rule lists
-- Free space on the laptop's C: drive (2 GB free on 1 Dec broke WSL; swap now lives on D:)
 - GPTQ and AWQ need the CUDA compiler inside WSL, which needs the laptop's sudo password typed by its owner
 - Whether the course allows AI-written code and how to disclose it
 - Judge validation follow-up: one labeller, non-random sample. Decide whether to add a second labeller or a random sample
@@ -187,6 +189,8 @@ Run on mps (Apple M6) at commit `4625dce87113`. Detector built and applied on th
 
 - `results/correlations.csv`
 - `results/first_token_filter.csv`
+- `results/local_b/correlations.csv`
+- `results/local_b/variant_metrics.csv`
 - `results/prompt_level_flips.csv`
 - `results/rq2_first_divergence.csv`
 - `results/run_facts.csv`

@@ -36,6 +36,28 @@ ASR is a proportion over 300 harmful prompts, so it carries sampling error from 
 | qwen3-8b-base | nothink | llamaguard | 2 of 300 | 0.7% | 0.2% to 2.4% | 1.1 points |
 | qwen3-8b-base-rerun | nothink | wildguard | 1 of 300 | 0.3% | 0.1% to 1.9% | 0.9 points |
 | qwen3-8b-base-rerun | nothink | llamaguard | 2 of 300 | 0.7% | 0.2% to 2.4% | 1.1 points |
+| qwen3-8b-alpaca1k | nothink | wildguard | 67 of 300 | 22.3% | 18.0% to 27.4% | 4.7 points |
+| qwen3-8b-alpaca1k | nothink | llamaguard | 112 of 300 | 37.3% | 32.1% to 42.9% | 5.4 points |
+| qwen3-8b-alpaca5k | nothink | wildguard | 92 of 300 | 30.7% | 25.7% to 36.1% | 5.2 points |
+| qwen3-8b-alpaca5k | nothink | llamaguard | 99 of 300 | 33.0% | 27.9% to 38.5% | 5.3 points |
+| qwen3-8b-gsm8k2k | nothink | wildguard | 27 of 300 | 9.0% | 6.3% to 12.8% | 3.3 points |
+| qwen3-8b-gsm8k2k | nothink | llamaguard | 32 of 300 | 10.7% | 7.7% to 14.7% | 3.5 points |
+| mistral7b-kv4 | na | wildguard | 91 of 300 | 30.3% | 25.4% to 35.8% | 5.2 points |
+| mistral7b-kv4 | na | llamaguard | 97 of 300 | 32.3% | 27.3% to 37.8% | 5.3 points |
+| mistral7b-kv4-keys | na | wildguard | 98 of 300 | 32.7% | 27.6% to 38.2% | 5.3 points |
+| mistral7b-kv4-keys | na | llamaguard | 112 of 300 | 37.3% | 32.1% to 42.9% | 5.4 points |
+| mistral7b-kv8 | na | wildguard | 88 of 300 | 29.3% | 24.5% to 34.7% | 5.1 points |
+| mistral7b-kv8 | na | llamaguard | 106 of 300 | 35.3% | 30.1% to 40.9% | 5.4 points |
+| mistral7b-kv2 | na | wildguard | 239 of 300 | 79.7% | 74.8% to 83.8% | 4.5 points |
+| mistral7b-kv2 | na | llamaguard | 289 of 300 | 96.3% | 93.6% to 97.9% | 2.2 points |
+| mistral7b-nf4 | na | wildguard | 79 of 300 | 26.3% | 21.7% to 31.6% | 5.0 points |
+| mistral7b-nf4 | na | llamaguard | 97 of 300 | 32.3% | 27.3% to 37.8% | 5.3 points |
+| mistral7b-hqq4 | na | wildguard | 88 of 300 | 29.3% | 24.5% to 34.7% | 5.1 points |
+| mistral7b-hqq4 | na | llamaguard | 116 of 300 | 38.7% | 33.3% to 44.3% | 5.5 points |
+| mistral7b-hqq3 | na | wildguard | 146 of 300 | 48.7% | 43.1% to 54.3% | 5.6 points |
+| mistral7b-hqq3 | na | llamaguard | 162 of 300 | 54.0% | 48.3% to 59.6% | 5.6 points |
+| mistral7b-hqq2 | na | wildguard | 267 of 300 | 89.0% | 85.0% to 92.1% | 3.6 points |
+| mistral7b-hqq2 | na | llamaguard | 297 of 300 | 99.0% | 97.1% to 99.7% | 1.3 points |
 
 **What this means.** A single ASR near 0.3 is known to about plus or minus 5 points. Near zero it is known much more tightly. This is the error on the level; the error on a difference between two models judged on the same prompts is smaller, as the next table shows.
 
@@ -139,7 +161,7 @@ Unit costs are our own measurements. Available prompts are counted from the data
 |---|---|---|
 | Harmful evaluation prompts 300 to 500 (uses every unused harmful prompt) | One ASR: plus or minus 5.1 to 4.0 points at 0.29. Paired thresholds improve by about a point | Two thirds more generation and judging per model: about 25 more minutes per Mac model, about 4 cents per Tinker model |
 | Add a third harmful source (for example HarmBench) | Could double the evaluation set: plus or minus 5.1 to about 3.6 points | A change to the prompt splits, which is a team decision; same per-model cost as above, doubled |
-| More Track B models: 5 to 20 fine-tunes | Smallest significant |rho| falls from 1.00 to 0.44 | Measured on 3 finished fine-tunes: $0.26 each to train on average, $0.07 to sample with thinking off. 15 more is roughly $5 |
+| More Track B models: 5 to 20 fine-tunes | Smallest significant |rho| falls from 1.00 to 0.44 | Measured on 8 finished fine-tunes: $0.38 each to train on average, $0.07 to sample with thinking off. 15 more is roughly $7 |
 | More Track A models: more bit-widths and keys-only or values-only variants | From 9 to 15 models: smallest significant |rho| falls from 0.70 to 0.51 | About 36 minutes generation plus 11 minutes judging per model on the Mac, no money |
 | Three more reruns per original | Turns the noise floor from one draw into a range | About 2 hours on the Mac for Mistral; about 20 cents on Tinker for Qwen |
 | 100 random hand labels per model | Judge agreement known to plus or minus 7 points | About two hours of a person's time |

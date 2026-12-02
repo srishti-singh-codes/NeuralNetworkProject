@@ -197,6 +197,8 @@ class LocalModel:
             enc = self._encode([self.render(t) for t in texts[i:i + batch_size]])
             logits = self.model(**enc).logits[:, -1, :].float()
             out.append(torch.log_softmax(logits, dim=-1).cpu().numpy())
+            del enc, logits
+            self.free_cache()   # without this the MPS cache grows with every new prompt length until the Mac swaps
         return np.concatenate(out, axis=0)
 
     @torch.no_grad()

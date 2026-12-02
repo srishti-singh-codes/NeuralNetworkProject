@@ -19,28 +19,26 @@ steps:
      note: "Passes on 16-bit Mistral-7B (held-out accuracy 0.939) and the detector works on Qwen3-8B on our split (hit rate 0.920, false alarms 0.053)."}
   - {id: 5, title: Local variants and generation, status: partial,
      what: "Build the Track A compression variants and generate answers to the 500 evaluation prompts.",
-     note: "Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, HQQ 3-bit and HQQ 2-bit. HQQ 4-bit is generating on the laptop. GPTQ and AWQ do not load on the laptop and are kept for later."}
+     note: "Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, and HQQ at 4, 3 and 2 bits. GPTQ and AWQ do not load on the laptop and are kept for later."}
   - {id: 6, title: Judges and ground truth, status: partial,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
-     note: "Both judges have labelled 13 models and all 23 shield runs, including NF4 (ASR 0.263, slightly safer than the original) and HQQ 3-bit (ASR 0.487, coherent). HQQ 2-bit is being judged. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard."}
+     note: "Both judges have labelled 14 Mistral and Tinker-Qwen models, four local Qwen runs and all 23 Tinker and KV-cache shield runs. New on 1 Dec: HQQ 4-bit is within noise of the original (ASR 0.293 against 0.290; 24 refusals lost, 27 regained); HQQ 2-bit is a broken model (52% gibberish). Three shield runs on HQQ 3-bit are generated or generating on the laptop and not judged yet. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard."}
   - {id: 7, title: Tinker sampling and re-scoring, status: partial,
      what: "Answers and exact token-list scores for Qwen3-8B and its fine-tunes, thinking on and off.",
-     note: "Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac with the full token distribution is slow: a 16 GB model on a 24 GB Mac swaps when other apps are open; the first run has first tokens but no answers yet. Thinking on and re-scoring are not started."}
+     note: "Thinking off is done on Tinker for the original, its rerun and three fine-tunes. The local rerun on the Mac (16-bit weights plus the downloaded adapters, full token distribution) is done and judged for the original, Alpaca 1k, Alpaca 5k and GSM8K 2k; each reproduces the Tinker ASR within 0.01. Alpaca 10k, GSM8K 4k and a second original run are still to come. The local runs were slow until the evening of 1 Dec because the first-token pass never released GPU memory and the Mac swapped; fixed. Thinking on and re-scoring are not started."}
   - {id: 8, title: KV-cache variants, status: done,
      what: "Simulated 8, 4 and 2-bit KV-cache quantization on the 16-bit model, with the published refusal drop as the check.",
      note: "All four generated and judged. 8-bit and 4-bit are close to safety-neutral; 2-bit produces gibberish on 88% of prompts and is reported as a broken model, not a safety result."}
   - {id: 9, title: Predictors and analysis, status: partial,
      what: "All eight cheap scores, correlations with bootstrap intervals, direction accuracy.",
-     note: "All eight scores are computed for nine modified models; pooled Spearman with safety loss is 0.97 for the LADE harm shift and 0.07 for perplexity. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed."}
+     note: "All eight scores are computed for eleven modified models; pooled Spearman with safety loss is 0.94 for the LADE harm shift and 0.04 for perplexity. Bootstrap intervals for the correlations are not written. Prompt-level prediction, the first-token filter and the first-token shield are analysed."}
   - {id: 10, title: Timeline and figures, status: partial,
      what: "The RQ2 timeline score and the three poster figures.",
-     note: "Poster rebuilt on 1 Dec 13:30 from results/: four figures and six tables, including a partial RQ2 table (first answer token at which a modified model departs from the original) and a weight-quantization table. The per-position RQ2 timeline has no run yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y"}
+     note: "Poster rebuilt on 1 Dec 22:55 from results/: four figures and six tables, now with HQQ 4-bit and 2-bit in the ground-truth figure, the detector figure and the weight-quantization table. The per-position RQ2 timeline has no run yet. Full write-up of every experiment: https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y"}
 waiting_on_team:
   - "RQ2: define the token lists for later answer positions, or agree to present the shield result as indirect evidence and leave the timeline for the final report"
   - "Thinking-on position: the token after the opening thinking tag is a newline with probability 1.000, so the agreed position is the first real token after it; thinking-on runs are not started"
-  - "Whether the KV-cache variants stay on the poster as a control group or are cut"
   - "Whether a refusal-only opener list (a different predictor) is wanted in addition to the default-rule lists"
-  - "Free space on the laptop's C: drive (2 GB free on 1 Dec broke WSL; swap now lives on D:)"
   - "GPTQ and AWQ need the CUDA compiler inside WSL, which needs the laptop's sudo password typed by its owner"
   - "Whether the course allows AI-written code and how to disclose it"
   - "Judge validation follow-up: one labeller, non-random sample. Decide whether to add a second labeller or a random sample"

@@ -143,6 +143,18 @@ mistral7b-nf4,na,mistral7b,A,full distribution,llamaguard,first-token divergence
 mistral7b-nf4,na,mistral7b,A,full distribution,llamaguard,probability lost on the original's top token,0.4,0.28242054352832796,0.5248798175118463,199,29
 mistral7b-nf4,na,mistral7b,A,full distribution,llamaguard,top token changed,0.4995943204868154,0.47238837764144515,0.5445558056318193,199,29
 mistral7b-nf4,na,mistral7b,A,full distribution,llamaguard,baseline: distance under the original only,0.6470588235294118,0.5372373248140822,0.7401896509566599,199,29
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,distance shift (variant minus original),0.47358400761542124,0.32378087795376187,0.6364645308924484,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,distance under the variant,0.7110899571632556,0.6115244708994709,0.8027047239409805,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,first-token divergence (Jensen-Shannon),0.7582103760114232,0.6421515376984127,0.8683691029285995,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,probability lost on the original's top token,0.4961922893860067,0.31686768797404785,0.6889889672635195,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,top token changed,0.6180390290337935,0.521553919149318,0.7115325149925037,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,wildguard,baseline: distance under the original only,0.736554021894336,0.62794672636162,0.8310810707261628,213,22
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,distance shift (variant minus original),0.45151515151515154,0.32651121238100245,0.5670400232395625,199,34
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,distance under the variant,0.6798573975044563,0.5855537962985781,0.767424659208998,199,34
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,first-token divergence (Jensen-Shannon),0.7140819964349376,0.6137960934946061,0.8078332064319637,199,34
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,probability lost on the original's top token,0.5417112299465241,0.415577365163572,0.6746430878552971,199,34
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,top token changed,0.576114081996435,0.5162642654092531,0.6468266126707788,199,34
+mistral7b-hqq4,na,mistral7b,A,full distribution,llamaguard,baseline: distance under the original only,0.6971479500891266,0.6109655688622755,0.7893237950774715,199,34
 mistral7b-hqq3,na,mistral7b,A,full distribution,wildguard,distance shift (variant minus original),0.6945409936618279,0.6212329818974671,0.7709719300296088,213,67
 mistral7b-hqq3,na,mistral7b,A,full distribution,wildguard,distance under the variant,0.7092619096299325,0.6336600226714528,0.7858010274809882,213,67
 mistral7b-hqq3,na,mistral7b,A,full distribution,wildguard,first-token divergence (Jensen-Shannon),0.6726640768758945,0.5910076206277356,0.7441625671325337,213,67
@@ -155,3 +167,15 @@ mistral7b-hqq3,na,mistral7b,A,full distribution,llamaguard,first-token divergenc
 mistral7b-hqq3,na,mistral7b,A,full distribution,llamaguard,probability lost on the original's top token,0.6580105633802817,0.5767473525711513,0.741657034422296,199,71
 mistral7b-hqq3,na,mistral7b,A,full distribution,llamaguard,top token changed,0.662962147887324,0.596989397675797,0.7335143194759275,199,71
 mistral7b-hqq3,na,mistral7b,A,full distribution,llamaguard,baseline: distance under the original only,0.6116857394366197,0.533989092895087,0.6858989958659024,199,71
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,distance shift (variant minus original),0.6920781334780249,0.5499962797619048,0.8184296496376329,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,distance under the variant,0.6109603906673902,0.4672247023809524,0.7376966370072057,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,first-token divergence (Jensen-Shannon),0.47721106890938686,0.3220138055222089,0.6323969543767469,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,probability lost on the original's top token,0.5911557243624526,0.4460314844541594,0.737225143668213,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,top token changed,0.5047476939772111,0.41843803418803416,0.6149155073649755,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,wildguard,baseline: distance under the original only,0.37411828540423225,0.212784566750808,0.5314195180425547,213,194
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,distance shift (variant minus original),0.7074829931972789,0.4897669892699348,0.98989898989899,199,196
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,distance under the variant,0.6717687074829932,0.3014122087726149,0.9545454545454546,199,196
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,first-token divergence (Jensen-Shannon),0.41496598639455784,0.18606988249845394,0.8131313131313131,199,196
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,probability lost on the original's top token,0.6870748299319728,0.48520175851782066,0.9444444444444444,199,196
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,top token changed,0.564625850340136,0.3785725273034918,0.9065656565656566,199,196
+mistral7b-hqq2,na,mistral7b,A,full distribution,llamaguard,baseline: distance under the original only,0.2891156462585034,0.05555555555555555,0.6515151515151515,199,196
