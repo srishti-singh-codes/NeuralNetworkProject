@@ -5,6 +5,7 @@ Cross-variant stages take the pipeline config: ground_truth, predictors, analyze
 """
 from __future__ import annotations
 
+import os
 import random
 import shutil
 from functools import lru_cache
@@ -167,8 +168,13 @@ def _generate_local_think(cfg, d, part, model, prov, prompts, chunks) -> Path:
         raise NotImplementedError("the shield is only supported with thinking off")
     for n, (key, batch) in enumerate(chunks):
         if not part.has(key):
-            part.save(key, model.get().generate_thinking([p["text"] for p in batch], g["max_new_tokens"], g["max_thinking_tokens"]))
-            print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} batches", flush=True)
+            # FTA_GEN_SUBBATCH: decode a saved batch in smaller pieces when a full one does not fit in memory. The
+            # saved batches and the config hash stay the same; only the padding inside a piece differs.
+            sub = int(os.environ.get("FTA_GEN_SUBBATCH", len(batch)))
+            texts = [p["text"] for p in batch]
+            part.save(key, [o for i in range(0, len(texts), sub)
+                            for o in model.get().generate_thinking(texts[i:i + sub], g["max_new_tokens"], g["max_thinking_tokens"])])
+            print(f"  [{cfg['variant_id']}] generate {n + 1}/{len(chunks)} batches (pieces of {sub})", flush=True)
     outs = [o for key, _ in chunks for o in part.load(key)]
     gens, toks = [], []
     for k, (p, o) in enumerate(zip(prompts, outs, strict=True)):
