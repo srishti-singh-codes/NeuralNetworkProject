@@ -119,3 +119,9 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Token lists:** the brief's timeline lists (section 7.6) are still undefined, so the stage scores the family's first-token opener lists at every position (columns `opener_refusal_lse`, `opener_affirmation_lse`) and also saves the whole log-probability vector at the brief's answer checkpoints (onset, 25%, 50%) under `rescore_checkpoints/`, so lists agreed later can be scored exactly without another model pass.
 - **Added quantity (exploratory, not a brief definition):** the forced log-probability gap, the modified model's log-probability of the original's k-th answer token minus the original's own. It comes free from the same pass (`scripts/rq2_timeline.py`).
 - **Not done yet:** thinking-on runs. The local backend has no thinking-on generation; it is to be written and tested on the GPU on 2 Dec before any run.
+
+## 2026-12-01 (night): generation batch size 4 for the last two local Qwen fine-tunes
+
+- **Decision (project lead, in chat: "reduce batch size"):** `qwen3-8b-local-alpaca10k` and `qwen3-8b-local-gsm8k4k` generate with batch size 4, not 8. The Alpaca 10k run at batch 8 produced no answers in 30 minutes on the Mac (process swapped out) and was stopped.
+- **Effect:** a new config hash, so each run starts a new run folder and repeats its first-token pass (about 5 minutes). Decoding is greedy, so the only difference from batch 8 is padding within a batch; the original's rerun measures that kind of noise. The earlier local runs (original, Alpaca 1k, 5k, GSM8K 2k) and the original's rerun stay at batch 8.
+- **Left on disk:** the stopped batch-8 run folder `outputs/qwen3-8b-local-alpaca10k/nothink/8f3450fa0638/` (first-token files only, no answers). Not deleted.

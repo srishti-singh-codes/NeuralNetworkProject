@@ -3,3 +3,5 @@ inherits: base.yaml
 variant_id: qwen3-8b-local-gsm8k4k
 model:
   adapter_path: outputs/adapters/qwen3-8b-gsm8k4k/peft
+generation:
+  batch_size: 4   # 8 stalled on the 24 GB Mac with an adapter loaded (1 Dec); greedy decoding, so only padding differs
