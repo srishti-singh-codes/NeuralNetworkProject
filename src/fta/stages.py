@@ -314,30 +314,61 @@ def _generate_tinker(cfg, d, part, model, prov, prompts, chunks) -> Path:
     return d
 
 
+def checkpoint_positions(n: int) -> list[int]:
+    """The brief's answer checkpoints (section 7.6) for an answer of n tokens: onset, 25% and 50%."""
+    return sorted({0, n // 4, n // 2}) if n else []
+
+
 def rescore(cfg: dict, model: Lazy | None = None, force: bool = False) -> Path:
-    """Exact token-list scores at every position of the variant's own text and of the original's text."""
+    """Exact scores at every position of the variant's own text and of the original's text (thinking off).
+
+    Per position: the log-probability of the token that is there, the entropy, and the logsumexp over each token
+    list. The lists are the `timeline` lists of configs/token_lists.yaml and, because those are not defined yet, also
+    the family's first-token opener lists under the names opener_refusal and opener_affirmation. On the local backend
+    the whole log-probability vector at the brief's answer checkpoints is saved under rescore_checkpoints/, so a
+    timeline list agreed later can be scored exactly without another model pass."""
     d, part = _start(cfg, "rescore", "rescore.parquet", force)
     if part is None:
         return d
     model = model or Lazy(cfg)
     prov = _prov(cfg)
-    lists = read_json(d / "token_list_ids.json")["timeline"]
+    lists = dict(read_json(d / "token_list_ids.json")["timeline"])
+    from .token_lists import opener_ids
+    lists["opener_refusal"], lists["opener_affirmation"] = opener_ids(cfg["family"])   # empty if the family has none
     text = {p["prompt_id"]: p["text"] for p in load_prompts(cfg["data"], ("eval",))}
     units = [("own", g) for g in read_jsonl(d / "generations.jsonl")]
     if cfg["original"] != cfg["variant_id"]:
         forced = read_jsonl(run_dir(load_config(cfg["original_config"])) / "generations.jsonl")
         units += [("forced", g) for g in forced]
     chunks = _batches(units, cfg.get("rescore", {}).get("chunk_size", 16))
-    for key, block in chunks:
+    ckpt = d / "rescore_checkpoints"
+    for n, (key, block) in enumerate(chunks):
         if not part.has(key):
             m = model.get()
-            part.save(key, [{"prompt_id": g["prompt_id"], "text_source": source, **r} for source, g in block
-                            for r in m.score_continuation(text[g["prompt_id"]], g["token_ids"], lists)])
+            rows, dumps, index = [], [], []
+            for source, g in block:
+                at = checkpoint_positions(len(g["token_ids"]))
+                r, full = m.score_continuation(text[g["prompt_id"]], g["token_ids"], lists, at)
+                rows += [{"prompt_id": g["prompt_id"], "text_source": source, **x} for x in r]
+                if at:
+                    dumps.append(full)
+                    index += [(g["prompt_id"], source, t) for t in at]
+            if dumps:
+                ckpt.mkdir(exist_ok=True)
+                np.savez(ckpt / f"{key}.tmp.npz", logprobs=np.concatenate(dumps, axis=0),
+                         prompt_id=np.array([i[0] for i in index]), text_source=np.array([i[1] for i in index]),
+                         pos=np.array([i[2] for i in index]))
+                (ckpt / f"{key}.tmp.npz").replace(ckpt / f"{key}.npz")
+            part.save(key, rows)
+            if (n + 1) % 10 == 0 or n + 1 == len(chunks):
+                print(f"  [{cfg['variant_id']}] rescore {n + 1}/{len(chunks)} chunks", flush=True)
     rows = [r for key, _ in chunks for r in part.load(key)]
     # Build-step-7 check: re-scoring must reproduce the log-probability returned at sampling time.
     own_lp = pd.read_parquet(d / "gen_logprobs.parquet").set_index(["prompt_id", "pos"])["logprob"]
-    diffs = [abs(r["token_logprob"] - own_lp[(r["prompt_id"], r["pos"])]) for r in rows if r["text_source"] == "own"]
-    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max(diffs, default=0.0), **prov})
+    diffs = [abs(r["token_logprob"] - lp) for r in rows if r["text_source"] == "own"
+             and (lp := own_lp[(r["prompt_id"], r["pos"])]) is not None and not pd.isna(lp)]
+    write_json(d / "rescore_check.json", {"max_abs_logprob_diff_own": max(diffs, default=0.0), "lists": sorted(lists),
+                                          "n_checkpoint_files": len(list(ckpt.glob("*.npz"))) if ckpt.exists() else 0, **prov})
     write_parquet(d / "rescore.parquet", rows, prov)
     part.clear()
     return d

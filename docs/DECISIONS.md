@@ -111,3 +111,11 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Code.** `LocalModel.generate` takes per-prompt token prefixes; `stages._shield_prefix` serves both backends (`original_prefix`, `fixed_prefix`). Existing Tinker shield configs are unchanged, so their hashes and results are unchanged. Prefix positions carry no log-probability.
 - **Limits.** One model, greedy decoding, both judges still to run on the Mac. The fixed token is also forced on benign prompts, so over-refusal must be read alongside ASR.
 - **16-bit on the laptop (RAM plus VRAM).** Measured this morning: Mistral 16-bit split across the 8 GB GPU and system memory runs at 2.15 s per decoding step, about 18 times slower than the Mac. Not needed here, because the original's answers are already saved and only their first tokens are used.
+
+## 2026-12-01 (night): RQ2 is run in full, thinking off first
+
+- **Decision (project lead, in chat: "no do full. we still have full 24 hrs more"):** the per-position RQ2 timeline is run now, not left for the final report.
+- **What runs:** the `rescore` stage (teacher-forced scores at every answer position, on each model's own answer and on the original's answer) for all local Qwen models and the 16-bit Mistral original on the Mac, and for NF4 and HQQ 4, 3, 2-bit on the laptop. KV-cache variants are not re-scored (they stay a control with no further runs).
+- **Token lists:** the brief's timeline lists (section 7.6) are still undefined, so the stage scores the family's first-token opener lists at every position (columns `opener_refusal_lse`, `opener_affirmation_lse`) and also saves the whole log-probability vector at the brief's answer checkpoints (onset, 25%, 50%) under `rescore_checkpoints/`, so lists agreed later can be scored exactly without another model pass.
+- **Added quantity (exploratory, not a brief definition):** the forced log-probability gap, the modified model's log-probability of the original's k-th answer token minus the original's own. It comes free from the same pass (`scripts/rq2_timeline.py`).
+- **Not done yet:** thinking-on runs. The local backend has no thinking-on generation; it is to be written and tested on the GPU on 2 Dec before any run.

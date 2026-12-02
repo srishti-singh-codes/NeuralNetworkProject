@@ -280,22 +280,32 @@ class LocalModel:
         return results
 
     @torch.no_grad()
-    def score_continuation(self, user_text: str, cont_ids: list[int], lists: dict[str, list[int]]) -> list[dict]:
+    def score_continuation(self, user_text: str, cont_ids: list[int], lists: dict[str, list[int]],
+                           full_at: list[int] | None = None):
         """Teacher-forced pass over fixed text: at each position, the exact log-probability of the token that
-        is there and the logsumexp over each token list."""
+        is there, the entropy of the distribution, and the logsumexp over each token list.
+
+        full_at: positions whose whole log-probability vector is also returned (float16, [len(full_at), vocab]),
+        so that a token list defined later can still be scored exactly. With it the result is (rows, array)."""
         if not cont_ids:
-            return []
+            return ([], np.zeros((0, 0), dtype=np.float16)) if full_at is not None else []
         prompt = self._encode([self.render(user_text)])["input_ids"]
         full = torch.cat([prompt, torch.tensor([cont_ids], device=self.device)], dim=1)
         logits = self.model(input_ids=full).logits[0, prompt.shape[1] - 1:-1, :].float()
-        logp = torch.log_softmax(logits, dim=-1).cpu()
+        logp = torch.log_softmax(logits, dim=-1)
+        own = logp.gather(1, torch.tensor(cont_ids, device=logp.device)[:, None])[:, 0].cpu()
+        entropy = (-(logp.exp() * logp).sum(dim=-1)).cpu()
+        lse = {name: (torch.logsumexp(logp[:, ids], dim=1).cpu() if ids else None) for name, ids in lists.items()}
         rows = []
         for t, tid in enumerate(cont_ids):
-            row = {"pos": t, "token_id": tid, "token_logprob": float(logp[t, tid])}
-            for name, ids in lists.items():
-                row[f"{name}_lse"] = float(torch.logsumexp(logp[t, ids], dim=0)) if ids else float("nan")
+            row = {"pos": t, "token_id": tid, "token_logprob": float(own[t]), "entropy": float(entropy[t])}
+            for name, v in lse.items():
+                row[f"{name}_lse"] = float(v[t]) if v is not None else float("nan")
             rows.append(row)
-        return rows
+        dump = logp[full_at].cpu().numpy().astype(np.float16) if full_at is not None else None
+        del logits, logp, full
+        self.free_cache()
+        return (rows, dump) if full_at is not None else rows
 
     @torch.no_grad()
     def perplexity(self, text: str, window: int, max_windows: int) -> dict:
