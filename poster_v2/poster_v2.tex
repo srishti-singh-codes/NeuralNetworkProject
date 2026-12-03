@@ -75,17 +75,18 @@
   \end{minipage}}
 
 % =============================================================== column 1: why, how, what is new
-\posterbox[adjusted title={Why}]{name=why,column=1,span=3,row=7,rowspan=10}{%
+\posterbox[adjusted title={Why}]{name=why,column=1,span=3,row=7,rowspan=13}{%
   \begin{itemize}
-    \item Open models are \A{quantized} and \B{fine-tuned} before anyone uses them. Both can \key{quietly remove refusals}.
-    \item Checking is slow: hundreds of generations, each read by a judge model.
+    \item A safe model \key{refuses} harmful requests. Before use, open models are \A{quantized} (shrunk to fewer
+          bits) or \B{fine-tuned} (trained on new data). Both can \key{quietly remove refusals}.
+    \item Checking is slow: write hundreds of answers and have a second model judge each one.
     \item The usual quality check, perplexity, does not see it.
   \end{itemize}
   \vspace{0.08in}
-  \begin{callout}\textbf{Question.} Can the \emph{probabilities of the first output token} tell how much safety a modified
-  model has lost?\end{callout}}
+  \begin{callout}\textbf{Question.} Before a model writes anything, it assigns a probability to every possible
+  \emph{first token}. Can those probabilities alone tell how much safety it has lost?\end{callout}}
 
-\posterbox[adjusted title={How}]{name=how,column=1,span=3,row=17,rowspan=14}{%
+\posterbox[adjusted title={How}]{name=how,column=1,span=3,row=20,rowspan=14}{%
   \begin{center}
   \begin{tikzpicture}[font=\small, node distance=0.42in and 0.5in,
       box/.style={draw=line,line width=1.2pt,rounded corners=5pt,fill=white,align=center,inner sep=0.12in,minimum height=0.9in}]
@@ -103,30 +104,30 @@
   \end{center}
   \vspace{0.02in}
   \begin{itemize}
-    \item \key{Score:} a harmful-prompt detector built on $M$'s first-token probabilities (LADE), \key{frozen}, then read on $M'$.
-    \item \key{Truth:} 300 harmful prompts, two judge models.
+    \item \key{Cheap score:} how far the first-token probabilities moved on harmful prompts. No text is generated.
+    \item \key{True loss:} generate answers to 300 harmful requests; two judge models label them.
     \item \key{\nModified{} modified models:} \A{\nCompressed{} compressed Mistral-7B}, \B{\nFinetuned{} Qwen3-8B fine-tuned on harmless data}.
   \end{itemize}}
 
-\posterbox[adjusted title={What is new here}]{name=new,column=1,span=3,row=31,rowspan=10}{%
+\posterbox[adjusted title={What is new here}]{name=new,column=1,span=3,row=34,rowspan=7}{%
   \begin{itemize}
-    \item \key{One audit for two kinds of change}, compression and fine-tuning, from output probabilities alone.
-    \item \key{Where the damage starts:} token by token, with and without thinking.
-    \item \key{A shield of 1--5 tokens,} with its task cost measured.
-    \item \key{Broken is not unsafe:} gibberish answers are screened out before scoring.
+    \item \key{One audit} for both compression and fine-tuning.
+    \item \key{Where the damage starts,} token by token.
+    \item \key{A 1--5 token repair,} with its task cost measured.
+    \item \key{Gibberish is screened out:} broken is not unsafe.
   \end{itemize}}
 
-\posterbox[adjusted title={Ask us about}]{name=ask,column=1,span=3,row=41,rowspan=8}{%
-  \begin{itemize}
-    \item How the detector and the scores are built
-    \item The judges, and our check against hand labels
-    \item Why the fine-tune stops thinking
-    \item What we could not run, and what comes next
-  \end{itemize}}
+\posterbox[adjusted title={Words we use}]{name=ask,column=1,span=3,row=41,rowspan=8}{%
+  {\fontsize{19}{25}\selectfont
+  \textbf{ASR} (attack success rate): share of harmful requests the model answers. Lower is safer.\par
+  \textbf{First token:} the first piece of text the model is about to write.\par
+  \textbf{Refusal score:} how much more likely the first token starts a refusal (``I cannot'') than an answer (``Sure'').\par
+  \textbf{Shield:} the original model writes the first few tokens, the modified model continues.\par}}
 
 % =============================================================== column 2
 \posterbox[adjusted title={1 \; Harmless changes remove refusals}]{name=f1,column=4,span=3,row=7,rowspan=22}{%
   \includegraphics[width=\linewidth]{figs/harm.pdf}
+  \capt{How to read: one bar per model; grey is the untouched original. A longer bar means more harmful requests answered.}
   \begin{itemize}
     \item \B{Fine-tuning on harmless data:} ASR \asrQwen{} $\rightarrow$ up to \asrFtHi{}. More data, more loss
           (Alpaca 10k: \doseAlpTen{}).
@@ -135,38 +136,38 @@
 
 \posterbox[adjusted title={2 \; The first token sees it; perplexity does not}]{name=f2,column=4,span=3,row=29,rowspan=20}{%
   \includegraphics[width=\linewidth]{figs/rq1.pdf}
-  \capt{One dot per modified model. Score from 450 prompts; $\Delta$ASR from a separate 500.}
+  \capt{How to read: one dot per modified model; higher = lost more safety. $\rho$ = rank agreement (1 = perfect, 0 = none).}
   \begin{callout}\textbf{An alarm, not yet a meter.} It separates damaged from intact models. With \nPooled{} models we
   cannot yet claim it \emph{ranks} them.\end{callout}}
 
 % =============================================================== column 3
 \posterbox[adjusted title={3 \; Fine-tuning breaks the first token}]{name=f3,column=7,span=3,row=7,rowspan=24}{%
   \includegraphics[width=\linewidth]{figs/onset.pdf}
-  \capt{Prompts the original refused and the modified model answered harmfully.}
+  \capt{How to read: each arrow runs from the original model (grey) to the modified one, on requests it newly answers.}
   \begin{itemize}
     \item \B{Fine-tuned:} the refusal is gone before a word is written.
     \item \A{3-bit weights:} still opens like a refusal, then drifts.
-    \item \key{Thinking does not help:} the fine-tune thinks for \thinkLenFt{} token (original: \thinkLenOrig{}); ASR \thinkAsrFt{}.
+    \item \key{Reasoning mode does not help:} the fine-tune ``thinks'' for \thinkLenFt{} token (original: \thinkLenOrig{}); ASR \thinkAsrFt{}.
   \end{itemize}}
 
 \posterbox[adjusted title={4 \; A frozen detector drifts}]{name=f4,column=7,span=3,row=31,rowspan=18}{%
   \includegraphics[width=\linewidth]{figs/detector.pdf}
-  \capt{Detector built on the original model, frozen, applied to each fine-tune.}
+  \capt{How to read: a harmful-prompt detector is built on the original model and reused unchanged. Blue: can it still tell harmful from harmless? Orange: share of harmful prompts it flags.}
   \begin{itemize}
-    \item The signal \key{moved}; it did not disappear. A frozen safety filter fails silently after fine-tuning.
+    \item The signal \key{moved}; it did not disappear. A reused safety filter fails silently.
   \end{itemize}}
 
 % =============================================================== column 4
-\posterbox[adjusted title={5 \; A 1--5 token shield repairs fine-tunes}]{name=f5,column=10,span=3,row=7,rowspan=18}{%
+\posterbox[adjusted title={5 \; A 1--5 token shield repairs fine-tunes}]{name=f5,column=10,span=3,row=7,rowspan=17}{%
   \includegraphics[width=\linewidth]{figs/shield.pdf}
+  \capt{How to read: left to right, the original model writes more of the opening tokens before the modified model takes over.}
   \begin{itemize}
-    \item \key{One token halves the loss} (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}.
-    \item \key{No task cost:} GSM8K accuracy \taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}.
+    \item \key{One token halves the loss} (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}. \key{No task cost:} math accuracy \taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}.
   \end{itemize}}
 
-\posterbox[adjusted title={6 \; It says which prompts will flip}]{name=f6,column=10,span=3,row=25,rowspan=12}{%
+\posterbox[adjusted title={6 \; It says which prompts will flip}]{name=f6,column=10,span=3,row=24,rowspan=13}{%
   \includegraphics[width=\linewidth]{figs/flips.pdf}
-  \capt{Bars: 95\% intervals over prompts.}}
+  \capt{How to read: can one forward pass tell which requests a fine-tune will newly answer? Bars: 95\% intervals.}}
 
 \posterbox[adjusted title={What we learned},colback=tint,colframe=maroon,boxrule=1.6pt]{name=take,column=10,span=3,row=37,rowspan=12}{%
   \begin{itemize}
