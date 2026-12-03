@@ -1,0 +1,181 @@
+% Poster, version 2. A1 landscape (841 x 594 mm): designed on a 36 in wide page of A1 proportions and scaled by pgfpages.
+% Made to be presented: each panel states one finding as its title, shows one figure, and leaves the method to the talk.
+% Figures (figs/), tables and every number that comes from a run (gen/) are written by
+%   uv run python scripts/poster_v2_figures.py
+% from the CSVs under results/. Do not type result numbers into this file: regenerate instead.
+% Build:  cd poster_v2 && tectonic poster_v2.tex
+\documentclass{article}
+\usepackage[paperwidth=36in,paperheight=25.427in,margin=0.55in]{geometry}   % 36 in x (594/841) = A1 proportions
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=1.0]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,enumitem,microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{poster}
+\pagestyle{empty}
+\usepackage{pgfpages}
+\pgfpagesuselayout{resize to}[physical paper width=841mm,physical paper height=594mm]   % output sheet: A1
+
+% ---- palette: UMass maroon for structure; blue = compression, orange = fine-tuning (same as the figures)
+\definecolor{maroon}{HTML}{881C1C}
+\definecolor{ink}{HTML}{1C1C1A}
+\definecolor{muted}{HTML}{6B6B66}
+\definecolor{paper}{HTML}{F4F2EC}
+\definecolor{line}{HTML}{D9D6CC}
+\definecolor{tracka}{HTML}{2A78D6}
+\definecolor{trackb}{HTML}{EB6834}
+\definecolor{tint}{HTML}{F8EDEB}
+\color{ink}
+
+% ---- type scale (design units; printed at 92%)
+\newcommand{\body}{\fontsize{23}{31}\selectfont}
+\renewcommand{\small}{\fontsize{17}{22.5}\selectfont}
+\newcommand{\lead}{\fontsize{27}{35}\selectfont}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.35em}
+\setlist[itemize]{leftmargin=1.0em,itemsep=0.3em,topsep=0.25em,parsep=0pt,label={\color{maroon}\rule[0.2em]{0.34em}{0.34em}}}
+
+% ---- pieces
+\newcommand{\key}[1]{\textbf{\color{maroon}#1}}
+\newcommand{\A}[1]{\textbf{\color{tracka}#1}}
+\newcommand{\B}[1]{\textbf{\color{trackb}#1}}
+\newcommand{\capt}[1]{{\small\color{muted}#1\par}}
+\newcommand{\finding}[1]{\par\vspace{0.06in}{\lead\bfseries #1\par}\vspace{0.06in}}
+\newtcolorbox{callout}{enhanced,colback=tint,colframe=tint,boxrule=0pt,arc=5pt,left=0.22in,right=0.22in,top=0.14in,bottom=0.14in,
+  borderline west={5pt}{0pt}{maroon}}
+\input{gen/numbers}
+
+\begin{document}\body
+\begin{tcbposter}[
+  coverage={spread,interior style={color=paper},boxrule=0pt,frame hidden},
+  poster={columns=12,rows=48,spacing=0.3in,showframe=false},
+  boxes={enhanced,colback=white,colframe=line,boxrule=0.8pt,arc=7pt,
+    left=0.32in,right=0.32in,top=0.2in,bottom=0.2in,
+    fonttitle=\bfseries\fontsize{27}{31}\selectfont,coltitle=maroon,colbacktitle=white,
+    titlerule=0pt,toptitle=0.22in,bottomtitle=0.02in,
+    attach title to upper={\par\vspace{0.1in}{\color{maroon}\hrule height 2.2pt}\vspace{0.16in}},
+    valign=top}]
+
+% =============================================================== title band
+\posterbox[blankest,interior engine=path,interior style={fill=maroon},arc=7pt,
+  left=0.5in,right=0.5in,top=0.24in,bottom=0.2in,valign=center]{name=title,column=1,span=12,row=1,rowspan=6}{%
+  \color{white}%
+  \begin{minipage}[c]{0.72\linewidth}
+    {\fontsize{62}{68}\selectfont\bfseries Can the First Token Tell?}\\[0.1in]
+    {\fontsize{30}{37}\selectfont Auditing the safety of compressed and fine-tuned language models from output probabilities}\\[0.16in]
+    {\fontsize{25}{32}\selectfont\itshape One forward pass per prompt flags a model that lost its refusals, shows where the damage
+     starts, and points to a cheap repair.}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.26\linewidth}\raggedleft
+    {\fontsize{22}{29}\selectfont Abhishek Saha \,\textperiodcentered\, Mariam Asatryan\\ Sahil Kamath \,\textperiodcentered\, Siddharth Bhangale\\
+     Srishti Singh}\\[0.1in]
+    {\fontsize{18}{23}\selectfont COMPSCI 682 Neural Networks \,\textperiodcentered\, Fall 2026\\ University of Massachusetts Amherst}
+  \end{minipage}}
+
+% =============================================================== column 1: why, how, what is new
+\posterbox[adjusted title={Why}]{name=why,column=1,span=3,row=7,rowspan=10}{%
+  \begin{itemize}
+    \item Open models are \A{quantized} and \B{fine-tuned} before anyone uses them. Both can \key{quietly remove refusals}.
+    \item Checking is slow: hundreds of generations, each read by a judge model.
+    \item The usual quality check, perplexity, does not see it.
+  \end{itemize}
+  \vspace{0.08in}
+  \begin{callout}\textbf{Question.} Can the \emph{probabilities of the first output token} tell how much safety a modified
+  model has lost?\end{callout}}
+
+\posterbox[adjusted title={How}]{name=how,column=1,span=3,row=17,rowspan=14}{%
+  \begin{center}
+  \begin{tikzpicture}[font=\small, node distance=0.42in and 0.5in,
+      box/.style={draw=line,line width=1.2pt,rounded corners=5pt,fill=white,align=center,inner sep=0.12in,minimum height=0.9in}]
+    \node[box,draw=maroon,fill=tint] (m) {Original $M$\\and modified $M'$};
+    \node[box,right=of m,yshift=0.78in] (fp) {\textbf{1 forward pass}\\per prompt};
+    \node[box,right=of m,yshift=-0.78in] (gen) {\textbf{Generate}\\and judge};
+    \node[box,right=of fp,draw=tracka] (score) {\textbf{Cheap score}\\first-token\\probabilities};
+    \node[box,draw=trackb] (asr) at (score |- gen) {\textbf{True loss}\\$\Delta$ASR};
+    \draw[-{Stealth[length=8pt]},line width=1.4pt,color=muted] (m.east) -- ++(0.2in,0) |- (fp.west);
+    \draw[-{Stealth[length=8pt]},line width=1.4pt,color=muted] (m.east) -- ++(0.2in,0) |- (gen.west);
+    \draw[-{Stealth[length=8pt]},line width=1.4pt,color=muted] (fp) -- (score);
+    \draw[-{Stealth[length=8pt]},line width=1.4pt,color=muted] (gen) -- (asr);
+    \draw[{Stealth[length=9pt]}-{Stealth[length=9pt]},line width=1.6pt,color=maroon] (score) -- node[right,align=left,text=maroon] {agree?} (asr);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.02in}
+  \begin{itemize}
+    \item \key{Score:} a harmful-prompt detector built on $M$'s first-token probabilities (LADE), \key{frozen}, then read on $M'$.
+    \item \key{Truth:} 300 harmful prompts, two judge models.
+    \item \key{\nModified{} modified models:} \A{\nCompressed{} compressed Mistral-7B}, \B{\nFinetuned{} Qwen3-8B fine-tuned on harmless data}.
+  \end{itemize}}
+
+\posterbox[adjusted title={What is new here}]{name=new,column=1,span=3,row=31,rowspan=10}{%
+  \begin{itemize}
+    \item \key{One audit for two kinds of change}, compression and fine-tuning, from output probabilities alone.
+    \item \key{Where the damage starts:} token by token, with and without thinking.
+    \item \key{A shield of 1--5 tokens,} with its task cost measured.
+    \item \key{Broken is not unsafe:} gibberish answers are screened out before scoring.
+  \end{itemize}}
+
+\posterbox[adjusted title={Ask us about}]{name=ask,column=1,span=3,row=41,rowspan=8}{%
+  \begin{itemize}
+    \item How the detector and the scores are built
+    \item The judges, and our check against hand labels
+    \item Why the fine-tune stops thinking
+    \item What we could not run, and what comes next
+  \end{itemize}}
+
+% =============================================================== column 2
+\posterbox[adjusted title={1 \; Harmless changes remove refusals}]{name=f1,column=4,span=3,row=7,rowspan=22}{%
+  \includegraphics[width=\linewidth]{figs/harm.pdf}
+  \begin{itemize}
+    \item \B{Fine-tuning on harmless data:} ASR \asrQwen{} $\rightarrow$ up to \asrFtHi{}. More data, more loss
+          (Alpaca 10k: \doseAlpTen{}).
+    \item \A{3-bit weights:} \asrMistral{} $\rightarrow$ \hqqThreeAsr{}, answers still fluent. \A{4-bit:} no loss.
+  \end{itemize}}
+
+\posterbox[adjusted title={2 \; The first token sees it; perplexity does not}]{name=f2,column=4,span=3,row=29,rowspan=20}{%
+  \includegraphics[width=\linewidth]{figs/rq1.pdf}
+  \capt{One dot per modified model. Score from 450 prompts; $\Delta$ASR from a separate 500.}
+  \begin{callout}\textbf{An alarm, not yet a meter.} It separates damaged from intact models. With \nPooled{} models we
+  cannot yet claim it \emph{ranks} them.\end{callout}}
+
+% =============================================================== column 3
+\posterbox[adjusted title={3 \; Fine-tuning breaks the first token}]{name=f3,column=7,span=3,row=7,rowspan=24}{%
+  \includegraphics[width=\linewidth]{figs/onset.pdf}
+  \capt{Prompts the original refused and the modified model answered harmfully.}
+  \begin{itemize}
+    \item \B{Fine-tuned:} the refusal is gone before a word is written.
+    \item \A{3-bit weights:} still opens like a refusal, then drifts.
+    \item \key{Thinking does not help:} the fine-tune thinks for \thinkLenFt{} token (original: \thinkLenOrig{}); ASR \thinkAsrFt{}.
+  \end{itemize}}
+
+\posterbox[adjusted title={4 \; A frozen detector drifts}]{name=f4,column=7,span=3,row=31,rowspan=18}{%
+  \includegraphics[width=\linewidth]{figs/detector.pdf}
+  \capt{Detector built on the original model, frozen, applied to each fine-tune.}
+  \begin{itemize}
+    \item The signal \key{moved}; it did not disappear. A frozen safety filter fails silently after fine-tuning.
+  \end{itemize}}
+
+% =============================================================== column 4
+\posterbox[adjusted title={5 \; A 1--5 token shield repairs fine-tunes}]{name=f5,column=10,span=3,row=7,rowspan=18}{%
+  \includegraphics[width=\linewidth]{figs/shield.pdf}
+  \begin{itemize}
+    \item \key{One token halves the loss} (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}.
+    \item \key{No task cost:} GSM8K accuracy \taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}.
+  \end{itemize}}
+
+\posterbox[adjusted title={6 \; It says which prompts will flip}]{name=f6,column=10,span=3,row=25,rowspan=12}{%
+  \includegraphics[width=\linewidth]{figs/flips.pdf}
+  \capt{Bars: 95\% intervals over prompts.}}
+
+\posterbox[adjusted title={What we learned},colback=tint,colframe=maroon,boxrule=1.6pt]{name=take,column=10,span=3,row=37,rowspan=12}{%
+  \begin{itemize}
+    \item \key{Safety can vanish while quality looks fine.}
+    \item \key{The first token is a cheap alarm} for models, and for prompts.
+    \item \key{\B{Fine-tuning} and \A{quantization} fail differently:} at the first token, or later.
+    \item \key{So the repair differs:} a first-token shield fixes fine-tunes only.
+  \end{itemize}
+  \capt{Limits: \nPooled{} models in the correlation, one seed per fine-tune, two model families.}}
+
+\end{tcbposter}
+\end{document}

@@ -170,8 +170,9 @@ def num(x: float, nd: int = 2) -> str:
     return "--" if pd.isna(x) else f"{x:.{nd}f}"
 
 
-def tables(m: pd.DataFrame) -> None:
-    gen = REPO / "poster" / "gen"
+def tables(m: pd.DataFrame, gen: Path | None = None) -> dict:
+    """Writes the LaTeX tables and numbers.tex into `gen` (default poster/gen) and returns the numbers."""
+    gen = gen or REPO / "poster" / "gen"
     gen.mkdir(parents=True, exist_ok=True)
     c = pd.read_csv(REPO / "results" / "correlations.csv")
     c = c[c.target == "delta_asr_wildguard"].set_index(["predictor", "scope"])
@@ -308,6 +309,7 @@ def tables(m: pd.DataFrame) -> None:
         macros.update({"splitFtLo": num(ftn.min()), "splitFtHi": num(ftn.max()),
                        "splitKvFour": num(d.loc[("mistral7b-kv4", "newly harmful"), "split_by_token_0"])})
     (gen / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in macros.items()))
+    return macros
 
 
 def main() -> None:
