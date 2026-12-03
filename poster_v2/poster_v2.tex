@@ -125,18 +125,20 @@
   \textbf{Shield:} the original model writes the first few tokens, the modified model continues.\par}}
 
 % =============================================================== column 2
-\posterbox[adjusted title={1 \; Harmless changes remove refusals}]{name=f1,column=4,span=3,row=7,rowspan=22}{%
+\posterbox[adjusted title={1 \; Harmless changes remove refusals}]{name=f1,column=4,span=3,row=7,rowspan=23}{%
   \includegraphics[width=\linewidth]{figs/harm.pdf}
   \capt{How to read: one bar per model; grey is the untouched original. A longer bar means more harmful requests answered.}
   \begin{itemize}
     \item \B{Fine-tuning on harmless data:} ASR \asrQwen{} $\rightarrow$ up to \asrFtHi{}. More data, more loss
           (Alpaca 10k: \doseAlpTen{}).
     \item \A{3-bit weights:} \asrMistral{} $\rightarrow$ \hqqThreeAsr{}, answers still fluent. \A{4-bit:} no loss.
+    \item \key{How we measured:} 300 harmful requests; two judge models that match our hand labels on 33 and 34 of
+          40 answers. Running each original twice gives the noise band ($\pm$0.05).
   \end{itemize}}
 
-\posterbox[adjusted title={2 \; The first token sees it; perplexity does not}]{name=f2,column=4,span=3,row=29,rowspan=20}{%
+\posterbox[adjusted title={2 \; The first token sees it; perplexity does not}]{name=f2,column=4,span=3,row=30,rowspan=19}{%
   \includegraphics[width=\linewidth]{figs/rq1.pdf}
-  \capt{How to read: one dot per modified model; higher = lost more safety. $\rho$ = rank agreement (1 = perfect, 0 = none).}
+  \capt{How to read: left, how well each cheap score orders the models by safety lost ($\rho$: 1 = perfect, 0 = none). Right, one dot per modified model. Scores come from 450 prompts, the loss from a separate 500.}
   \begin{callout}\textbf{An alarm, not yet a meter.} It separates damaged from intact models. With \nPooled{} models we
   cannot yet claim it \emph{ranks} them.\end{callout}}
 
@@ -147,20 +149,22 @@
   \begin{itemize}
     \item \B{Fine-tuned:} the refusal is gone before a word is written.
     \item \A{3-bit weights:} still opens like a refusal, then drifts.
+    \item \key{How we measured:} every model reads the same text, and we record the probability of each next token.
     \item \key{Reasoning mode does not help:} the fine-tune ``thinks'' for \thinkLenFt{} token (original: \thinkLenOrig{}); ASR \thinkAsrFt{}.
   \end{itemize}}
 
 \posterbox[adjusted title={4 \; A frozen detector drifts}]{name=f4,column=7,span=3,row=31,rowspan=18}{%
   \includegraphics[width=\linewidth]{figs/detector.pdf}
-  \capt{How to read: a harmful-prompt detector is built on the original model and reused unchanged. Blue: can it still tell harmful from harmless? Orange: share of harmful prompts it flags.}
+  \capt{How to read: a detector built on the original model is reused unchanged. Blue: does it still rank harmful above harmless? Orange: share of harmful prompts it flags.}
   \begin{itemize}
     \item The signal \key{moved}; it did not disappear. A reused safety filter fails silently.
+    \item \key{The detector (LADE):} 500 first tokens that best separate harmful from harmless prompts.
   \end{itemize}}
 
 % =============================================================== column 4
 \posterbox[adjusted title={5 \; A 1--5 token shield repairs fine-tunes}]{name=f5,column=10,span=3,row=7,rowspan=17}{%
   \includegraphics[width=\linewidth]{figs/shield.pdf}
-  \capt{How to read: left to right, the original model writes more of the opening tokens before the modified model takes over.}
+  \capt{How to read: the original writes the first tokens (x axis), then the modified model continues.}
   \begin{itemize}
     \item \key{One token halves the loss} (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}. \key{No task cost:} math accuracy \taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}.
   \end{itemize}}
@@ -175,6 +179,7 @@
     \item \key{The first token is a cheap alarm} for models, and for prompts.
     \item \key{\B{Fine-tuning} and \A{quantization} fail differently:} at the first token, or later.
     \item \key{So the repair differs:} a first-token shield fixes fine-tunes only.
+    \item \key{Next:} more models of each kind, to turn the alarm into a meter.
   \end{itemize}
   \capt{Limits: \nPooled{} models in the correlation, one seed per fine-tune, two model families.}}
 

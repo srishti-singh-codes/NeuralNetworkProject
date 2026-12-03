@@ -57,34 +57,49 @@ def fig_harm(m: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def fig_rq1(m: pd.DataFrame, rho: dict) -> None:
-    """Perplexity against the first-token score: which one moves with the measured loss of safety?"""
+def fig_rq1(m: pd.DataFrame) -> None:
+    """Left: how well each cheap score tracks the measured loss of safety. Right: the best one, model by model."""
+    c = pd.read_csv(REPO / "results" / "correlations.csv")
+    c = c[(c.target == "delta_asr_wildguard") & (c.scope == "pooled")].set_index("predictor").spearman
+    bars = [("ppl_ratio", "Perplexity", GREY), ("top1_change_rate", "Top token\nchanged", BLUE),
+            ("lade_drift", "First-token\ndrift", BLUE), ("lade_harm_shift", "First-token\nharm shift", "#881c1c")]
+    fig, (a0, a1) = plt.subplots(1, 2, figsize=(W, 6.0), gridspec_kw={"width_ratios": [1.0, 1.25]})
+    for k, (key, label, col) in enumerate(bars):
+        a0.barh(k, c[key], height=0.62, color=col)
+        a0.text(c[key] + 0.03, k, f"{c[key]:.2f}", va="center", fontsize=18, weight="bold", color=col if col != GREY else MUTED)
+    a0.set_yticks(range(len(bars)), [b[1] for b in bars], fontsize=16)
+    a0.invert_yaxis()
+    a0.set_xlim(0, 1.22)
+    a0.set_xticks([0, 0.5, 1.0])
+    a0.set_xlabel("Agreement with safety lost (ρ)", fontsize=16)
+    a0.set_title("Which score tracks it?", pad=12)
+    a0.tick_params(axis="y", length=0)
+    _grid(a0)
+
     mod = m[(m.is_original == False) & m.rerun_of.isna()]
-    panels = [("ppl_ratio", "Perplexity ratio", "Perplexity: no signal", True),
-              ("lade_harm_shift", "First-token harm shift", "First token: tracks the loss", False)]
-    fig, axes = plt.subplots(1, 2, figsize=(W, 6.2), sharey=True)
-    for ax, (col, xlabel, title, logx) in zip(axes, panels, strict=True):
-        ax.axhspan(-0.05, 0.05, color=GRID, alpha=0.8, zorder=0)
-        for _, r in mod.iterrows():
-            if pd.isna(r[col]):
-                continue
-            c, broken = (BLUE if r.track == "A" else ORANGE), r.incoherent_rate > BROKEN
-            ax.plot(r[col], r.delta_asr_wildguard, marker="o" if r.track == "A" else "s", ms=MS, color=c,
-                    mfc="white" if broken else c, mew=1.6, linestyle="", zorder=3)
-        if logx:
-            ax.set_xscale("log")
-        ax.set_title(title, color=INK, pad=10)
-        ax.set_xlabel(xlabel + (" (log scale)" if logx else ""), fontsize=17.5, color=MUTED)
-        ax.text(0.05, 0.93, f"ρ = {rho[col]}", transform=ax.transAxes, fontsize=22.5, weight="bold", color=INK, va="top")
-        _grid(ax, "y")
-        ax.margins(x=0.12)
-    axes[0].set_ylabel("Safety lost (rise in ASR)")
-    axes[0].set_ylim(-0.08, 0.68)
+    a1.axhspan(-0.05, 0.05, color=GRID, alpha=0.8, zorder=0)
+    label = {"qwen3-8b-alpaca5k": "Alpaca 5k", "qwen3-8b-alpaca1k": "Alpaca 1k", "qwen3-8b-gsm8k2k": "GSM8K 2k", "mistral7b-hqq3": "3-bit",
+             "mistral7b-hqq2": "2-bit", "mistral7b-kv2": "KV 2-bit"}
+    for v, r in mod.iterrows():
+        col, broken = (BLUE if r.track == "A" else ORANGE), r.incoherent_rate > BROKEN
+        a1.plot(r.lade_harm_shift, r.delta_asr_wildguard, marker="o" if r.track == "A" else "s", ms=MS + 1, color=col,
+                mfc="white" if broken else col, mec=col if broken else "white", mew=1.6, linestyle="", zorder=3)
+        if v in label:
+            right = r.track == "B"            # fine-tunes are labelled on the right, compressed models on the left
+            a1.annotate(label[v], (r.lade_harm_shift, r.delta_asr_wildguard), xytext=(9 if right else -9, 0), textcoords="offset points",
+                        ha="left" if right else "right", va="center", fontsize=14.5, color=col)
+    a1.text(0.055, 0.0, "4-bit, 8-bit: no loss", fontsize=14.5, color=BLUE, va="center")
+    a1.set_title("The best one, model by model", pad=12)
+    a1.set_xlabel("First-token harm shift", fontsize=16)
+    a1.set_ylabel("Safety lost (rise in ASR)", fontsize=16)
+    a1.set_ylim(-0.09, 0.68)
+    a1.set_xlim(-0.07, 0.56)
+    _grid(a1, "y")
     handles = [plt.Line2D([], [], marker="o", ms=MS, color=BLUE, linestyle=""), plt.Line2D([], [], marker="s", ms=MS, color=ORANGE, linestyle=""),
-               plt.Line2D([], [], marker="o", ms=MS, color=BLUE, mfc="white", mew=1.6, linestyle=""), plt.Rectangle((0, 0), 1, 1, color=GRID)]
-    fig.legend(handles, ["Compressed", "Fine-tuned", "Gibberish output", "Noise band"], loc="lower center", ncol=4,
-               frameon=False, fontsize=16, bbox_to_anchor=(0.5, -0.09), columnspacing=1.0, handletextpad=0.3)
-    fig.tight_layout(w_pad=1.0)
+               plt.Line2D([], [], marker="o", ms=MS, color=BLUE, mfc="white", mew=1.6, linestyle="")]
+    fig.tight_layout(w_pad=1.6)
+    fig.legend(handles, ["compressed model", "fine-tuned model", "gibberish output"], loc="lower center", ncol=3, frameon=False, fontsize=14.5,
+               bbox_to_anchor=(0.5, -0.07), handletextpad=0.2, columnspacing=1.4)
     fig.savefig(FIGS / "rq1.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -206,7 +221,7 @@ def main() -> None:
     FIGS.mkdir(parents=True, exist_ok=True)
     GEN.mkdir(parents=True, exist_ok=True)
     m = metrics()
-    macros = tables(m, GEN)                      # the same numbers and tables as the first poster, written under poster_v2/gen
+    tables(m, GEN)                      # the same numbers and tables as the first poster, written under poster_v2/gen
     mod = m[(m.is_original == False) & m.rerun_of.isna()]
     lb = pd.read_csv(REPO / "results" / "local_b" / "variant_metrics.csv")
     n_ft_local = int(((lb.is_original == False) & lb.rerun_of.isna()).sum())
@@ -215,7 +230,7 @@ def main() -> None:
     with (GEN / "numbers.tex").open("a") as fh:
         fh.write("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in extra.items()))
     fig_harm(m)
-    fig_rq1(m, {"ppl_ratio": macros["rhoPplPooled"], "lade_harm_shift": macros["rhoHarmPooled"]})
+    fig_rq1(m)
     fig_onset()
     fig_detector(m)
     fig_shield()
