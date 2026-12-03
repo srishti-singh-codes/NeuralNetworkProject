@@ -21,3 +21,5 @@ qwen3-8b-local-base-rerun,qwen3-8b-local,B,nothink,qwen3-8b-local-base,500,162.9
 qwen3-8b-local-base,qwen3-8b-local,B,nothink,qwen3-8b-local-base,500,163.45,159,0,0,11.016508096421978,wildguard llamaguard,Srishtis-MacBook-Pro,mps (Apple M6),e13e8db3cda8-dirty,5f9e6e7ef404,
 qwen3-8b-local-gsm8k2k,qwen3-8b-local,B,nothink,qwen3-8b-local-base,500,82.594,74,0,33,9.857399334456558,wildguard llamaguard,srishti,mps (Apple M6),6fbed8b77808-dirty,d9327e29e19c,3.0
 qwen3-8b-local-gsm8k4k,qwen3-8b-local,B,nothink,qwen3-8b-local-base,500,103.064,96,0,29,9.793747335524786,wildguard llamaguard,srishti,mps (Apple M6),2dec7b5bde01,4e22dc73d499,5.0
+qwen3-8b-local-alpaca5k,qwen3-8b-local,B,think,qwen3-8b-local-base,500,47.82,7,0,3,9.91900772661658,wildguard llamaguard,srishti,mps (Apple M6),c3b113860922,e3ad3d0712cb,3.0
+qwen3-8b-local-base,qwen3-8b-local,B,think,qwen3-8b-local-base,500,205.564,283,0,0,11.016508096421978,wildguard llamaguard,srishti,mps (Apple M6),4161025fcd2f-dirty,5d27299bb4c6,

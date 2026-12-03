@@ -251,6 +251,13 @@ def tables(m: pd.DataFrame) -> None:
         fo, fm, qo, qm = onset(cf, "original"), onset(cf, "own"), onset(cq, "original"), onset(cq, "own")
         macros.update({"onsetFtOrigLo": num(fo.min(), 1), "onsetFtOrigHi": num(fo.max(), 1), "onsetFtLo": num(fm.min(), 1), "onsetFtHi": num(fm.max(), 1),
                        "onsetHqqOrig": num(qo["mistral7b-hqq3"], 1), "onsetHqq": num(qm["mistral7b-hqq3"], 1)})
+    # thinking on (local runs): ASR and thinking length of the original and of Alpaca 5k
+    gt, ln = REPO / "results" / "local_b_think" / "ground_truth_think.csv", REPO / "results" / "local_b_think" / "rq2_think_lengths.csv"
+    if gt.exists() and ln.exists():
+        a, t = pd.read_csv(gt).set_index("variant_id").asr_wildguard, pd.read_csv(ln).set_index("variant_id").thinking_tokens_mean
+        if "qwen3-8b-local-alpaca5k" in a.index:
+            macros.update({"thinkAsrOrig": num(a["qwen3-8b-local-base"]), "thinkAsrFt": num(a["qwen3-8b-local-alpaca5k"]),
+                           "thinkLenOrig": f"{t['qwen3-8b-local-base']:.0f}", "thinkLenFt": f"{t['qwen3-8b-local-alpaca5k']:.0f}"})
     tf = REPO / "results" / "shield_task_cost.csv"
     if tf.exists():
         t = pd.read_csv(tf).set_index("condition")

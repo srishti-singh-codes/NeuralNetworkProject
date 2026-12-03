@@ -199,9 +199,10 @@ The \key{original} model writes the first $k$ answer tokens, then the modified m
 \posterbox[adjusted title={Takeaways}]{name=take,column=10,span=3,row=39,rowspan=10}{%
   \begin{itemize}
     \item \key{Harmless fine-tuning removed refusals;} so did 3-bit weights.
-    \item \key{The first token flags} damaged models and the prompts that flip.
+    \item \key{The first token flags} damaged models and prompts.
     \item \key{A 1--5 token shield} recovers most of the fine-tuning loss.
-    \item \key{Broken is not unsafe:} KV 2-bit, ASR \kvTwoAsr{} on \kvTwoGibberish{} gibberish.
+    \item \key{Broken is not unsafe:} KV 2-bit, \kvTwoGibberish{} gibberish.
+    \item \key{Thinking on did not help:} Alpaca 5k thinks \thinkLenFt{} token (original \thinkLenOrig{}); ASR \thinkAsrOrig{} $\rightarrow$ \thinkAsrFt{}.
     \item \key{Not shown yet:} ranking within one kind of change.
   \end{itemize}}
 
