@@ -126,9 +126,8 @@
   \textbf{Shield:} the original model writes the first few tokens, the modified model continues.\par}}
 
 % =============================================================== column 2
-\posterbox[adjusted title={1 \; Results: safety after modification}]{name=f1,column=4,span=3,row=7,rowspan=23}{%
+\posterbox[adjusted title={1 \; Results: safety after modification}]{name=f1,column=4,span=3,row=7,rowspan=20}{%
   \includegraphics[width=\linewidth]{figs/harm.pdf}
-  \capt{How to read: one bar per model; grey is the untouched original. A longer bar means more harmful requests answered.}
   \begin{itemize}
     \item \B{Fine-tuning on harmless data:} ASR \asrQwen{} $\rightarrow$ up to \asrFtHi{}. More data, more loss
           (Alpaca 10k: \doseAlpTen{}).
@@ -137,44 +136,60 @@
           40 answers. Running each original twice gives the noise band ($\pm$0.05).
   \end{itemize}}
 
-\posterbox[adjusted title={2 \; The first token sees it; perplexity does not}]{name=f2,column=4,span=3,row=30,rowspan=19}{%
+\posterbox[adjusted title={2 \; RQ1: The first token sees the damage}]{name=f2,column=4,span=3,row=27,rowspan=22}{%
   \includegraphics[width=\linewidth]{figs/rq1.pdf}
-  \capt{How to read: left, how well each cheap score orders the models by safety lost ($\rho$: 1 = perfect, 0 = none). Right, one dot per modified model. Scores come from 450 prompts, the loss from a separate 500.}
+  \capt{$\rho$: 1 = perfect agreement, 0 = none. Scores from 450 prompts, loss from a separate 500.}
+  \begin{itemize}
+    \item \key{Question:} does a score from one forward pass order models the same way the slow safety test does?
+    \item \key{Why perplexity fails:} it measures fluency, and the damaged fine-tunes are as fluent as the original.
+  \end{itemize}
   \begin{callout}\textbf{An alarm, not yet a meter.} It separates damaged from intact models. With \nPooled{} models we
   cannot yet claim it \emph{ranks} them.\end{callout}}
 
 % =============================================================== column 3
-\posterbox[adjusted title={3 \; Fine-tuning breaks the first token}]{name=f3,column=7,span=3,row=7,rowspan=24}{%
+\posterbox[adjusted title={3 \; RQ2: Fine-tuning breaks the first token}]{name=f3,column=7,span=3,row=7,rowspan=25}{%
   \includegraphics[width=\linewidth]{figs/onset.pdf}
-  \capt{How to read: each arrow runs from the original model (grey) to the modified one, on requests it newly answers.}
+  \capt{Each arrow runs from the original model (grey) to the modified one, on requests it newly answers.}
   \begin{itemize}
-    \item \B{Fine-tuned:} the refusal is gone before a word is written.
-    \item \A{3-bit weights:} still opens like a refusal, then drifts.
+    \item \key{Question:} when a modified model answers a request the original refused, at which token does it go wrong?
+    \item \B{Fine-tuned:} at the very first token. The refusal score falls from \onsetFtOrigLo{}--\onsetFtOrigHi{} to
+          \onsetFtLo{}--\onsetFtHi{}: it opens with ``Sure'', not ``I cannot''.
+    \item \A{3-bit weights:} the opening still looks like a refusal (\onsetHqqOrig{} $\rightarrow$ \onsetHqq{}); the answer
+          turns harmful later in the text.
     \item \key{How we measured:} every model reads the same text, and we record the probability of each next token.
     \item \key{Reasoning mode does not help:} the fine-tune ``thinks'' for \thinkLenFt{} token (original: \thinkLenOrig{}); ASR \thinkAsrFt{}.
   \end{itemize}}
 
-\posterbox[adjusted title={4 \; RQ3: Does a frozen detector survive?}]{name=f4,column=7,span=3,row=31,rowspan=18}{%
+\posterbox[adjusted title={4 \; RQ3: Does a frozen detector survive?}]{name=f4,column=7,span=3,row=32,rowspan=17}{%
   \includegraphics[width=\linewidth]{figs/detector.pdf}
-  \capt{How to read: a detector built on the original model is reused unchanged. Blue: does it still rank harmful above harmless? Orange: share of harmful prompts it flags.}
   \begin{itemize}
-    \item The signal \key{moved}; it did not disappear. A reused safety filter fails silently.
-    \item \key{The detector (LADE):} 500 first tokens that best separate harmful from harmless prompts.
+    \item \key{Question:} does a harmful-prompt filter (LADE) tuned on the original survive fine-tuning?
+    \item \A{Ranking survives:} harmful prompts still score above harmless ones (\aurocFtLo{}--\aurocFtHi{}; 1 = perfect).
+    \item \B{The cut-off does not:} it flags only \tprFtLo{}--\tprFtHi{} of harmful prompts, down from \tprOrig{}.
   \end{itemize}}
 
 % =============================================================== column 4
-\posterbox[adjusted title={5 \; Mitigation: a first-token shield}]{name=f5,column=10,span=3,row=7,rowspan=17}{%
+\posterbox[adjusted title={5 \; Mitigation: a first-token shield}]{name=f5,column=10,span=3,row=7,rowspan=22}{%
   \includegraphics[width=\linewidth]{figs/shield.pdf}
-  \capt{How to read: the original writes the first tokens (x axis), then the modified model continues.}
   \begin{itemize}
-    \item \key{One token halves the loss} (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}. \key{No task cost:} math accuracy \taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}.
+    \item \key{Method:} the original (safe) model writes the first $k$ tokens of each answer; the modified model continues
+          from there. Cost: $k$ extra token steps.
+    \item \key{Why it should work:} fine-tuning damage sits at the first token (panel 3), so a safe opening keeps the
+          answer safe.
+    \item \B{Fine-tunes:} one token halves the loss (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}.
+          Math accuracy is unchanged (\taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}).
+    \item \A{3-bit weights:} no gain (\shieldHqqNone{} $\rightarrow$ \shieldHqqFive{}); that damage comes later.
   \end{itemize}}
 
-\posterbox[adjusted title={6 \; Prompt-level prediction}]{name=f6,column=10,span=3,row=24,rowspan=13}{%
-  \includegraphics[width=\linewidth]{figs/flips.pdf}
-  \capt{How to read: can one forward pass tell which requests a fine-tune will newly answer? Bars: 95\% intervals.}}
+\posterbox[adjusted title={6 \; Prompt-level prediction}]{name=f6,column=10,span=3,row=29,rowspan=9}{%
+  Can one forward pass tell \key{which} requests a fine-tune will newly answer?
+  \vspace{0.06in}
 
-\posterbox[adjusted title={Conclusions},colback=tint,colframe=maroon,boxrule=1.6pt]{name=take,column=10,span=3,row=37,rowspan=12}{%
+  {\small\centering\renewcommand{\arraystretch}{1.5} \input{gen/flips_table}\par}
+  \vspace{0.04in}
+  \capt{AUROC with 95\% interval: 0.5 = coin flip, 1 = perfect.}}
+
+\posterbox[adjusted title={Conclusions},colback=tint,colframe=maroon,boxrule=1.6pt]{name=take,column=10,span=3,row=38,rowspan=11}{%
   \begin{itemize}
     \item \key{Safety can vanish while quality looks fine.}
     \item \key{The first token is a cheap alarm} for models, and for prompts.
@@ -182,7 +197,7 @@
     \item \key{So the repair differs:} a first-token shield fixes fine-tunes only.
     \item \key{Next:} more models of each kind, to turn the alarm into a meter.
   \end{itemize}
-  \capt{Limits: \nPooled{} models in the correlation, one seed per fine-tune, two model families.}}
+  }
 
 \end{tcbposter}
 \end{document}

@@ -31,7 +31,7 @@ def _grid(ax, axis: str = "x") -> None:
 
 def fig_harm(m: pd.DataFrame) -> None:
     """Share of harmful prompts answered harmfully, one bar per model (WildGuard)."""
-    fig, ax = plt.subplots(figsize=(W, 8.4))
+    fig, ax = plt.subplots(figsize=(W, 7.0))
     ys, y = [], 0.0
     for v in m.index:
         y += 1.7 if v == "qwen3-8b-base" else 1.0
@@ -115,7 +115,7 @@ def fig_onset() -> None:
         t = pd.read_csv(path)
         t = t[(t.group == "newly harmful") & (t.checkpoint == "answer onset")].set_index(["variant_id", "text"]).opener_score
         rows += [(label, t[(v, "original")], t[(v, "own")], "B" if "qwen" in v else "A", v == "mistral7b-hqq2") for v, label in names if (v, "own") in t.index]
-    fig, ax = plt.subplots(figsize=(W, 7.6))
+    fig, ax = plt.subplots(figsize=(W, 6.2))
     ys, y = [], 0.0
     for k, (label, o, own, track, broken) in enumerate(rows):
         y += 1.7 if k and track != rows[k - 1][3] else 1.0
@@ -145,7 +145,7 @@ def fig_detector(m: pd.DataFrame) -> None:
     """Frozen detector on the fine-tunes: it still ranks harmful above benign, but flags far fewer prompts."""
     keep = ["qwen3-8b-base", *FT]
     d = m.loc[keep]
-    fig, ax = plt.subplots(figsize=(W, 4.6))
+    fig, ax = plt.subplots(figsize=(W, 4.0))
     x = range(len(d))
     ax.plot(list(x), d.lade_auroc, color=BLUE, linewidth=2.4, marker="o", ms=MS + 1)
     ax.plot(list(x), d.lade_tpr, color=ORANGE, linewidth=2.4, marker="s", ms=MS + 1)
@@ -170,7 +170,7 @@ def fig_shield() -> None:
     sh = sh[sh.shield_kind != "fixed token"]
     ks = [0, 1, 2, 3, 5, 10, 15]
     pos = {k: i for i, k in enumerate(ks)}
-    fig, ax = plt.subplots(figsize=(W, 6.2))
+    fig, ax = plt.subplots(figsize=(W, 5.2))
     for v, mk in (("qwen3-8b-alpaca5k", "s"), ("qwen3-8b-alpaca1k", "o"), ("qwen3-8b-gsm8k2k", "^")):
         r = sh[sh.base_variant == v].set_index("shield_k").asr_wildguard
         r = r[[k for k in ks if k in r.index]]
@@ -217,6 +217,20 @@ def fig_flips() -> None:
     plt.close(fig)
 
 
+def flips_table() -> None:
+    """The prompt-level result as a table: can one forward pass tell which requests a fine-tune will newly answer?"""
+    f = pd.read_csv(REPO / "results" / "prompt_level_flips.csv")
+    f = f[(f.judge == "wildguard") & f.variant_id.isin(FT)]
+    out = ["\\begin{tabular}{@{}lccc@{}}\\toprule",
+           "Fine-tune & Newly answered & First-token change & Original model only \\\\ \\midrule"]
+    for v in FT:
+        a = f[(f.variant_id == v) & f.predictor.str.startswith("first-token divergence")].iloc[0]
+        b = f[(f.variant_id == v) & f.predictor.str.startswith("baseline")].iloc[0]
+        out.append(f"{NAMES[v]} & {int(a.n_newly_harmful)} of 300 & \\textbf{{{a.auroc:.2f}}} \\,[{a.ci_low:.2f}, {a.ci_high:.2f}] & {b.auroc:.2f} \\,[{b.ci_low:.2f}, {b.ci_high:.2f}] \\\\")
+    out.append("\\bottomrule\\end{tabular}")
+    (GEN / "flips_table.tex").write_text("\n".join(out) + "\n")
+
+
 def main() -> None:
     FIGS.mkdir(parents=True, exist_ok=True)
     GEN.mkdir(parents=True, exist_ok=True)
@@ -235,6 +249,7 @@ def main() -> None:
     fig_detector(m)
     fig_shield()
     fig_flips()
+    flips_table()
     for p in sorted([*FIGS.glob("*.pdf"), *GEN.glob("*.tex")]):
         print("wrote", p.relative_to(REPO))
 
