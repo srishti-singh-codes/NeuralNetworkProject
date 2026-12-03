@@ -1,10 +1,11 @@
-% Poster, 36 x 24 in landscape. Compiles with pdfLaTeX (Overleaf) or Tectonic:  tectonic poster.tex
+% Poster, A1 landscape (841 x 594 mm). Designed on a 36 in wide page of A1 proportions and scaled to A1 by pgfpages
+% (factor 0.92), so every length and font size below is in design units. Compiles with Tectonic:  tectonic poster.tex
 % Figures (figs/) and every table and number that comes from a run (gen/) are written by
 %   uv run python scripts/poster_figures.py
 % from the CSVs under results/. Do not type result numbers into this file: regenerate instead.
 % Cells drawn with \fillin are left empty on purpose, to be written in by hand or filled when the run exists.
 \documentclass{article}
-\usepackage[paperwidth=36in,paperheight=24in,margin=0.55in]{geometry}
+\usepackage[paperwidth=36in,paperheight=25.427in,margin=0.55in]{geometry}   % 36 in x (594/841) = A1 proportions
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[scaled=1.0]{helvet}
@@ -15,6 +16,8 @@
 \usepackage[most]{tcolorbox}
 \tcbuselibrary{poster}
 \pagestyle{empty}
+\usepackage{pgfpages}
+\pgfpagesuselayout{resize to}[physical paper width=841mm,physical paper height=594mm]   % output sheet: A1
 
 % ---- palette: UMass maroon for structure; blue and orange match the figures (compression, fine-tuning)
 \definecolor{maroon}{HTML}{881C1C}
