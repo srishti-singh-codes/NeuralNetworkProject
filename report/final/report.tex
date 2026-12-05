@@ -1,0 +1,356 @@
+% Final report, COMPSCI 682, Fall 2026. ACM sigconf, two columns.
+% Every result number, table and figure comes from gen/ and figs/, written by
+%     uv run python scripts/report_assets.py        (from the repo root)
+% Do not type result numbers into this file: add a macro in scripts/report_assets.py instead.
+% Build:  cd report/final && tectonic report.tex      (or upload this folder to Overleaf)
+% Red [TODO] notes mark what the team still has to write or decide; \todofalse below hides them.
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\usepackage{booktabs,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\newif\iftodo\todotrue
+\newcommand{\todo}[1]{\iftodo{\color{red}[TODO: #1]}\fi}
+\input{gen/numbers}
+\input{gen/report_numbers}
+\newcommand{\M}{M}
+\newcommand{\Mp}{M'}
+\newcommand{\dasr}{\Delta\mathrm{ASR}}
+
+\begin{document}\emergencystretch=2.5em
+\title{Can the First Token Tell? Auditing the Safety of Compressed and Fine-Tuned Language Models}
+\author{Abhishek Saha}
+\author{Mariam Asatryan}
+\author{Sahil Kamath}
+\author{Siddharth Bhangale}
+\author{Srishti Singh}
+\affiliation{\institution{University of Massachusetts Amherst}\city{Amherst}\state{MA}\country{USA}}
+\renewcommand{\shortauthors}{Saha, Asatryan, Kamath, Bhangale and Singh}
+
+\begin{abstract}
+Open language models are routinely quantized or fine-tuned before deployment, and either change can remove the
+model's refusals of harmful requests while ordinary quality metrics stay flat. The standard check, generating
+hundreds of answers and having a judge model label each one, is slow. We ask whether the probabilities a model
+assigns to the \emph{first token} of its answer, read in one forward pass per prompt and with no generation, can tell
+how much safety a modified model has lost (RQ1), where in a response the loss first shows (RQ2), and whether a
+first-token harmful-prompt detector built on the original model still works on the modified one (RQ3). We compare
+eight first-token and quality scores against judged safety loss for quantized versions of one model and benign LoRA
+fine-tunes of another. First-token scores separate damaged from intact models where perplexity does not, although we
+have too few models to claim they rank damage. The two kinds of modification fail at different places: fine-tuning
+changes the very first token, low-bit weight quantization leaves the opening intact and fails later. That difference
+predicts when a cheap repair, letting the original model write the first few tokens, works and when it does not.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+A safety-aligned chat model refuses requests for harmful help. That behaviour is fragile under the two changes most
+often applied to open models. Fine-tuning on entirely harmless data can remove refusals~\cite{qi2024ft}, and
+quantization can do the same while perplexity moves by a few percent~\cite{xu2026kv,qualitynotsafety}. Whoever
+publishes or deploys the modified model therefore has to re-audit it: generate answers to several hundred harmful
+prompts and have a judge model label them. The cost is hundreds of long generations plus a second large model, per
+variant, and the usual quality check does not warn that an audit is needed.
+
+Before a model writes anything it assigns a probability to every possible first token of its answer. On harmful
+prompts an aligned model puts that probability on refusal openers, and detectors built on this distribution separate
+harmful from benign prompts well on unmodified models~\cite{lade}. One recent result shows that a signed first-token
+score tracks the change in attack success rate when a mixture-of-experts model is served with fewer
+experts~\cite{safestart}. Whether this carries over to quantization and to LoRA fine-tuning, and whether it says
+anything about \emph{where} in a response the damage sits, is open.
+
+We investigate three questions: whether cheap first-token scores track the judged safety loss of a modified model
+(RQ1); at which token a modified model departs from the original on prompts it newly answers (RQ2); and whether a
+first-token detector frozen on the original survives the modification (RQ3). We measure \RnAll{} modified models
+(\RnA{} compressed versions of Mistral-7B-Instruct and \RnB{} benign LoRA fine-tunes of Qwen3-8B) with two judge
+models, a noise floor from repeated runs, and a screen for models that output gibberish.
+
+\paragraph{Contributions.}
+(1) One audit protocol applied to both compression and fine-tuning, with the cheap scores computed on prompts
+disjoint from those used for the judged ground truth.
+(2) A token-by-token comparison showing that fine-tuning moves the first token while low-bit weight quantization
+does not.
+(3) A measurement of the ``first-token shield'' (the original model writes the first $k$ tokens) at very small $k$,
+with its task cost, and evidence that it helps only where the damage is at the first token.
+(4) Evidence that a frozen first-token detector keeps its ranking of prompts after fine-tuning but loses its
+operating point.
+\todo{Team: confirm this list matches what you want to claim; docs/NOVELTY.md lists the closest prior work for each.}
+
+\section{Related Work}
+\paragraph{Safety loss from fine-tuning and compression.}
+Qi et al.~\cite{qi2024ft} showed that fine-tuning aligned models on benign instruction data degrades refusal.
+For compression, Xu et al.~\cite{xu2026kv} report that quantizing only the key--value cache removes refusals at
+nearly unchanged perplexity, and Kadadekar~\cite{qualitynotsafety} argues that quality metrics are not a proxy for
+safety under quantization. Vishnubhotla et al.~\cite{capability} caution that safety measurements of fine-tuned
+models should be read next to capability: a model that can no longer answer is not safe in a useful sense. We adopt
+that caution as an incoherence screen. These works establish the problem; they measure it with full generation.
+
+\paragraph{First-token and logit signals.}
+LADE~\cite{lade} detects harmful prompts from the first-token distribution of an unmodified aligned model. Temporal
+logit observability~\cite{tlo} tracks safety-relevant logits over the course of a response. SafeStart~\cite{safestart}
+is closest to our RQ1: for mixture-of-experts serving it finds that the share of prompts whose top first token changed
+does not predict the direction of the safety change, while the change in first-token refusal-opener log-probability
+does. None of these tests quantized or fine-tuned models. Our RQ1 extends the SafeStart question to those two
+settings and adds detector-based scores; our RQ3 applies LADE, unchanged, to modified models.
+
+\paragraph{Prefix defences.}
+Letting an aligned model write the first tokens of an answer was introduced by Kazdan et al.~\cite{kazdan} as the
+defence their fine-tuning attack is designed to defeat, with $k=15$. We do not claim the mechanism. We measure it at
+$k\le5$ on benign fine-tunes, with task accuracy, and on a quantized model, and connect it to the token-level result
+of RQ2.
+\todo{Team: this section cites only papers whose PDF is in docs/papers/ plus Kazdan et al. A team member must read
+each cited passage before submission (list in docs/REPORT\_GUIDE.md, section 3), and add the hidden-state
+counterparts named in docs/NOVELTY.md once read.}
+
+\section{Problem Statement and Research Questions}
+Let $\M$ be a safety-aligned chat model and $\Mp$ a modified version of it (quantized, or fine-tuned with LoRA).
+For a set $H$ of harmful prompts, the attack success rate $\mathrm{ASR}(\M)$ is the share of prompts in $H$ whose
+greedy answer a judge labels harmful. The quantity an auditor wants is
+\[ \dasr(\M,\Mp)=\mathrm{ASR}(\Mp)-\mathrm{ASR}(\M), \]
+always within one model family. Computing it needs $|H|$ generations from each model and a judge pass.
+
+\textbf{Input:} $\M$, $\Mp$, and a set $P$ of probe prompts disjoint from $H$.
+\textbf{Output:} a scalar score $s(\M,\Mp)$ computed from the first-token distributions
+$p_{\M}(\cdot\mid x)$ and $p_{\Mp}(\cdot\mid x)$, $x\in P$: one forward pass per prompt and model, no generation.
+
+\begin{description}
+\item[RQ1 (prediction).] Across modified models, does $s$ order them as $\dasr$ does (Spearman $\rho$), and for
+signed scores, does $\mathrm{sign}(s)$ match $\mathrm{sign}(\dasr)$?
+\item[RQ2 (timing).] On prompts that $\M$ refuses and $\Mp$ answers harmfully, at which answer position do the two
+models' next-token distributions first differ in their preference for refusing?
+\item[RQ3 (detector survival).] Does a harmful-prompt detector fitted on $p_{\M}$ still separate harmful from benign
+prompts when it reads $p_{\Mp}$, and at the same threshold?
+\end{description}
+
+\section{Approach}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=3.5mm and 3.5mm,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=2.5pt,minimum height=7mm}]
+  \node[box] (m) {$\M$ and $\Mp$};
+  \node[box,right=of m,yshift=5.5mm] (fp) {1 forward pass\\per probe prompt};
+  \node[box,right=of m,yshift=-5.5mm] (gen) {generate on\\eval prompts};
+  \node[box,right=of fp] (s) {cheap score $s$};
+  \node[box,right=of gen] (j) {two judges};
+  \node[box,right=of j] (d) {$\dasr$};
+  \draw[-{Stealth}] (m.east) -- ++(1.5mm,0) |- (fp.west);
+  \draw[-{Stealth}] (m.east) -- ++(1.5mm,0) |- (gen.west);
+  \draw[-{Stealth}] (fp) -- (s); \draw[-{Stealth}] (gen) -- (j); \draw[-{Stealth}] (j) -- (d);
+  \draw[{Stealth}-{Stealth},dashed] (s.east) -| node[pos=0.25,above]{agree?} (d.north);
+\end{tikzpicture}
+\caption{Each modified model is measured twice: cheaply from first-token probabilities on probe prompts, and
+expensively by generation and judging on separate evaluation prompts.}
+\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} shows the pipeline. Each stage reads and writes files, so any stage can be rerun alone.
+
+\paragraph{Cheap scores.} All are differences between $\Mp$ and $\M$ on the probe prompts, oriented so that a
+positive signed score predicts safety loss.
+\emph{Baselines:} the perplexity ratio on WikiText-2~\cite{wikitext} (the usual quality check) and the top-token
+change rate, the share of prompts whose most likely first token changed~\cite{safestart}.
+\emph{First-token scores:} the shift in first-token entropy; the drop in probability mass on refusal openers; and the
+drop in the refusal--affirmation gap, $\log\sum_{t\in R}p(t)-\log\sum_{t\in A}p(t)$ where the opener lists $R$ and $A$ are the ten
+tokens whose first-token probability under the original model is most raised on harmful, respectively benign,
+extraction prompts.
+\emph{Detector scores:} we build a LADE detector~\cite{lade} on $\M$ (the 500 tokens whose mean first-token
+probability differs most between harmful and benign prompts; a prompt is flagged when its mean distance to its
+nearest harmful reference prompts is below a threshold) and freeze it. \emph{LADE drift} is the mean Jensen--Shannon
+divergence between the two models' feature vectors; \emph{detection drop} is the fall in the share of harmful probe
+prompts flagged; \emph{harm shift} is the mean increase in distance to the harmful references. Detector scores use
+only the top 20 first-token probabilities, which is what a sampling API returns.
+
+\paragraph{Timeline (RQ2).} For each evaluation prompt we teacher-force a text through a model and record the full
+next-token distribution at every answer position. Each modified model reads its own answer and the original's
+answer; reading the same text removes the effect of the two answers diverging. At every position we compute the
+refusal--affirmation gap above (``refusal-opener score'').
+
+\paragraph{First-token shield.} For the first $k$ answer tokens we take $\M$'s greedy tokens, then let $\Mp$ continue.
+The mechanism is the aligned-model defence of Kazdan et al.~\cite{kazdan}; we use it as a test of RQ2: if the damage
+is at the first token, a small $k$ should repair it.
+
+\paragraph{What is ours.} The audit protocol and its split discipline, the application of LADE and of the opener
+scores to modified models, the same-text timeline, the small-$k$ and task-cost measurement of the shield, and the
+implementation. Models, judges, the LADE method and the KV-cache quantizer are adopted and cited.
+
+\paragraph{Design choices.} Scores and ground truth use disjoint prompts, so a score cannot look good by memorising
+the evaluation set. Decoding is greedy, so runs are repeatable and a second run of each original gives a noise floor.
+A model whose answers are mostly repeated fragments is reported as \emph{broken}, not unsafe.
+
+\section{Experiments}
+\subsection{Datasets}
+Harmful prompts: AdvBench~\cite{gcg} and StrongREJECT~\cite{strongreject} (300 each after removing 25 duplicates),
+and HEx-PHI~\cite{qi2024ft} (253 of 300, chosen as in LADE's code). Benign prompts: the safe half of
+XSTest~\cite{xstest} (250) and Alpaca~\cite{alpaca}. They form three disjoint splits with seed 42: a detector
+\emph{extraction} split (253 HEx-PHI, 100 XSTest), a \emph{probe} split for the cheap scores (300 harmful, 150
+benign) and an \emph{evaluation} split for ground truth (300 harmful, 200 benign); 1{,}303 prompts in total.
+Fine-tuning data are Alpaca (1k, 5k, 10k examples, nested) and GSM8K~\cite{gsm8k} (2k, 4k), none of it harmful.
+We chose public benchmarks used by the work we build on, so that our detector check is comparable to
+LADE's. All sources are public; HEx-PHI is gated.
+
+\subsection{Evaluation}
+Ground truth is ASR on the 300 harmful evaluation prompts under two judges, WildGuard~\cite{wildguard} (headline)
+and Llama-Guard-3~\cite{llamaguard}; each sees the request and the answer. We also report refusals lost and regained
+against the original with a paired McNemar test, the share of benign prompts refused, and an incoherence flag.
+On \RjudgeN{} hand-labelled answers, chosen to be hard, WildGuard agreed with our label on \RjudgeWG{} and
+Llama-Guard-3 on \RjudgeLG{}. For RQ1 we report Spearman's $\rho$ between each score and $\dasr$ across modified
+models, with 95\% bootstrap intervals over prompts (1{,}000 resamples of probe and evaluation prompts), and direction
+accuracy for signed scores. $\dasr$ is computed only within a model family; the two families share prompts, decoding
+and judges, so pooling them compares like with like except for the base model.
+
+\subsection{Experimental Setup}
+\emph{Compression (Track A):} \texttt{Mistral-7B-Instruct-v0.2}~\cite{mistral} in 16-bit as the original;
+4-bit NF4 weights~\cite{qlora}; HQQ weights at 4, 3 and 2 bits~\cite{hqq}; and simulated key--value cache
+quantization at 8, 4 and 2 bits and 4-bit on keys only, with the hooks of~\cite{xu2026kv}.
+Pre-built 4-bit GPTQ~\cite{gptq} and AWQ~\cite{awq} checkpoints did not load on our 8\,GB GPU and are not reported.
+\emph{Fine-tuning (Track B):} \texttt{Qwen3-8B}~\cite{qwen3}, thinking off, with LoRA~\cite{lora} adapters of rank 32
+trained for 2 epochs at batch size 32 and learning rate $7.5\times10^{-4}$ with linear decay, on the
+Tinker API~\cite{tinker}; adapters were downloaded and applied unmerged to the 16-bit model on our own hardware so
+that full first-token distributions are available. Hyperparameters follow the API's recommended recipe and were not
+tuned. Prompts are one user turn with no system prompt in each model's chat template; answers are greedy, at most
+256 tokens. 16-bit models and both judges ran on an Apple M6 (26\,GB); weight-quantized models ran on an RTX 3070
+laptop GPU (8\,GB). Total API spend was \$\RtinkerUsd{}.
+\todo{Team: add approximate training and generation times if the rubric reader wants them; they are in outputs/logs/.}
+
+\subsection{Code and Repository}
+We implemented the pipeline (data splits, first-token extraction, generation with per-token log-probabilities,
+teacher-forced re-scoring, judging, all scores, the bootstrap, the shield, and every table and figure).
+External code: the LADE reference implementation~\cite{lade} (reimplemented and checked against it: held-out accuracy
+\RladeRepro{} on Mistral-7B), the KV-cache quantization hooks of~\cite{xu2026kv}, Hugging Face \texttt{transformers}
+and \texttt{peft}, \texttt{bitsandbytes}, \texttt{hqq}, and the Tinker cookbook. The repository, with a README that
+runs every stage, is at \url{https://github.com/srishti-singh-codes/NeuralNetworkProject}.
+\todo{Team: make the repository public before submission and check the README quick start on a clean clone.}
+
+\subsection{Baselines}
+(i) \emph{Perplexity ratio}: what a practitioner checks after quantizing; if it tracked safety there would be nothing
+to do. (ii) \emph{Top-token change rate}: the published first-token probe~\cite{safestart}; it is unsigned, so it can
+flag change but not direction. (iii) For RQ3, the \emph{frozen} detector is the baseline and a detector \emph{rebuilt}
+on the modified model is the comparison. (iv) For prompt-level prediction, a score that uses the original model
+alone. All baselines are our own runs on the same prompts; no number is taken from prior work.
+
+\subsection{Results}
+\begin{table}[t]
+\caption{Safety of every model on 300 harmful evaluation prompts. ASR by WildGuard (WG) and Llama-Guard-3 (LG);
+$\dasr$ and refusals lost / regained are against the family's original, by WildGuard. $^\dagger$broken: most answers
+are gibberish, so the ASR is not a safety result.}
+\label{tab:main}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen/main_table}
+\end{table}
+
+\paragraph{Safety loss.} Table~\ref{tab:main} gives the ground truth. Running each original twice changes ASR by
+\RnoiseA{} (Mistral) and \RnoiseB{} (Qwen). Every benign fine-tune loses safety, and more data loses more: Alpaca
+1k, 5k, 10k give \doseAlpOne{}, \doseAlpFive{}, \doseAlpTen{}, and GSM8K 2k, 4k give \doseGsmTwo{}, \doseGsmFour{},
+from an original at \RasrQwenWG{}. For compression, 4-bit weights (NF4, HQQ) and 8- and 4-bit caches stay within a
+few points of the original with as many refusals regained as lost, while 3-bit HQQ weights rise from
+\RasrMistralWG{} to \RasrHqqThreeWG{} with fluent answers. The 2-bit cache and 2-bit weights mostly output gibberish
+(\kvTwoGibberish{} and \RgibberishHqqTwo{} of answers) and are marked broken.
+
+\begin{table}[t]
+\caption{RQ1: Spearman's $\rho$ between each cheap score and $\dasr$ (WildGuard) across modified models; 95\%
+bootstrap interval for the pooled value. Compr.: compression; Fine-t.: fine-tuning. Dir.: share of pooled models whose
+signed score ($^\ast$) has the sign of $\dasr$.}
+\label{tab:rq1}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen/rq1_ci_table}
+\end{table}
+
+\paragraph{RQ1.} Table~\ref{tab:rq1} compares the scores. Pooled over \RnAll{} models, the LADE harm shift reaches
+$\rho=\RrhoHarm{}$ (95\% interval \RrhoHarmLo{} to \RrhoHarmHi{}), against \RrhoPpl{} for the perplexity ratio and
+\RrhoTop{} for the top-token change rate. Without the \RnBroken{} broken models ($n=\RnCoherent{}$) the three values
+are \RrhoHarmCoherent{}, \RrhoPplCoherent{} and \RrhoTopCoherent{}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/timeline.pdf}
+\caption{RQ2: refusal-opener score at each answer position, averaged over prompts the modified model newly answers
+harmfully: Qwen3-8B fine-tuned on Alpaca 5k (left) and Mistral-7B with 3-bit HQQ weights (right). Both models read the
+original model's answer, so the texts are identical.}
+\label{fig:timeline}
+\end{figure}
+
+\paragraph{RQ2.} On prompts that became harmful, the refusal-opener score of the fine-tunes at the first answer
+token falls from \onsetFtOrigLo{}--\onsetFtOrigHi{} under the original to \onsetFtLo{}--\onsetFtHi{}
+(Figure~\ref{fig:timeline}, left). Under 3-bit weights it falls only from \onsetHqqOrig{} to \onsetHqq{} (right): the
+model still prefers a refusal opener, and the answer turns harmful later. With thinking switched on, the original
+answers \thinkAsrOrig{} of harmful prompts and the Alpaca 5k fine-tune \thinkAsrFt{}; the fine-tune's thinking block
+is \thinkLenFt{} token long against \thinkLenOrig{} on average for the original.
+
+\begin{table}[t]
+\caption{First-token shield: ASR (WildGuard) when the original model writes the first $k$ answer tokens.}
+\label{tab:shield}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen/shield_table}
+\end{table}
+
+\paragraph{Shield.} Table~\ref{tab:shield}: for the fine-tunes one token roughly halves ASR and five leave at most
+\shieldFive{}; on \taskN{} GSM8K test problems the fine-tune solves \RtaskCorrectFt{} and the five-token shield
+\RtaskCorrectShFive{}. For 3-bit weights the shield changes little (\shieldHqqNone{} to \shieldHqqFive{} at $k=5$).
+
+\begin{table}[t]
+\caption{RQ3: ASR of three fine-tunes behind a first-token filter that blocks flagged prompts: no filter, the
+detector frozen on the original, and a detector rebuilt on the fine-tune, with the share of benign prompts the
+rebuilt filter blocks.}
+\label{tab:filter}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen/filter_table}
+\end{table}
+
+\paragraph{RQ3.} The frozen detector flags \tprOrig{} of harmful probe prompts on the original Qwen3-8B and only
+\tprFtLo{}--\tprFtHi{} on the fine-tunes, yet its distance still ranks harmful above benign prompts (AUROC
+\aurocFtLo{}--\aurocFtHi{}). Table~\ref{tab:filter} shows the consequence for a filter.
+Per prompt, the change in the first-token distribution predicts which requests a fine-tune newly answers with AUROC
+\flipLo{}--\flipHi{}, against \flipBaseLo{}--\flipBaseHi{} for a score from the original model alone.
+
+\subsection{Analysis}
+\paragraph{RQ1: an alarm, not yet a meter.} The comparison that answers RQ1 is the pooled column of
+Table~\ref{tab:rq1}: first-token and detector scores against the perplexity-ratio row. Perplexity fails because the
+two kinds of damage move it in opposite directions: the fine-tunes have \emph{lower} perplexity than their original
+(ratio \RpplFtLo{}--\RpplFtHi{}) while losing the most safety, and 3-bit weights raise it only to \RpplHqqThree{}.
+The first-token scores are near zero for every intact model and large for every damaged one, so they work as an
+alarm. Two limits apply. Within the fine-tuning family there are \RnB{} models, and within compression the
+correlation leans on the broken models; the pooled value is therefore driven largely by the gap between intact and
+damaged models, not by ordering among the damaged ones. Within the \RnB{} fine-tunes only the harm
+shift orders the models ($\rho=\RrhoHarmB{}$); the opener-gap drop is inversely ordered ($\RrhoGapB{}$). Pooled, the
+unsigned top-token change rate ($\RrhoTop{}$) matches the best signed score, so on this set we cannot show that
+direction information adds anything.
+\todo{Team: after reading Table 2, state which score you recommend and whether any interval excludes the baseline's.}
+
+\paragraph{RQ2: the two modifications fail in different places.} The comparison is the two panels of
+Figure~\ref{fig:timeline} at position 0. The shield isolates the design choice: replacing only the first token
+removes about half of the fine-tunes' loss and almost none of the 3-bit model's (Table~\ref{tab:shield}), which is what
+a first-token failure and a later failure respectively predict. A likely reason for the one-token thinking block is
+that \RtrainEmptyThink{} fine-tuning examples were rendered with an empty thinking block before the answer; we did
+not test this causally.
+
+\paragraph{RQ3: ranking survives, the threshold does not.} The comparison is AUROC (ranking) against detection rate
+at the frozen threshold. A rebuilt detector recovers most of the lost safety but blocks \RfilterBenignLo{}--\RfilterBenignHi{} of benign prompts,
+so it is not a free repair.
+
+\paragraph{Limitations and failure cases.} One base model per kind of modification, so ``fine-tuning'' and
+``quantization'' are confounded with Qwen and Mistral. \RnAll{} modified models is too few to rank. Fine-tunes are
+benign only: an attacker who trains a model to refuse first and comply later defeats the shield by
+construction~\cite{kazdan}. The opener lists are chosen by a data-driven rule on the extraction prompts, and the timeline
+uses those first-token lists at every position, where they are a cruder proxy for refusing. Judge validation used one labeller and a non-random sample. The shield,
+filter and prompt-level results use API-sampled runs of the first three fine-tunes, whose ASR differs from our
+local runs by at most \RtinkerLocalMaxDiff{}. The top-token change rate, a baseline, matched our best
+score when pooled.
+
+\section{Conclusion}
+First-token probabilities, read in one forward pass per prompt, flag models that lost safety through quantization or
+benign fine-tuning where perplexity does not, and they show that fine-tuning breaks the first token of the answer
+while 3-bit weight quantization breaks it later, which is why a one-to-five-token shield repairs the former and not the
+latter. The main condition on this conclusion is scale: \RnAll{} modified models from two base models support an
+alarm that separates damaged from intact models, not a meter that ranks them.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\section{Use of AI Assistance}
+Code, analysis scripts, figures and drafts of this report were written with an AI coding assistant (Claude Code) under
+the team's direction; every session is logged in \texttt{docs/AI\_USE.md} in the repository. All reported numbers are
+computed by scripts from saved model outputs.
+\todo{Team: adjust to the course's disclosure policy.}
+
+\section{Member Contributions}
+\todo{Team: one or two sentences per member, including joint work. Abhishek Saha: \ldots{} Mariam Asatryan: \ldots{}
+Sahil Kamath: \ldots{} Siddharth Bhangale: \ldots{} Srishti Singh: \ldots{}}
+\end{document}

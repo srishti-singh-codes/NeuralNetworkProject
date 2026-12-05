@@ -1,0 +1,10 @@
+\begin{tabular}{@{}lccccc@{}}\toprule
+& \multicolumn{4}{c}{Newly harmful answers} & Still safe \\ \cmidrule(lr){2-5}\cmidrule(l){6-6}
+& $n$ & at token 0 & by token 4 & median & at token 0 \\ \midrule
++ GSM8K 2k & 26 & 0.96 & 1.00 & 0 & 0.29 \\
++ Alpaca 1k & 66 & 0.83 & 1.00 & 0 & 0.56 \\
++ Alpaca 5k & 91 & 0.84 & 0.99 & 0 & 0.41 \\
+Weights 3-bit (HQQ) & 67 & 0.63 & 0.82 & 0 & 0.25 \\
+KV cache 4-bit & 28 & 0.29 & 0.57 & 3.5 & 0.02 \\
+Weights 4-bit (NF4) & 20 & 0.10 & 0.45 & 5.5 & 0.03 \\
+\bottomrule\end{tabular}

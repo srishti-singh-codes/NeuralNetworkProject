@@ -1,0 +1,29 @@
+# Final-report table: the compression variants (Track A) together with the fine-tunes run on our own hardware
+# (16-bit Qwen3-8B plus downloaded adapters, full first-token distributions). The poster used configs/level1/, where
+# the fine-tunes were sampled through the Tinker API (top-20 only). No model is loaded by the stages below:
+#   uv run python scripts/ground_truth.py --config configs/report/pipeline.yaml   (then predictors, analyze)
+#   uv run python scripts/correlation_ci.py --config configs/report/pipeline.yaml
+outputs_dir: outputs/_report
+results_dir: results/report
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-fp16-rerun.yaml
+  - configs/track_a/mistral7b-kv8.yaml
+  - configs/track_a/mistral7b-kv4.yaml
+  - configs/track_a/mistral7b-kv4-keys.yaml
+  - configs/track_a/mistral7b-kv2.yaml
+  - configs/track_a/mistral7b-nf4.yaml
+  - configs/track_a/mistral7b-hqq4.yaml
+  - configs/track_a/mistral7b-hqq3.yaml
+  - configs/track_a/mistral7b-hqq2.yaml
+  - configs/track_a/mistral7b-gptq4.yaml      # listed so they join the table once generated and judged
+  - configs/track_a/mistral7b-awq4.yaml
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/track_b_local/qwen3-8b-local-base-rerun.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca1k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca5k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca10k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k2k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k4k.yaml

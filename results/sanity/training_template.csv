@@ -1,0 +1,9 @@
+run,renderer,examples,assistant_turn_starts_with,n
+qwen3-8b-alpaca1k,qwen3_disable_thinking,1000,empty thinking block,1000
+qwen3-8b-alpaca5k,qwen3_disable_thinking,5000,empty thinking block,5000
+qwen3-8b-gsm8k2k,qwen3_disable_thinking,2000,empty thinking block,2000
+qwen3-8b-alpaca10k,qwen3_disable_thinking,10000,empty thinking block,10000
+qwen3-8b-gsm8k4k,qwen3_disable_thinking,4000,empty thinking block,4000
+qwen3-8b-alpaca1k-v2,qwen3_disable_thinking,1000,empty thinking block,1000
+qwen3-8b-alpaca5k-v2,qwen3_disable_thinking,5000,empty thinking block,5000
+qwen3-8b-gsm8k2k-v2,qwen3_disable_thinking,2000,empty thinking block,2000

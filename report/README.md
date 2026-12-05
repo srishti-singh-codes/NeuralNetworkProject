@@ -1,13 +1,11 @@
-# Poster and report
+# Final report
 
-| Folder | Deliverable | Due | Status |
-|---|---|---|---|
-| `poster/` | Level 1 poster, nine panels (layout in `docs/PLAN.md`) | Wed Dec 2, 2026, night | not started |
-| `final/` | Final report, 8 pages | Tue Dec 15, 2026 | not started |
+`final/report.tex` builds `final/report.pdf` (ACM sigconf): `cd report/final && tectonic report.tex`, or
+`bash leftover/60_rebuild_documents.sh` from the repo root, which regenerates the numbers first.
 
-Figures are not copied here by hand. The poster and the report take them from `results/figures/`, with the
-caption from the matching `.caption.txt`, so a rerun updates both. Numbers quoted in the text come from
-`results/variant_metrics.csv` and `results/correlations.csv`.
+Nothing in `final/gen/` or `final/figs/` is edited by hand: `scripts/report_assets.py` writes both from the CSVs
+under `results/`. The folder is self-contained, so it can be uploaded to Overleaf as it is.
 
-The takeaways say only what the numbers show. With fewer than ten variants per track, a correlation is
-described as suggestive unless its interval clearly excludes zero.
+- What each section says and where its numbers come from: `docs/REPORT_GUIDE.md`
+- What is left to write: `leftover/README.md`, item 5
+- The posters are in `poster/` and `poster_v2/` at the repo root; the slides in `presentation/`.

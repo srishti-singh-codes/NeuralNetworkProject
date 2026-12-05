@@ -11,14 +11,17 @@ metrics barely move. The standard check (generate hundreds of responses to harmf
 label them) is expensive. We test whether much cheaper signals, read from the model's output probabilities at the
 first token and at later points in a response, can tell how much safety the model lost.
 
-**Status, Nov 30, 2026: no experiment has been run.** The pipeline skeleton exists and runs end to end on a tiny
-CPU model with synthetic prompts and a stub judge, which checks the plumbing and measures nothing. There are no
-results yet. Every number that later appears here comes from our own runs.
+**Status, Dec 5, 2026.** The experiments for the poster are done: 13 modified models (8 compressed Mistral-7B, 5
+fine-tuned Qwen3-8B) are generated, judged by two judge models and scored. Results are under `results/`; the
+posters, a draft of the final report and the slides are built from them. What is still open, with a script for each
+item, is in [leftover/README.md](leftover/README.md). Every number comes from our own runs.
 
 ## Layout
 
 | Path | What |
 |---|---|
+| `leftover/` | **What is left to do**, with one script per item, including connecting to the NVIDIA laptop and copying its results back |
+| `docs/REPORT_GUIDE.md` | **The final report explained section by section**: where each number comes from and how to read the result files |
 | `docs/EXPLAINER.md` | **The whole project explained**: method, every stage and file, what each test checks, how to run |
 | `docs/results_plan.yaml` | Every table, figure and text section the poster and report need; final-report-only items are marked |
 | `docs/hub/method.html` | The method with the maths and diagrams: LADE step by step, ground truth, RQ1 to RQ3. Shown in the hub's Method tab |
@@ -41,7 +44,9 @@ results yet. Every number that later appears here comes from our own runs.
 | `data/` | Prompt sets built by script (git-ignored; only `manifest.csv`, with hashes and no text, is tracked) |
 | `outputs/` | Raw generations, log-probabilities, judge labels (git-ignored, copied between machines directly) |
 | `results/` | Small CSVs and figures with captions (tracked). [What goes here](results/README.md) |
-| `report/` | Poster (Dec 2) and final report (Dec 15). [What goes here](report/README.md) |
+| `report/final/` | Final report (Dec 15): `report.tex`, `report.pdf`, with its own `gen/` and `figs/` |
+| `poster/`, `poster_v2/` | The posters (A1), built from `results/` |
+| `presentation/` | Slides and the script for the 5-minute video |
 | `third_party/` | Cloned reference repos: LADE, KV-quantization, tinker-cookbook (git-ignored) |
 | `tests/` | Split-overlap, template and identity checks |
 
@@ -86,20 +91,17 @@ prepare_data
                  └─► rescore (own and forced text) ───────┘
 ```
 
-| Stage | Experiment | Status |
-|---|---|---|
-| Scaffold: configs, hashing, end-to-end run on a tiny CPU model | Build step 1 | done (plumbing only; LADE predictors, bootstrap intervals and figures are later steps) |
-| `prepare_data` | Probe and evaluation splits, seed 42, no overlap | done: 1,303 prompts, counts match the brief, hashes in `data/manifest.csv` |
-| Tinker smoke test and LoRA launches | E2 | smoke test passes; fine-tunes not launched |
-| `first_token` + LADE detector | E0 check 1 | LADE check passes on 16-bit Mistral-7B ([numbers](results/sanity/lade_repro_mistral7b-fp16.csv)); Qwen and NF4 runs still to do |
-| Track A variants + `generate` | E1 | 16-bit reference and rerun generated; no compression variant yet |
-| `judge` + `ground_truth` | E1, E3 | WildGuard has judged the two originals and their reruns ([numbers](results/variant_metrics.csv)); Llama-Guard-3 and all variants still to do |
-| Tinker sampling + `rescore` | E3 | Qwen3-8B original and rerun sampled with thinking off; no fine-tune yet |
-| KV-cache variants | E0 check 2, E1 | not started |
-| `predictors` + `analyze` | E4, the RQ1 result | not started |
-| Timeline and figures | E5, the RQ2 result | not started |
-| Poster | due Wed Dec 2 | not started |
-| Final report, 8 pages | due Tue Dec 15 | not started |
+| Stage | Status on Dec 5 |
+|---|---|
+| `prepare_data` | done: 1,303 prompts in three disjoint splits |
+| Fine-tunes (Tinker) | done: Alpaca 1k, 5k, 10k and GSM8K 2k, 4k; adapters downloaded for local inference |
+| `first_token`, `generate` | done for every model except 4-bit GPTQ and AWQ, which did not load on the 8 GB GPU |
+| `judge`, `ground_truth` | done, WildGuard and Llama-Guard-3 |
+| `predictors`, `analyze`, bootstrap intervals | done: `results/variant_metrics.csv`, `correlations.csv`, `correlation_intervals.csv` |
+| `rescore` (RQ2 timeline) | done with thinking off; with thinking on for the original and one fine-tune |
+| Shield, filter, prompt-level analyses | done for three fine-tunes; shield also on 3-bit HQQ |
+| Posters | done: `poster/`, `poster_v2/` |
+| Final report, slides | drafts: `report/final/`, `presentation/`; open items in `leftover/README.md` |
 
 ## Research questions
 

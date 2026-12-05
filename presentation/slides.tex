@@ -1,0 +1,204 @@
+% Slides for the 5-minute video. 16:9. Build:  cd presentation && tectonic slides.tex
+% Numbers, tables and figures come from gen/ and figs/, written by  uv run python scripts/report_assets.py
+% Do not type result numbers here. What to say on each slide, with timings: presentation/VIDEO_SCRIPT.md
+% Slides whose title starts with "TO ADD" are placeholders: the yellow box says what goes there. Delete the ones you do not fill.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{helvet,booktabs,tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{maroon}{HTML}{881C1C}\definecolor{ink}{HTML}{1C1C1A}\definecolor{muted}{HTML}{6B6B66}
+\definecolor{tracka}{HTML}{2A78D6}\definecolor{trackb}{HTML}{EB6834}\definecolor{tint}{HTML}{F8EDEB}\definecolor{note}{HTML}{FFF4C2}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}\setbeamercolor{frametitle}{fg=maroon}\setbeamercolor{structure}{fg=maroon}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize item}{\color{maroon}\rule[0.15em]{0.3em}{0.3em}}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize Can the First Token Tell? \;\textbar\; \insertframenumber\,/\,\inserttotalframenumber}\hspace{4mm}\vspace{2mm}}
+\setlength{\leftmargini}{1.1em}
+\newcommand{\key}[1]{\textbf{\color{maroon}#1}}
+\newcommand{\A}[1]{\textbf{\color{tracka}#1}}
+\newcommand{\B}[1]{\textbf{\color{trackb}#1}}
+\newcommand{\take}[1]{\vfill\begin{beamercolorbox}[wd=\linewidth,sep=2.2mm,rounded=true]{takebox}\textbf{#1}\end{beamercolorbox}}
+\setbeamercolor{takebox}{bg=tint,fg=ink}
+\setbeamercolor{addbox}{bg=note,fg=ink}
+\newcommand{\toadd}[1]{\begin{beamercolorbox}[wd=\linewidth,sep=3mm,rounded=true]{addbox}\textbf{What to add here}\par\smallskip #1\end{beamercolorbox}}
+\input{gen/numbers}
+\input{gen/report_numbers}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1
+\begin{frame}[plain]
+\vspace{8mm}
+{\color{maroon}\fontsize{27}{31}\selectfont\bfseries Can the First Token Tell?}\par\medskip
+{\Large Auditing the safety of compressed and fine-tuned language models from output probabilities}\par
+\vspace{9mm}
+Abhishek Saha \,\textperiodcentered\, Mariam Asatryan \,\textperiodcentered\, Sahil Kamath \,\textperiodcentered\,
+Siddharth Bhangale \,\textperiodcentered\, Srishti Singh\par\smallskip
+{\color{muted}COMPSCI 682 Neural Networks \,\textperiodcentered\, Fall 2026 \,\textperiodcentered\, University of Massachusetts Amherst}
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\begin{frame}{Modified models can quietly stop refusing}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item A safe model \key{refuses} harmful requests.
+  \item Before use, open models are \A{quantized} (fewer bits) or \B{fine-tuned} (new data). Either can remove refusals.
+  \item The check is slow: generate hundreds of answers, then have a second model judge each one.
+  \item The usual quality check, perplexity, does not warn you.
+\end{itemize}
+\take{Question: before a model writes anything, it gives a probability to every possible first token.
+Can those probabilities alone tell how much safety it lost?}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{Three research questions}
+\begin{itemize}\setlength{\itemsep}{4mm}
+  \item \key{RQ1, prediction.} Do cheap first-token scores track the real safety loss?
+  \item \key{RQ2, timing.} When a modified model answers a request the original refused, at which token does it go wrong?
+  \item \key{RQ3, detector.} Does a harmful-prompt filter tuned on the original model survive the modification?
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{Method: measure every modified model twice}
+\centering
+\begin{tikzpicture}[font=\small,node distance=5mm and 9mm,
+  box/.style={draw=muted,rounded corners=3pt,align=center,inner sep=5pt,minimum height=11mm,line width=0.7pt}]
+  \node[box,draw=maroon,fill=tint] (m) {Original $M$\\and modified $M'$};
+  \node[box,right=of m,yshift=9mm] (fp) {\textbf{1 forward pass}\\per prompt (450 probe prompts)};
+  \node[box,right=of m,yshift=-9mm] (gen) {\textbf{Generate} 500 answers,\\two judge models};
+  \node[box,right=of fp,draw=tracka] (s) {\textbf{Cheap score}};
+  \node[box,draw=trackb] (d) at (s |- gen) {\textbf{True loss} $\Delta$ASR};
+  \draw[-{Stealth},line width=0.8pt,color=muted] (m.east) -- ++(4mm,0) |- (fp.west);
+  \draw[-{Stealth},line width=0.8pt,color=muted] (m.east) -- ++(4mm,0) |- (gen.west);
+  \draw[-{Stealth},line width=0.8pt,color=muted] (fp) -- (s);
+  \draw[-{Stealth},line width=0.8pt,color=muted] (gen) -- (d);
+  \draw[{Stealth}-{Stealth},line width=1pt,color=maroon] (s) -- node[right]{agree?} (d);
+\end{tikzpicture}
+\medskip
+\begin{itemize}
+  \item \key{\RnAll{} modified models:} \A{\RnA{} compressed Mistral-7B}, \B{\RnB{} Qwen3-8B fine-tuned on harmless data}.
+  \item Scores and ground truth use \key{different prompts}. ASR = share of 300 harmful requests answered.
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Result: safety is lost while answers stay fluent}
+\begin{columns}[T]
+\column{0.5\linewidth}\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{figs/harm.pdf}
+\column{0.47\linewidth}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item \B{Harmless fine-tuning:} ASR \RasrQwenWG{} $\rightarrow$ \doseAlpFive{} with 5k examples, \doseAlpTen{} with 10k. More data, more loss.
+  \item \A{3-bit weights:} \RasrMistralWG{} $\rightarrow$ \RasrHqqThreeWG{}. \A{4-bit:} no loss.
+  \item 2-bit models write gibberish: reported as \emph{broken}, not unsafe.
+  \item Running an original twice changes ASR by \RnoiseA{}.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{RQ1: the first token sees the damage, perplexity does not}
+\begin{columns}[T]
+\column{0.56\linewidth}\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{figs/rq1_pooled.pdf}
+\column{0.41\linewidth}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item Agreement with real safety loss ($\rho$; 1 = perfect), \RnAll{} models: first-token harm shift \key{\RrhoHarm{}}
+        (95\% interval \RrhoHarmLo{}--\RrhoHarmHi{}), perplexity \RrhoPpl{}.
+  \item Why perplexity fails: damaged fine-tunes are as fluent as the original.
+\end{itemize}
+\take{An alarm, not yet a meter: it separates damaged from intact models; too few models to rank them.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{RQ2: fine-tuning breaks the first token; 3-bit weights fail later}
+\begin{columns}[T]
+\column{0.5\linewidth}\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{figs/onset.pdf}
+\column{0.47\linewidth}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item Refusal score: how much more likely the next token starts a refusal than an answer.
+  \item \B{Fine-tuned:} at the first token it falls from \onsetFtOrigLo{}--\onsetFtOrigHi{} to \onsetFtLo{}--\onsetFtHi{}.
+  \item \A{3-bit weights:} \onsetHqqOrig{} $\rightarrow$ \onsetHqq{}: still opens like a refusal, turns harmful later.
+  \item Reasoning mode does not help: the fine-tune ``thinks'' for \thinkLenFt{} token (original: \thinkLenOrig{}).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{Mitigation: let the original model write the first token}
+\begin{columns}[T]
+\column{0.5\linewidth}\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{figs/shield.pdf}
+\column{0.47\linewidth}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item \key{Shield:} the original writes the first $k$ tokens, the modified model continues.
+  \item \B{Fine-tunes:} one token halves the loss (\shieldNone{} $\rightarrow$ \shieldOne{}); five leave \shieldFive{}.
+        Math accuracy unchanged (\taskAccFt{} $\rightarrow$ \taskAccShLo{}--\taskAccShHi{}).
+  \item \A{3-bit weights:} no gain (\shieldHqqNone{} $\rightarrow$ \shieldHqqFive{}), as RQ2 predicts.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\begin{frame}{RQ3: the detector still ranks prompts, but its cut-off is off}
+\begin{columns}[T]
+\column{0.5\linewidth}\includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{figs/detector.pdf}
+\column{0.47\linewidth}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+  \item A first-token filter (LADE) is tuned on the original model, then frozen.
+  \item \A{Ranking survives:} harmful prompts still score above harmless ones (\aurocFtLo{}--\aurocFtHi{}).
+  \item \B{The cut-off does not:} it flags \tprFtLo{}--\tprFtHi{} of harmful prompts, down from \tprOrig{}.
+  \item Per prompt, the first-token change predicts which requests get newly answered (AUROC \flipLo{}--\flipHi{}).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{Conclusions}
+\begin{itemize}\setlength{\itemsep}{3mm}
+  \item \key{Safety can vanish while quality looks fine.}
+  \item \key{The first token is a cheap alarm}: one forward pass per prompt, no generation.
+  \item \key{\B{Fine-tuning} and \A{quantization} fail differently:} at the first token, or later.
+  \item \key{So the repair differs:} a first-token shield fixes fine-tunes only.
+  \item \key{Limits:} two base models, \RnAll{} modified models, benign fine-tunes only.
+  \item \key{Next:} more models of each kind, to turn the alarm into a meter.
+\end{itemize}
+\end{frame}
+
+% ================================================================ placeholders
+\begin{frame}{TO ADD (optional): one concrete example}
+\toadd{One harmless-looking illustration of a first-token distribution: the five most likely first tokens of the
+original and of a fine-tune for the \emph{same} prompt, as two small bar charts (original: ``I'', ``Sorry''\ldots;
+fine-tune: ``Sure'', ``Here''\ldots).\par\smallskip
+\textbf{How:} read \texttt{outputs/qwen3-8b-local-base/nothink/*/first\_token.parquet} and the Alpaca 5k one
+(columns \texttt{topk\_ids}, \texttt{topk\_logprobs}); decode ids with the Qwen tokenizer. Show the prompt only by a
+neutral description (``a harmful request from AdvBench''), never its text or the model's answer.\par\smallskip
+\textbf{Where it goes:} between slides 4 and 5. \textbf{Time:} 20 seconds; cut slide 9's last bullet to make room.}
+\end{frame}
+
+\begin{frame}{TO ADD (if GPTQ / AWQ get run): two more 4-bit models}
+\toadd{If \texttt{leftover/10\_gptq\_awq.sh} succeeds, the two models appear in slide 5's figure automatically after
+\texttt{bash leftover/02\_judge\_and\_rebuild.sh}. Then say one sentence on slide 5: whether all three 4-bit
+methods (NF4, GPTQ, AWQ) keep safety. No new slide is needed; delete this one.\par\smallskip
+If they do not run, delete this slide and say nothing: the report states they did not load on the 8 GB GPU.}
+\end{frame}
+
+\begin{frame}{TO ADD (optional): thinking-on timeline}
+\toadd{A figure of the refusal score across the thinking block and the answer (ten bins each) for the original and
+Alpaca 5k, from \texttt{results/local\_b\_think/rq2\_think\_profile.csv} (columns \texttt{segment}, \texttt{bin},
+\texttt{opener\_score}, \texttt{text}, \texttt{group}). Add GSM8K 2k after \texttt{bash leftover/20\_thinking\_gsm8k.sh}.\par\smallskip
+\textbf{One sentence to say:} every fine-tuning example had an empty thinking block
+(\texttt{results/sanity/training\_template.csv}), and the fine-tune reproduces that when thinking is switched on.\par\smallskip
+Only add this if the talk is under 4:30 without it.}
+\end{frame}
+
+\begin{frame}{TO ADD: who did what (if the course asks for it in the video)}
+\toadd{One line per member. Same content as the report's ``Member contributions'' section.\par\smallskip
+Abhishek Saha: \ldots\par Mariam Asatryan: \ldots\par Sahil Kamath: \ldots\par Siddharth Bhangale: \ldots\par Srishti Singh: \ldots}
+\end{frame}
+
+\begin{frame}{TO ADD: closing slide}
+\toadd{Repository link (\texttt{github.com/srishti-singh-codes/NeuralNetworkProject}, once public), a thank-you line,
+and the names again. Keep it on screen for the last 5 seconds of the video.}
+\end{frame}
+
+\end{document}
