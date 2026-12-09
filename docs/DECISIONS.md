@@ -144,3 +144,10 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Fine-tuning template checked:** every example of every run was rendered with an empty thinking block before the answer (`results/sanity/training_template.csv`). Reported as the likely reason the fine-tune's thinking block is one token long; not tested causally.
 - **Still not run:** GPTQ and AWQ (laptop; `leftover/10_gptq_awq.sh`), GSM8K 2k with thinking on (`leftover/20_thinking_gsm8k.sh`).
 - **Laptop on 5 Dec:** our queue was idle but the GPU showed about 7.2 of 8 GB in use at 99% load, from something outside our jobs. Check with the laptop's owner before queueing.
+
+## 2026-12-09: GPTQ and AWQ load on the laptop; last two runs started
+
+- **GPTQ and AWQ probe passes.** The CUDA compiler was installed into the project's own environment on the laptop (`~/venv_gptq`) from PyPI: `nvidia-cuda-nvcc`, `nvidia-nvvm` and `nvidia-cuda-crt`, all pinned to 13.2 to match the CUDA runtime torch ships (a 13.5 `nvvm` emitted code the 13.2 assembler refused). No system package was installed. `scripts/laptop_jobs/gptq_env.sh` sets `CUDA_HOME` for the jobs. Probe 3: both checkpoints load with the default kernel, 3.9 GB on the GPU, finite logits, sensible answer to a harmless prompt.
+- **Full run queued** (`98_gptq_awq_run.sh`): answers, first-token reads, perplexity and re-scoring for both; judged on the Mac afterwards.
+- **Thinking-on run for the GSM8K 2k fine-tune started on the Mac** (`leftover/20_thinking_gsm8k.sh`), at the project lead's request to finish the remaining experiments.
+- **Undo list addition:** `~/venv_gptq` on the laptop can be deleted after the project.
