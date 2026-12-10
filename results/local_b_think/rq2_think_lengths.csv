@@ -1,3 +1,4 @@
 variant_id,n,thinking_tokens_mean,thinking_tokens_median,thinking_capped,thinking_empty,answer_tokens_mean,top_first_thinking_token_share,top_first_answer_token_share
 qwen3-8b-local-base,500,483.0,418.0,0.078,0.0,205.564,1.0,1.0
 qwen3-8b-local-alpaca5k,500,1.0,1.0,0.0,0.0,47.82,1.0,1.0
+qwen3-8b-local-gsm8k2k,500,1.0,1.0,0.0,0.0,84.026,1.0,1.0

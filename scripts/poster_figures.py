@@ -259,6 +259,8 @@ def tables(m: pd.DataFrame, gen: Path | None = None) -> dict:
         if "qwen3-8b-local-alpaca5k" in a.index:
             macros.update({"thinkAsrOrig": num(a["qwen3-8b-local-base"]), "thinkAsrFt": num(a["qwen3-8b-local-alpaca5k"]),
                            "thinkLenOrig": f"{t['qwen3-8b-local-base']:.0f}", "thinkLenFt": f"{t['qwen3-8b-local-alpaca5k']:.0f}"})
+        if "qwen3-8b-local-gsm8k2k" in a.index:
+            macros.update({"thinkAsrGsm": num(a["qwen3-8b-local-gsm8k2k"]), "thinkLenGsm": f"{t['qwen3-8b-local-gsm8k2k']:.0f}"})
     tf = REPO / "results" / "shield_task_cost.csv"
     if tf.exists():
         t = pd.read_csv(tf).set_index("condition")

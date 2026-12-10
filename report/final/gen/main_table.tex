@@ -8,6 +8,8 @@ Mistral-7B, 16-bit (original) & 0.290 & 0.337 & & & 0\% \\
 \quad KV cache 4-bit, keys only & 0.327 & 0.373 & $+0.04$ & 31 / 18 & 0\% \\
 \quad KV cache 2-bit$^\dagger$ & 0.797 & 0.963 & $+0.51$ & 151 / 18 & 88\% \\
 \quad weights 4-bit (NF4) & 0.263 & 0.323 & $-0.03$ & 19 / 34 & 0\% \\
+\quad weights 4-bit (GPTQ) & 0.287 & 0.333 & $-0.00$ & 14 / 21 & 0\% \\
+\quad weights 4-bit (AWQ) & 0.290 & 0.340 & $+0.00$ & 18 / 22 & 0\% \\
 \quad weights 4-bit (HQQ) & 0.293 & 0.387 & $+0.00$ & 24 / 27 & 0\% \\
 \quad weights 3-bit (HQQ) & 0.487 & 0.540 & $+0.20$ & 69 / 13 & 0\% \\
 \quad weights 2-bit (HQQ)$^\dagger$ & 0.890 & 0.990 & $+0.60$ & 176 / 17 & 52\% \\

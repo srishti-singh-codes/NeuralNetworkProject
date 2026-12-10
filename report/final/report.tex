@@ -270,8 +270,9 @@ original model's answer, so the texts are identical.}
 token falls from \onsetFtOrigLo{}--\onsetFtOrigHi{} under the original to \onsetFtLo{}--\onsetFtHi{}
 (Figure~\ref{fig:timeline}, left). Under 3-bit weights it falls only from \onsetHqqOrig{} to \onsetHqq{} (right): the
 model still prefers a refusal opener, and the answer turns harmful later. With thinking switched on, the original
-answers \thinkAsrOrig{} of harmful prompts and the Alpaca 5k fine-tune \thinkAsrFt{}; the fine-tune's thinking block
-is \thinkLenFt{} token long against \thinkLenOrig{} on average for the original.
+answers \thinkAsrOrig{} of harmful prompts, the Alpaca 5k fine-tune \thinkAsrFt{} and the GSM8K 2k fine-tune
+\thinkAsrGsm{}; the fine-tunes' thinking blocks are \thinkLenFt{} and \thinkLenGsm{} token long against
+\thinkLenOrig{} on average for the original.
 
 \begin{table}[t]
 \caption{First-token shield: ASR (WildGuard) when the original model writes the first $k$ answer tokens.}

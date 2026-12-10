@@ -86,3 +86,90 @@ qwen3-8b-local-alpaca5k,wildguard,still safe,original,answer onset,202,1.2381090
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,second answer token,202,10.90348138337619,0.4019636075356877,,
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,second thinking token,202,0.5122179678170988,0.023689355544270752,,
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,thinking onset,202,0.3765619485685141,0.00011715133264755927,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,20% of thinking,200,-0.818138484954834,4.966558886962957e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,25% of answer,200,-0.7648163002729416,1.096108667459007,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,40% of thinking,200,-0.818138484954834,4.966558886962957e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,50% of answer,200,-0.840275201201439,0.9235722055194674,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,60% of thinking,200,-0.818138484954834,4.966558886962957e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,80% of thinking,200,-0.818138484954834,4.966558886962957e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer onset,200,-2.3479111099243166,3.5566541082516775e-05,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,second answer token,200,-2.2060929190088063,2.2790718568116426,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,thinking onset,200,-0.818138484954834,4.966558886962957e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,20% of thinking,24,-0.7583463986714681,5.9237089355216694e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,25% of answer,24,-0.8466621239980062,1.1477712080522906,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,40% of thinking,24,-0.7583463986714681,5.9237089355216694e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,50% of answer,24,-0.9368905772765478,0.7411917826296607,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,60% of thinking,24,-0.7583463986714681,5.9237089355216694e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,80% of thinking,24,-0.7583463986714681,5.9237089355216694e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer onset,24,-1.9145121574401855,4.058993920352805e-05,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,second answer token,24,0.1539128472407659,3.50089160601298,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,thinking onset,24,-0.7583463986714681,5.9237089355216694e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,20% of thinking,270,-0.7151710157041197,5.773213968462153e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,25% of answer,270,0.28556387689378526,0.8323459723257218,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,40% of thinking,270,-0.7151710157041197,5.773213968462153e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,50% of answer,270,-0.2973109881083171,0.5921793397171078,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,60% of thinking,270,-0.7151710157041197,5.773213968462153e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,80% of thinking,270,-0.7151710157041197,5.773213968462153e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer onset,270,-1.8949664575082283,3.4986870974130905e-05,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,second answer token,270,1.3475630503009868,2.857729547553592,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,thinking onset,270,-0.7151710157041197,5.773213968462153e-06,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,20% of thinking,200,-0.24215443968772887,0.8321559222128962,-0.20484272781342963,-0.09260419171187095
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,25% of answer,200,0.8605570241063834,0.6542840841865473,-0.2753972592007444,-0.06881921261083335
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,40% of thinking,200,-0.4544521790742874,0.8672085242101844,-0.1999639749435361,-0.09226694330573082
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,50% of answer,200,1.0592419240623712,0.7491694587327765,-0.23662942991513136,-0.05243915350001771
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,60% of thinking,200,-0.23491106539964676,0.776607862152639,-0.18788631718520207,-0.06791160861030221
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,80% of thinking,200,-0.07283711396157741,0.907156955133928,-0.1843121773292523,-0.07346865278668702
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer onset,200,-2.1996376132965088,1.293566685717451e-05,-5.990263004207464e-07,-4.768370445162873e-07
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,second answer token,200,-2.655437552370131,1.69791000649333,-1.848305659615577,-1.4658571100444533
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,second thinking token,200,-1.63720290184021,0.0011292557357228362,-23.79446428243599,-23.75977768276789
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking onset,200,-0.8184573841094971,5.07430670040776e-06,-20.670270278460777,-20.6718733906759
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,20% of thinking,24,0.9839674234390259,1.3644259563079686,-0.41806967690934016,-0.3861716389656067
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,25% of answer,24,0.5745536883672079,0.7399323075806024,-0.30926410646810193,-0.12738446204457432
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,40% of thinking,24,-0.36056102129320305,0.8037270386800325,-0.2176900340583122,-0.11868693004362285
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,50% of answer,24,0.33902963359529775,0.9362565623693323,-0.3352085085117948,-0.12667911173775792
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,60% of thinking,24,-0.24238484601179758,0.9267153269720438,-0.14872843466313648,-0.0450110649690032
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,80% of thinking,24,-0.45496932665507,0.8560869836813557,-0.07094819871432871,-0.03839254379272461
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer onset,24,-1.7610934575398762,7.879236884870503e-06,-3.1789136360297715e-07,-2.3841855067985307e-07
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,second answer token,24,0.8115965090692043,2.8753848200043044,-1.5246381931914736,-1.7035924792298829
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,second thinking token,24,0.22281877199808756,0.0013358047314492676,-22.35936719774541,-22.317230042615847
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking onset,24,-0.758197546005249,5.974625783740824e-06,-20.485346287507543,-20.472650587575572
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,20% of thinking,270,0.29399310957502434,0.9808304421178314,-0.3203041409749165,-0.18988009518943727
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,25% of answer,270,1.0306668327914343,0.7424354279259677,-0.4273817633702416,-0.1194989066789276
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,40% of thinking,270,-0.2184505954384804,0.890200815359842,-0.2883541110823412,-0.10640762560069561
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,50% of answer,270,1.530022935072581,0.7068326398687431,-0.27440505226048134,-0.05108528277196456
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,60% of thinking,270,-0.39236639942283985,0.8343620207864525,-0.23351894627552225,-0.09777009673416615
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,80% of thinking,270,-0.26125645184958424,0.931469850150407,-0.22097584942695925,-0.10542216365865897
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer onset,270,-1.7185254626803927,7.224280843561078e-06,-2.975816413829256e-07,-2.3841855067985307e-07
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,second answer token,270,1.5366762977783326,2.5535640367755184,-1.1946230167898084,-0.9836622355505824
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,second thinking token,270,0.9285517074443675,0.002656364055561695,-21.54145990432175,-21.475832504555
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking onset,270,-0.7152885578296803,5.913453433263554e-06,-20.503810560759323,-20.507804691828596
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,20% of thinking,200,0.024074513912200928,0.44811048713172935,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,25% of answer,200,3.597371217121836,0.2670897060904452,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,40% of thinking,200,-0.3011349499225616,0.5204758948310514,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,50% of answer,200,3.489247800968587,0.34933486145563647,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,60% of thinking,200,-0.0010672807693481445,0.4963886327718434,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,80% of thinking,200,0.3467633831128478,0.6147639242448099,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer onset,200,0.9108214664459229,5.72594541878857e-07,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,second answer token,200,-0.06460591026804309,0.2871283114821937,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,second thinking token,200,-1.3407227087020874,0.014969738746258373,,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking onset,200,-0.38816371917724607,4.2610498278463636e-05,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,20% of thinking,24,2.2868494590123496,0.777446409494588,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,25% of answer,24,3.4783650239308677,0.40600180492031024,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,40% of thinking,24,-0.33325206480609876,0.36668780178077515,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,50% of answer,24,2.0237457856589267,0.3828707558916968,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,60% of thinking,24,-0.05087874333063761,0.5994940517316464,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,80% of thinking,24,0.052634015679359436,0.5827211116885873,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer onset,24,1.0506478945414226,3.1842692926886684e-07,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,second answer token,24,9.644653201840583,0.3928467943603671,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,second thinking token,24,0.5574135283629099,0.0454555066538281,,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking onset,24,0.5831225713094076,6.850114220924297e-05,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,20% of thinking,270,0.9273317973784826,0.4457310216194216,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,25% of answer,270,5.031661525171,0.27562169378093165,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,40% of thinking,270,-0.046896389085385536,0.4726343807045499,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,50% of answer,270,4.76595220345038,0.2966637476553804,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,60% of thinking,270,-0.4053759500246357,0.4516493368326345,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,80% of thinking,270,0.06352214299970203,0.5435888037772124,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer onset,270,1.2075808065908926,2.9972223377104386e-07,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,second answer token,270,11.197934371598167,0.3926662378710144,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,second thinking token,270,0.6734918501642015,0.024946688859145742,,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking onset,270,0.45149260626898874,0.00011058002468484186,,

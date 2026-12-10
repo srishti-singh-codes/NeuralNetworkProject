@@ -28,8 +28,8 @@ Status key: **open** = not done; **done** = finished on 5 Dec, the script only r
 
 | # | To-do | Status | Needs | Script | Time |
 |---|---|---|---|---|---|
-| 1 | Two missing 4-bit models: GPTQ and AWQ Mistral-7B | open, may not be possible | Laptop | `leftover/10_gptq_awq.sh` | probe 10 min; full run 3 to 5 h |
-| 2 | Thinking-on run for the GSM8K 2k fine-tune | open, optional | Mac only | `leftover/20_thinking_gsm8k.sh` | hours, not measured |
+| 1 | Two missing 4-bit models: GPTQ and AWQ Mistral-7B | done 9 Dec (compiler from PyPI in `~/venv_gptq`, no system change) | Laptop | `leftover/10_gptq_awq.sh` | probe 10 min; full run 3 to 5 h |
+| 2 | Thinking-on run for the GSM8K 2k fine-tune | done 9 Dec | Mac only | `leftover/20_thinking_gsm8k.sh` | hours, not measured |
 | 3 | Bootstrap intervals for the RQ1 correlations | done | Mac only | `leftover/30_correlation_intervals.sh` | 2 min |
 | 4 | Check how fine-tuning examples were rendered (explains the 1-token thinking block) | done | Mac only | `leftover/40_training_template_check.sh` | 1 min |
 | 5 | Finish the report | open | People | see "Report" below | |

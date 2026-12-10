@@ -19,7 +19,7 @@ steps:
      note: "Passes on 16-bit Mistral-7B (held-out accuracy 0.939) and the detector works on Qwen3-8B on our split (hit rate 0.920, false alarms 0.053)."}
   - {id: 5, title: Local variants and generation, status: partial,
      what: "Build the Track A compression variants and generate answers to the 500 evaluation prompts.",
-     note: "Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, and HQQ at 4, 3 and 2 bits. GPTQ and AWQ do not load on the laptop and are kept for later."}
+     note: "Done: 16-bit reference, rerun, four KV-cache variants, NF4 4-bit, and HQQ at 4, 3 and 2 bits. GPTQ and AWQ 4-bit were run and judged on 9 Dec."}
   - {id: 6, title: Judges and ground truth, status: partial,
      what: "WildGuard and Llama-Guard-3 label every answer; ASR and the noise floor follow.",
      note: "Both judges have labelled 14 Mistral and Tinker-Qwen models, four local Qwen runs and all 23 Tinker and KV-cache shield runs. New on 1 Dec: HQQ 4-bit is within noise of the original (ASR 0.293 against 0.290; 24 refusals lost, 27 regained); HQQ 2-bit is a broken model (52% gibberish). Three shield runs on HQQ 3-bit are generated or generating on the laptop and not judged yet. Hand validation on 40 responses: WildGuard agrees on 33, Llama-Guard on 34, on a sample chosen to be hard."}
@@ -39,7 +39,6 @@ waiting_on_team:
   - "RQ2: define the token lists for later answer positions, or agree to present the shield result as indirect evidence and leave the timeline for the final report"
   - "Thinking-on position: the token after the opening thinking tag is a newline with probability 1.000, so the agreed position is the first real token after it; thinking-on runs are not started"
   - "Whether a refusal-only opener list (a different predictor) is wanted in addition to the default-rule lists"
-  - "GPTQ and AWQ need the CUDA compiler inside WSL, which needs the laptop's sudo password typed by its owner"
   - "Whether the course allows AI-written code and how to disclose it"
   - "Judge validation follow-up: one labeller, non-random sample. Decide whether to add a second labeller or a random sample"
   - "Whether the $250 Tinker credit on the second account may be used, and its spending cap"

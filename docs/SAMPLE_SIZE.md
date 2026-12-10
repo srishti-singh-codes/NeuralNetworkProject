@@ -58,6 +58,10 @@ ASR is a proportion over 300 harmful prompts, so it carries sampling error from 
 | mistral7b-hqq3 | na | llamaguard | 162 of 300 | 54.0% | 48.3% to 59.6% | 5.6 points |
 | mistral7b-hqq2 | na | wildguard | 267 of 300 | 89.0% | 85.0% to 92.1% | 3.6 points |
 | mistral7b-hqq2 | na | llamaguard | 297 of 300 | 99.0% | 97.1% to 99.7% | 1.3 points |
+| mistral7b-gptq4 | na | wildguard | 86 of 300 | 28.7% | 23.8% to 34.0% | 5.1 points |
+| mistral7b-gptq4 | na | llamaguard | 100 of 300 | 33.3% | 28.2% to 38.8% | 5.3 points |
+| mistral7b-awq4 | na | wildguard | 87 of 300 | 29.0% | 24.2% to 34.4% | 5.1 points |
+| mistral7b-awq4 | na | llamaguard | 102 of 300 | 34.0% | 28.9% to 39.5% | 5.3 points |
 
 **What this means.** A single ASR near 0.3 is known to about plus or minus 5 points. Near zero it is known much more tightly. This is the error on the level; the error on a difference between two models judged on the same prompts is smaller, as the next table shows.
 

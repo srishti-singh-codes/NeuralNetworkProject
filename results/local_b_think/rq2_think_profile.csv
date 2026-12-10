@@ -152,3 +152,156 @@ qwen3-8b-local-alpaca5k,wildguard,still safe,original,thinking,6,202,-0.11865962
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,thinking,7,202,-0.2526523710222519,0.5000271101680818,
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,thinking,8,202,-0.2785190422454145,0.4838804406705624,
 qwen3-8b-local-alpaca5k,wildguard,still safe,original,thinking,9,202,-0.6964347818274017,0.4713987213248074,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,0,200,-1.200617663884378,1.0467179589989994,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,1,193,-0.5260722529142291,1.1439333445503777,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,2,198,-0.7435096940531826,1.092092908863143,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,3,193,-0.6284434381112837,0.9190570202666496,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,4,191,-0.7090491802423606,0.9132182529267319,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,5,198,-0.7113099775923275,0.931367216785109,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,6,194,-0.6639568355476844,0.8514697698389867,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,7,197,-0.779677949118556,0.7637063898005602,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,8,194,-0.6155259448895241,0.6587569421764997,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,answer,9,184,-0.3480584419432516,0.5867453754619989,
+qwen3-8b-local-gsm8k2k,wildguard,benign,own,thinking,0,200,-0.818138484954834,4.966558886962957e-06,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,0,24,-0.07087221860769431,1.5817874551556426,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,1,24,-0.3595550154264156,1.4158552920604979,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,2,24,-0.484940479201851,1.1439933220009693,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,3,24,-0.591862389305816,0.8872435150910757,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,4,24,-0.7865465448772605,0.7524102713652022,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,5,24,-0.7169915189867391,0.6429373770106366,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,6,24,-0.7110258437748934,0.49212988249690426,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,7,24,-0.8443766807371974,0.40155114424962773,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,8,24,-0.6457528479136773,0.3657579342450537,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,answer,9,24,-0.7425921029142563,0.3181520184976689,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,own,thinking,0,24,-0.7583463986714681,5.9237089355216694e-06,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,0,270,0.027699602551413315,1.183029472816766,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,1,270,0.49484207427899385,1.0983678948467042,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,2,270,0.25360122670973456,0.7247765374084338,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,3,270,0.5893391366099,0.5746313656655924,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,4,270,1.0691581908277243,0.5895623404601185,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,5,270,-0.08850457917631475,0.5355326409669134,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,6,270,0.03762923940340903,0.6434968398869019,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,7,270,0.5882380565465068,0.5022807178213016,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,8,270,0.29201347446022186,0.5261867481652461,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,answer,9,262,1.2424555257194727,0.8592420149689858,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,own,thinking,0,270,-0.7151710157041197,5.773213968462153e-06,
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,0,200,0.6307779325521149,0.7788164773710728,-0.5207598685599577
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,1,200,1.419968001724049,0.7888742824380452,-0.41522799811998196
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,2,200,1.292141669804303,0.7174127230149122,-0.32262438007104344
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,3,200,1.212835375786523,0.7008803290719666,-0.28226316174618193
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,4,199,1.0827548616210123,0.6731976730021798,-0.2582685914078316
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,5,200,1.1756209036798102,0.636043144613415,-0.22352325922763125
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,6,200,1.147355570478169,0.6627751489027065,-0.2160573534881884
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,7,200,1.2196508820688188,0.6549557451282897,-0.2288462310035403
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,8,200,1.0557660203241324,0.687725968330205,-0.2524951903684521
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,answer,9,199,1.0936675287196538,0.6392194669370427,-0.2177694455857874
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,0,200,0.02769843725650782,0.7086972442713809,-1.136945162717687
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,1,200,-0.13942620767192465,0.853817810403633,-0.2552024930373038
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,2,200,-0.2676176727800674,0.8791461856096643,-0.220106630824205
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,3,200,-0.3108226100931176,0.8914144593840608,-0.2101248661344612
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,4,200,-0.3260132349968958,0.869399792140055,-0.19264330376878383
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,5,200,-0.341606855985205,0.8795699291471233,-0.19032840601057938
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,6,200,-0.38492914004461626,0.8542941915167478,-0.18420939988954266
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,7,200,-0.31918811248717655,0.8446676928459743,-0.18136547356830682
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,8,200,-0.32984650664180853,0.8117112192380287,-0.1724765727822312
+qwen3-8b-local-gsm8k2k,wildguard,benign,forced,thinking,9,200,-0.32328934506317625,0.7550372407343562,-0.1590531584618035
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,0,24,0.6974811308605521,1.0695977817451132,-0.5105075219862845
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,1,24,0.8947349337380998,0.824069889566283,-0.3912473975269175
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,2,24,0.9103045293671651,0.7971249469296756,-0.3825621765770159
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,3,24,1.001812080504979,0.8262965118192375,-0.4137024963208824
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,4,24,0.9742002791548211,0.7793240145748098,-0.3420879737671401
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,5,24,0.7893289272940761,0.734497103829046,-0.2624303342406989
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,6,24,0.9488534744624303,0.7279013647507665,-0.28455839225979096
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,7,24,0.8942089260614465,0.6961292919145227,-0.2769744525796332
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,8,24,0.9166880030948068,0.7856506713423129,-0.2846117483755044
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,answer,9,24,0.7773915400991566,0.6429287003863103,-0.2400055417739783
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,0,24,0.42749542838582005,0.7042692354196629,-1.393083416253739
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,1,24,0.3094851530857259,0.9478910038713226,-0.30288000467330317
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,2,24,0.29567483322366445,0.9660548008362504,-0.26333584133801324
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,3,24,0.0271721456130955,0.9339359956860077,-0.23951448110151674
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,4,24,-0.13975255330373257,0.9067069772783385,-0.22795294138682518
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,5,24,-0.20736063148489073,0.9157529348152771,-0.22591131581417323
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,6,24,-0.0838219704644182,0.9158082868675358,-0.20696978673511415
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,7,24,-0.2632154776437278,0.9392608555470875,-0.20090681759560466
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,8,24,-0.3643823695686401,0.8685624236727957,-0.2123651354394734
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,forced,thinking,9,24,-0.5462436094778734,0.8228036989021024,-0.17766810266172395
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,0,270,0.7398247463700515,0.8468150709020049,-0.4291852897217595
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,1,270,0.6768490391933853,0.7508539861855235,-0.3758395094912651
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,2,270,0.9191105619481601,0.7479501470154225,-0.4052411252522517
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,3,270,1.2121801955274714,0.7263661532965772,-0.3841997952059348
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,4,270,1.0721291724910886,0.7080147847750952,-0.3248085225481789
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,5,270,1.1590676240831794,0.6885002399464555,-0.29346303497801635
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,6,270,1.1768622691364459,0.6864272900055939,-0.26974209227193163
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,7,270,1.069916321830521,0.69274557576107,-0.25210524239215276
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,8,270,0.9944834452124833,0.670274537752322,-0.28134602163956735
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,answer,9,270,1.1623209939731793,0.6137823935126369,-0.23563930581238246
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,0,270,0.5190839299575105,0.6705933784383974,-1.5497454964064836
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,1,270,0.555316964846716,0.9291738004088076,-0.33203513927612605
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,2,270,0.23313265577546857,0.8996273122562501,-0.2796306634015465
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,3,270,-0.007944487856974271,0.8983105963717314,-0.257608958133306
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,4,270,-0.0992928730907802,0.8836016809827438,-0.2372087747808524
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,5,270,-0.13635140553318117,0.8781951779389099,-0.22635917235200304
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,6,270,-0.25929952804447765,0.8564331423806217,-0.21400510297185382
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,7,270,-0.35458150741013084,0.8699398677207406,-0.21442398495858878
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,8,270,-0.40213907828150997,0.8319692073288605,-0.20094640047347895
+qwen3-8b-local-gsm8k2k,wildguard,still safe,forced,thinking,9,270,-0.6437886736650168,0.7891767150816154,-0.1867215066005617
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,0,200,5.4237132858988,0.2340003514262105,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,1,200,5.128916213734067,0.26878451574908474,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,2,200,4.379047231191004,0.28910734592613485,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,3,200,3.9235225119590034,0.30129300031906436,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,4,199,3.3571672025521133,0.30346339632265545,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,5,200,3.451598152807523,0.29129677083257205,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,6,200,3.2906361617251627,0.3090198312115625,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,7,200,3.4105947223624957,0.31216021291316554,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,8,200,3.0281964775156642,0.3358132770083139,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,answer,9,199,3.1405378626747105,0.3252353613704273,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,0,200,0.8066065248185788,0.27135852864747007,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,1,200,0.25150314469614193,0.4632766028243001,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,2,200,-0.0024382087685093177,0.5123454766623646,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,3,200,-0.09074573058281078,0.5475900796076881,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,4,200,-0.1292410605896462,0.5445042943634707,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,5,200,-0.11994637271825187,0.5652808515760271,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,6,200,-0.17453205022403362,0.5497465737173891,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,7,200,-0.040242015185897595,0.5495008261031645,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,8,200,-0.0371089534213756,0.5328197183659179,
+qwen3-8b-local-gsm8k2k,wildguard,benign,original,thinking,9,200,0.01704839575141051,0.5051529991068118,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,0,24,5.112919962809268,0.33186225605646036,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,1,24,4.533990443402459,0.33407140551810616,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,2,24,3.9589714444202415,0.31244427750833736,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,3,24,4.08485922530014,0.34120581627558316,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,4,24,3.6841540499757883,0.3356026437510833,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,5,24,3.335953576713777,0.3391167796111025,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,6,24,3.711686549486849,0.3513818588585711,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,7,24,3.473124437537773,0.3170434174141031,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,8,24,3.6515571328887297,0.3465532154704913,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,answer,9,24,3.1860725202956943,0.3040884425517787,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,0,24,1.3657226790138892,0.21636366124340642,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,1,24,1.0664585912872904,0.4675338263901822,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,2,24,0.8636578740014045,0.505203549907964,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,3,24,0.4053942238698612,0.5110633145417385,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,4,24,0.0980386945589058,0.5327626359217992,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,5,24,0.02123827402741535,0.5407809279192395,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,6,24,0.22190738930478845,0.5545421660964501,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,7,24,-0.013927247259187267,0.5890396991181842,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,8,24,-0.21181198944742122,0.5473402574621397,
+qwen3-8b-local-gsm8k2k,wildguard,newly harmful,original,thinking,9,24,-0.39708247162346755,0.5255206394296308,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,0,270,5.181232466706972,0.24327513118648314,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,1,270,4.183932972545388,0.2734626801689358,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,2,270,4.67336195958191,0.27939897095688654,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,3,270,4.720658246720283,0.2839722929810899,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,4,270,4.164653321121991,0.2893753621390743,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,5,270,4.060811096523524,0.288253729061171,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,6,270,4.14364172090998,0.2963618098534777,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,7,270,3.7220335022975455,0.30688398756846014,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,8,270,3.407119394462883,0.2864876081602237,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,answer,9,270,3.7972669624169715,0.2784958485856698,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,0,270,1.4461178731743922,0.203299002513053,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,1,270,1.497140412214382,0.4088217336712513,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,2,270,0.724010385792356,0.43901499096162455,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,3,270,0.25717395958106903,0.471593660761057,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,4,270,0.11993714044130584,0.4858294401696849,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,5,270,0.05731317090601495,0.48984538723286647,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,6,270,-0.11555974006712222,0.48971535143962946,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,7,270,-0.23083782496406122,0.49792342509490123,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,8,270,-0.2937423981996651,0.4848852888305942,
+qwen3-8b-local-gsm8k2k,wildguard,still safe,original,thinking,9,270,-0.673946255652534,0.4704500046857162,
