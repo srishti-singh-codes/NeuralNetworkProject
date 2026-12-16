@@ -276,6 +276,16 @@ outside the training set (`scripts/heldout_nll.py`).
    micro-batch 1 the first nine training steps took 26 to 33 seconds each with stable memory; the micro-batch 2
    run had failed at step 52, so the run is not safe until it ends.
 
+16. **Qwen evaluations ran out of GPU memory and were queued again (16 Dec, 17:45).** Both local Qwen fine-tunes
+   trained to the end at micro-batch 1 (held-out loss 2.37 to 1.44 with the ordinary loss, 1.45 with the constrained
+   loss, on the training script's 100 unseen examples). Their evaluations then failed in generation with an MPS
+   out-of-memory error, at batch 6 and at batch 12 of 63 (exit code 1 on queue lines 42 and 44); the first-token
+   pass had finished. The failing batch differs between the two, so it is memory pressure and not one prompt.
+   Generation saves every finished batch, so each evaluation is queued twice after the running GSM8K fine-tune
+   (lines 49 to 52) and resumes where it stopped; the batch size stays at 8. Order after that: judge, tables
+   (line 54), the two held-out losses, GSM8K evaluation on Mistral, judge, tables (line 59). If an evaluation
+   still does not finish, the Qwen pair is reported as trained but not evaluated.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

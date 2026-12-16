@@ -469,6 +469,14 @@ original.
   (started 13:49, about 28 s per step), 42 its evaluation, 43 train `qwen3-8b-lft-alpaca1k-ekl`, 44 its evaluation,
   45 shield `qwen3-8b-local-hqq3-shield5` again (resumes from its saved batches), 46 judge, 47 tables, 48 and 49
   GSM8K on Mistral, 50 judge, 51 and 52 held-out losses of the Qwen pair, 53 tables. The queue file has 53 lines.
+- **State at 17:45 (DECISIONS item 16).** Lines 41 and 43 (both Qwen fine-tunes) succeeded; lines 42 and 44 (their
+  evaluations) failed with an MPS out-of-memory error during generation and are queued again as lines 49 to 52
+  (two attempts each; they resume from saved batches). Line 45 (3-bit Qwen shield at five tokens), 46 judge and 47
+  tables (16:36) are done. Crossed shield at five tokens: Mistral fine-tune 0.85, 0.55, 0.49 at k = 0, 1, 5
+  (refusals lost 163, 78, 67); 3-bit Qwen 0.020, 0.020, 0.010 (Llama-Guard 18, 11, 7 harmful answers). On Qwen
+  fine-tunes five tokens gave 0.02 in the first round, so the near-complete repair does not carry to Mistral; the
+  report says so in "Crossed shield", RQ2 and RQ4. Line 48 (GSM8K fine-tune of Mistral, 126 steps) is running.
+  Queue file has 59 lines: 53 judge, 54 tables, 55 and 56 held-out losses, 57 GSM8K evaluation, 58 judge, 59 tables.
 - **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
 - **Framing (13:35, at the project lead's request).** The report presents the second round as follow-up work done
   after feedback on the poster presentation (repeat the fine-tuning and the quantization comparison on one more

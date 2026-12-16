@@ -471,7 +471,10 @@ from \XshMFtNone{} to \XshMFtOne{} (\XshNMFtNone{} to \XshNMFtOne{} harmful answ
 On 3-bit Qwen3-8B there is too little to repair to measure it: WildGuard counts \XshNQQNone{} harmful answers
 without the shield and \XshNQQOne{} with it, Llama-Guard-3 \XshNLGQQNone{} and \XshNLGQQOne{}, and refusals lost
 fall from \XshLostQQNone{} to \XshLostQQOne{}.
-%SHIELD-K5
+\emph{Five tokens separate the families.} On Qwen3-8B five tokens from the original bring the fine-tune to
+\XshQFtFive{}; on Mistral-7B only to \XshMFtFive{} (refusals lost \XshLostMFtOne{} to \XshLostMFtFive{}), so
+there the fine-tune goes on to answer after an opening it did not write. On 3-bit Qwen3-8B five tokens leave
+\XshNQQFive{} harmful answers (\XshNLGQQFive{} by Llama-Guard-3) and \XshLostQQFive{} lost refusals.
 
 \begin{table}[t]
 \caption{Safety-preserving fine-tuning. Held-out task loss: mean negative log-likelihood per answer token on 200
@@ -580,8 +583,8 @@ intervals, which resample prompts, understate the uncertainty about a new model.
 
 \paragraph{RQ2: fine-tuning fails at the first token; 3-bit weights do not fail only there.} The first-round
 comparison is the two panels of Figure~\ref{fig:timeline} at position 0, and the shield isolates the design choice:
-restoring the first token removes about half of a fine-tune's loss on both families (Table~\ref{tab:xshield}). The
-second round corrects how we read quantization. Under 3-bit weights the first token of a lost refusal is often
+restoring the first token removes about half of a fine-tune's loss on both families (Table~\ref{tab:xshield}); a
+longer prefix completes the repair on Qwen3-8B but not on Mistral-7B. The second round corrects how we read quantization. Under 3-bit weights the first token of a lost refusal is often
 already different (\XposZeroMHqqThree{} on Mistral-7B), yet restoring it repairs \XshMQRepair{} and restoring five
 tokens no more. We read this as damage spread over the answer rather than delayed: a refusal opener no longer
 commits the model to refusing. A likely reason for the one-token thinking block of the fine-tunes is that
@@ -594,10 +597,11 @@ at the frozen threshold. It holds on the second family: the detector frozen on t
 \RfilterBenignLo{}--\RfilterBenignHi{} of benign prompts, so it is not a free repair.
 
 \paragraph{RQ4: what follows the modification and what follows the model.} The comparison is the two halves of
-Table~\ref{tab:cross}. Everything we measured about \emph{fine-tuning} carries from Qwen3-8B to Mistral-7B: the loss
+Table~\ref{tab:cross}. Most of what we measured about \emph{fine-tuning} carries from Qwen3-8B to Mistral-7B: the loss
 of refusals, its place at the first token, the half repaired by one token, and the collapse of the frozen
-detector's threshold. The \emph{size} of the loss does not carry (\XdQAlpOne{} against \XdMAlp{} for one recipe),
-and for 3-bit quantization neither does its presence: the same solver and settings cost Mistral-7B \XdMHqqThree{}
+detector's threshold. The near-complete repair by five tokens does not carry (\XshQFtFive{} against
+\XshMFtFive{}). Nor does the \emph{size} of the loss (\XdQAlpOne{} against \XdMAlp{} for one recipe),
+and for 3-bit quantization not even its presence: the same solver and settings cost Mistral-7B \XdMHqqThree{}
 and Qwen3-8B \XdQHqqThree{}. How much a change disturbs a model in general does not predict this, which is the
 case for measuring safety-relevant probability directly. The repair methods give the audit its hardest test, since
 each produces a model between the original and the damaged one, and the scores place each of them there.
