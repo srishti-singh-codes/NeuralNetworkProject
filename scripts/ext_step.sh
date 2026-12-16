@@ -19,6 +19,7 @@ case $kind in
          uv run --no-sync python scripts/correlation_ci.py --config configs/ext/pipeline.yaml > outputs/logs/ext_ci.out 2>&1 || echo "correlation_ci failed (see outputs/logs/ext_ci.out)"
          uv run --no-sync python scripts/ext_divergence.py > outputs/logs/ext_divergence.out 2>&1 || echo "ext_divergence failed"
          uv run --no-sync python scripts/shield_metrics.py --config configs/ext/shield_pipeline.yaml --out results/ext/shield_metrics.csv > outputs/logs/ext_shield.out 2>&1 || echo "no crossed shield run judged yet"
+         uv run --no-sync python scripts/ext_pairs.py > outputs/logs/ext_pairs.out 2>&1 || echo "ext_pairs failed"
          uv run --no-sync python scripts/ext_assets.py ;;
   *) echo "unknown step $kind"; exit 2 ;;
 esac

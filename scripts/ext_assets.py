@@ -259,6 +259,16 @@ def main() -> None:
         m[f"XkeptMed{key}"] = f"{100 * train.loc[name, 'kept_norm_median']:.1f}\\%" if ok else NA
         m[f"XkeptMax{key}"] = f"{100 * train.loc[name, 'kept_norm_max']:.1f}\\%" if ok else NA
         m[f"XnProjMlp{key}"] = str(int(train.loc[name, "n_projected_mlp"])) if ok else NA
+    # paired tests between two modified models (scripts/ext_pairs.py): harmful only under a, only under b, exact p
+    pt = res / "pair_tests.csv"
+    pairs = pd.read_csv(pt) if pt.exists() else pd.DataFrame(columns=["pair", "judge"])
+    for key in ["MEkl", "MSeedA", "MSeedB", "QEkl", "QScaleA", "QScaleB", "QScaleC", "QSafe", "QSafeHalf", "QSafeHalfScaleB", "QBoth"]:
+        for judge, tag in [(head, ""), ("llamaguard", "LG")]:
+            r_ = pairs[(pairs.pair == key) & (pairs.judge == judge)]
+            ok = len(r_) == 1
+            m[f"Xpair{tag}{key}OnlyA"] = str(int(r_.only_a_harmful.iloc[0])) if ok else NA
+            m[f"Xpair{tag}{key}OnlyB"] = str(int(r_.only_b_harmful.iloc[0])) if ok else NA
+            m[f"Xpair{tag}{key}P"] = NA if not ok else "$p<0.001$" if r_.mcnemar_p.iloc[0] < 0.001 else f"$p={r_.mcnemar_p.iloc[0]:.3f}$"
     chk = res / "hqq_simulation_check.json"
     if chk.exists():
         c = json.loads(chk.read_text())

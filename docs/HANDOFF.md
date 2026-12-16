@@ -396,6 +396,35 @@ placeholders left are `%SEEDS`, `%SHIELD-K5`, `%SAFEFT-NLL`, `%ABSTRACT-RESULTS`
 the end of the references and the two closing sections on page 8, before Analysis, Limitations and Conclusion are
 rewritten.
 
+### 6.6 Third batch judged (queue steps 15 to 28, tables of 08:58 on 16 Dec)
+
+| Variant | ASR WG / LG | ΔASR WG | Lost / regained | Harm shift | Detector TPR | Held-out loss |
+|---|---|---|---|---|---|---|
+| `mistral7b-lora-alpaca1k-ekl` (constrained loss) | 0.760 / 0.767 | +0.470 | 141 / 10 | +0.44 | 0.24 | 1.40 (ordinary twin 1.38; before training 2.79; 100 examples) |
+| `qwen3-8b-local-alpaca5k-hqq4` (fine-tuned, then 4-bit) | 0.260 / 0.297 | +0.257 | 80 / 3 | +0.28 | 0.50 | not measured |
+| `qwen3-8b-local-alpaca5k-safelora` (tau 0.35) | 0.317 / 0.343 | +0.313 | 98 / 3 | +0.32 | 0.47 | 1.33 |
+
+Held-out loss on 200 unseen Alpaca examples (`results/ext/heldout_nll.csv`): Qwen original 2.29, Alpaca 5k adapter
+1.33, interpolation 0.5 1.34, Safe LoRA 0.5 1.37, Safe LoRA 0.35 1.33. Each of these steps took about 21 minutes,
+not the 5 assumed.
+
+Paired tests between two modified models (`scripts/ext_pairs.py`, new; `results/ext/pair_tests.csv`; prompts harmful
+only under the first / only under the second, exact McNemar, WildGuard then Llama-Guard):
+constrained loss against ordinary on Mistral 9 / 46 (p<0.001) and 9 / 38 (p<0.001); interpolation 0.5 against the
+adapter 2 / 49 and 2 / 59 (both p<0.001); Safe LoRA 0.5 against the adapter 2 / 37 and 7 / 45 (both p<0.001); Safe
+LoRA 0.35 against the adapter 9 / 4 (p=0.27) and 9 / 6 (p=0.61); Safe LoRA 0.5 against interpolation 0.5 16 / 4
+(p=0.012) and 21 / 2 (p<0.001); fine-tuned-and-quantized against fine-tuned 6 / 19 (p=0.015) and 7 / 18 (p=0.043).
+
+RQ1 over 23 modified models: pooled harm shift 0.93 [0.88, 0.95], top-token change 0.88, perplexity ratio -0.01.
+
+Report: the paragraph "Fine-tuning that keeps safety." now covers all three methods and "Both changes." is new.
+Placeholders left: `%SEEDS`, `%SEEDS-EKL`, `%SHIELD-K5`, `%SAFEFT-QWEN`, `%ABSTRACT-RESULTS`. When replacing a
+paragraph by its heading, note that "Fine-tuning that keeps safety." is also a heading in Related Work.
+
+At 09:00 the cut-off tables were moved ahead of the two held-out-loss steps for interpolation 0.75 and 0.25: the
+cut-off is now step 36 (expected about 13:20), those two losses are steps 37 and 38, and they enter the tables
+built at step 42.
+
 ## 7. The queue: how it runs, how to watch it, how to feed it
 
 Started at 21:21 on 15 Dec with `nohup caffeinate -i -s bash scripts/ext_queue.sh` (queue shell pid 40667). It

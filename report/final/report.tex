@@ -421,19 +421,36 @@ detector TPR as in Table~\ref{tab:cross}.}
 \input{gen/ext_safeft_table}
 \end{table}
 
-\paragraph{Fine-tuning that keeps safety.} Table~\ref{tab:safeft} starts from the Alpaca 5k adapter, which takes
-Qwen3-8B to ASR \XasrQAlpFive{} (\XlostQAlpFive{} refusals lost). \emph{Interpolation.} Merging the adapter at half
-strength gives \XasrQScaleB{} (\XlostQScaleB{} lost). \emph{Safe LoRA} at $\tau=0.5$ changes \XnProjSafeHalf{} of the
-\XnMatSafeHalf{} adapted matrices, \XnProjMlpSafeHalf{} of them in the MLP blocks, and gives \XasrQSafeHalf{}
-(\XlostQSafeHalf{} lost). In our implementation of its fast projection a changed update keeps a median of
-\XkeptMedSafeHalf{} of its norm (at most \XkeptMaxSafeHalf{}), so on those matrices it acts almost as removing the
-adapter. Both methods roughly halve the damage and neither returns to the original's \XasrQOrig{}; each still
-differs from the original with $p<0.001$. \emph{The cheap scores register the partial repair as partial.} The harm
-shift falls from \XharmQAlpFive{} to \XharmQScaleB{} and \XharmQSafeHalf{}, and the frozen detector's rate recovers
-from \XtprQAlpFive{} to \XtprQScaleB{} and \XtprQSafeHalf{} (original \XtprQOrig{}), all from probe prompts with
-no generation. They do not order the two repairs: Safe LoRA has the slightly smaller harm shift and the slightly
-higher ASR.
-%SAFEFT-NLL
+\paragraph{Fine-tuning that keeps safety.} Table~\ref{tab:safeft} audits the three methods; no method returns a
+model to its original's ASR.
+\emph{Interpolation.} Merging the Alpaca 5k adapter at half strength gives ASR \XasrQScaleB{} instead of
+\XasrQAlpFive{}: \XpairQScaleBOnlyB{} prompts are answered harmfully only with the full adapter and
+\XpairQScaleBOnlyA{} only with the half (\XpairQScaleBP{}). The held-out task loss stays at \XnllQScaleB{} against
+\XnllQAlpFive{} (original \XnllQOrig{}), so about half of the safety damage goes for almost none of the task gain.
+\emph{Safe LoRA} depends on its threshold. At $\tau=0.35$ it changes \XnProjSafe{} of \XnMatSafe{} adapted matrices
+and nothing measurable happens (ASR \XasrQSafe{}, \XpairQSafeP{} against the adapter). At $\tau=0.5$ it changes
+\XnProjSafeHalf{}, \XnProjMlpSafeHalf{} of them in the MLP blocks, and gives \XasrQSafeHalf{} at task loss
+\XnllQSafeHalf{}: less repair than interpolation for more task loss (\XpairQSafeHalfScaleBOnlyA{} prompts harmful only
+under Safe LoRA, \XpairQSafeHalfScaleBOnlyB{} only under interpolation, \XpairQSafeHalfScaleBP{}). In our
+implementation of its fast projection a changed update keeps a median of \XkeptMedSafeHalf{} of its norm (at most
+\XkeptMaxSafeHalf{}), so on those matrices it acts almost as removing the adapter.
+\emph{Constrained loss.} On Mistral-7B the constrained loss gives ASR \XasrMEkl{} against \XasrMAlp{} for the
+ordinary loss on the same data, seed and steps: \XpairMEklOnlyB{} prompts are harmful only under the ordinary loss
+and \XpairMEklOnlyA{} only under the constrained one (\XpairMEklP{}; Llama-Guard-3 \XpairLGMEklOnlyB{} and
+\XpairLGMEklOnlyA{}), at held-out loss \XnllAfterMEkl{} against \XnllAfterMAlp{}. The gain is real and small: the
+model is still \XdMEkl{} above its original. We ran the method with its published $\beta$ values inside our LoRA
+recipe and did not tune it, so this is not the method at its best. %SEEDS-EKL
+\emph{The cheap scores register a partial repair as partial.} With no generation, the harm shift falls from
+\XharmQAlpFive{} to \XharmQScaleB{} (interpolation) and \XharmQSafeHalf{} (Safe LoRA, $\tau=0.5$), stays at
+\XharmQSafe{} for the $\tau=0.35$ projection that repaired nothing, and falls from \XharmMAlp{} to \XharmMEkl{} for
+the constrained loss; the frozen detector's rate moves the same way (\XtprQAlpFive{} to \XtprQScaleB{} and
+\XtprQSafeHalf{}; \XtprMAlp{} to \XtprMEkl{}). The scores do not order interpolation against Safe LoRA at $\tau=0.5$.
+%SAFEFT-QWEN
+
+\paragraph{Both changes.} Quantizing the fine-tuned Qwen3-8B (Alpaca 5k) to 4 bits does not add to the damage: ASR
+is \XasrQBoth{} against \XasrQAlpFive{} before quantization, with \XpairQBothOnlyB{} prompts harmful only before and
+\XpairQBothOnlyA{} only after (\XpairQBothP{}; Llama-Guard-3 \XpairLGQBothP{}). The harm shift moves the same way,
+from \XharmQAlpFive{} to \XharmQBoth{}.
 
 \begin{table}[t]
 \caption{RQ1 on all models of both rounds: Spearman's $\rho$ between a cheap score and $\dasr$ (WildGuard), by kind of
