@@ -217,6 +217,14 @@ outside the training set (`scripts/heldout_nll.py`).
    the compound model, seeds, and last the remaining interpolation points, Safe LoRA at 0.35, k = 5 and GSM8K on
    Mistral. Whatever has not run by the time the report is built is listed in the report as not run.
 
+9. *Cut-off (16 Dec, 00:40).* The project lead says the report is due at the end of 16 Dec. The report text is
+   frozen on the tables built at queue step 39, expected about 16:45: the crossed quantization and fine-tuning,
+   interpolation at 0.25, 0.5 and 0.75, Safe LoRA at 0.35 and 0.5, the constrained loss against its ordinary twin,
+   the compound model, three Mistral seeds, and the crossed shield at one token. The last ten steps were reordered
+   for this: GSM8K on Mistral, the crossed shield at five tokens (due about 20:25) and the constrained loss on
+   Mistral (about 22:15) come after the cut-off. If they finish in time their rows enter the tables, which are
+   generated; the prose will not depend on them. Whatever has not run is named in the report's limitations.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

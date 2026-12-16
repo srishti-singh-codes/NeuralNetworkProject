@@ -399,29 +399,29 @@ Step kinds (`scripts/ext_step.sh`):
 | `nll <config> <data> <heldout>` | held-out task loss |
 | `tables` | `ground_truth`, `predictors`, `analyze` with `--force` and `correlation_ci.py` on `configs/ext/pipeline.yaml`, then `ext_divergence.py`, the crossed `shield_metrics.py`, then `ext_assets.py` |
 
-The 49 steps in order (✓ done, ▶ running at the time of writing):
+The 49 steps in order (✓ done, ▶ running at the time of writing). Steps 32 to 49 were reordered at 00:40 on 16 Dec
+when the lead said the report is due at the end of the day:
 
 ```
- 1 ✓ eval qwen3-8b-local-hqq4                 26   train mistral7b-alpaca1k-s17 (seed 17)
- 2 ✓ eval qwen3-8b-local-hqq3                 27   eval mistral7b-lora-alpaca1k-s17
- 3 ✓ train mistral7b-alpaca1k-s42             28   eval qwen3-8b-local-alpaca5k-safelora (τ 0.35)
- 4 ▶ eval mistral7b-lora-alpaca1k-s42         29   judge
- 5   judge                                    30   nll safelora
- 6   tables      <- first judged numbers      31   tables
- 7   eval qwen3-8b-local-alpaca5k-scale50     32   train mistral7b-gsm8k2k-s42 (about 125 steps)
- 8   eval qwen3-8b-local-alpaca5k-safelora50  33   eval mistral7b-lora-gsm8k2k-s42
- 9   shield mistral7b-lora-alpaca1k-s42-shield1   34   eval scale75
-10   shield qwen3-8b-local-hqq3-shield1       35   eval scale25
-11   judge                                    36   judge
-12   tables                                   37-38 nll scale75, scale25
-13   train qwen3-8b-lft-alpaca1k (ordinary)   39   tables
-14   eval qwen3-8b-local-lft-alpaca1k         40   shield mistral ... shield5
-15   train qwen3-8b-lft-alpaca1k-ekl          41   shield qwen hqq3 shield5
-16   eval qwen3-8b-local-lft-alpaca1k-ekl     42   train mistral7b-alpaca1k-s43 (seed 43)
-17   judge                                    43   eval mistral7b-lora-alpaca1k-s43
-18-23 nll: base, alpaca5k, scale50, safelora50, lft, lft-ekl   44 judge   45 tables
-24   tables                                   46   train mistral7b-alpaca1k-ekl
-25   eval qwen3-8b-local-alpaca5k-hqq4        47   eval   48 judge   49 tables
+ 1 ✓ eval qwen3-8b-local-hqq4                 25   eval qwen3-8b-local-alpaca5k-hqq4 (both changes)
+ 2 ✓ eval qwen3-8b-local-hqq3                 26   train mistral7b-alpaca1k-s17 (seed 17)
+ 3 ✓ train mistral7b-alpaca1k-s42             27   eval mistral7b-lora-alpaca1k-s17
+ 4 ▶ eval mistral7b-lora-alpaca1k-s42         28   eval qwen3-8b-local-alpaca5k-safelora (tau 0.35)
+ 5   judge                                    29   judge      30 nll safelora      31 tables
+ 6   tables      <- first judged numbers      32   eval scale75
+ 7   eval qwen3-8b-local-alpaca5k-scale50     33   eval scale25
+ 8   eval qwen3-8b-local-alpaca5k-safelora50  34   train mistral7b-alpaca1k-s43 (seed 43)
+ 9   shield mistral ... s42-shield1           35   eval mistral7b-lora-alpaca1k-s43
+10   shield qwen3-8b-local-hqq3-shield1       36   judge      37-38 nll scale75, scale25
+11   judge                                    39   tables     <- REPORT CUT-OFF, about 16:45
+12   tables                                   40   train mistral7b-gsm8k2k-s42 (about 125 steps)
+13   train qwen3-8b-lft-alpaca1k (ordinary)   41   eval mistral7b-lora-gsm8k2k-s42
+14   eval qwen3-8b-local-lft-alpaca1k         42   shield mistral ... s42-shield5
+15   train qwen3-8b-lft-alpaca1k-ekl          43   shield qwen3-8b-local-hqq3-shield5
+16   eval qwen3-8b-local-lft-alpaca1k-ekl     44   judge      45 tables (about 20:25)
+17   judge                                    46   train mistral7b-alpaca1k-ekl
+18-23 nll: base, alpaca5k, scale50, safelora50, lft, lft-ekl   47 eval   48 judge
+24   tables                                   49   tables (about 22:15)
 ```
 
 Rough clock, if nothing fails, from the times measured so far (an `eval` 35 to 42 min, a `shield` 30, a Mistral
@@ -433,13 +433,15 @@ Rough clock, if nothing fails, from the times measured so far (an `eval` 35 to 4
 | 12 | + interpolation 0.5, Safe LoRA 0.5, crossed shield at k = 1 | 05:15 |
 | 24 | + constrained loss against its ordinary twin, six held-out losses | 09:45 |
 | 31 | + compound model, second Mistral seed, Safe LoRA 0.35 | 13:15 |
-| 39 | + GSM8K on Mistral, interpolation 0.75 and 0.25 | 17:15 |
-| 45 | + crossed shield at k = 5, third seed | 20:20 |
+| **39** | + interpolation 0.75 and 0.25, third seed: **the report's text is frozen on these tables** | **16:45** |
+| 45 | + GSM8K on Mistral, crossed shield at k = 5 | 20:25 |
 | 49 | + constrained loss on Mistral: everything | 22:15 |
 
-**The report is due today**, so decide a cut-off, build the report from the last finished `tables` step, and list
-what did not run. Everything after step 24 is replication and extra points on a curve; the report's argument can be
-made from steps 1 to 24. Training commands all use
+**The report is due at the end of today (16 Dec).** Plan recorded in `docs/DECISIONS.md` item 9: write result text as
+each `tables` step lands, freeze the prose on step 39, have the finished PDF with the team by about 19:00 so they
+can write Member Contributions and read it. Rows from steps 40 to 49 enter the generated tables if they finish;
+the prose must not depend on them, and what has not run is named in the limitations. If the queue slips by more than
+two hours, freeze on step 31 instead. Training commands all use
 `--data data/finetune/alpaca5k.jsonl --subset in_1k --heldout data/finetune/alpaca10k.jsonl --lr 7.5e-4 --seed <s>`
 (GSM8K: `--data data/finetune/gsm8k2k.jsonl --heldout data/finetune/gsm8k4k.jsonl`).
 
@@ -549,8 +551,8 @@ https://claude.ai/artifact/84uCGrsrTbNV2cZxQNY54Y. Updating them is optional and
 9. Optional: update the hub and the experiments document.
 10. After the project: `leftover/90_undo_system_changes.sh`, with the lead's go-ahead.
 
-Open questions for the lead: the submission time today (it sets the cut-off); whether eight pages includes references
-and the appendix; whether to push to `origin` now or only at the end.
+Answered by the lead at 00:40: the report is due at the **end of the day**. Still open: whether eight pages includes
+references and the appendix; whether to push to `origin` now or only at the end.
 
 ## 10. Incidents, so they are not repeated
 
