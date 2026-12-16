@@ -1,0 +1,7 @@
+# Qwen3-8B + the Tinker Alpaca 5k adapter after Safe LoRA projection at threshold 0.5 (the default of the authors' code;
+# projects about a third of the adapted matrices, the share the paper reports for Llama-3).
+inherits: ../track_b_local/base.yaml
+variant_id: qwen3-8b-local-alpaca5k-safelora50
+track: B
+model:
+  adapter_path: outputs/adapters/qwen3-8b-alpaca5k-safelora50/peft

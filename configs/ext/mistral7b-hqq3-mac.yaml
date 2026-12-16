@@ -1,0 +1,7 @@
+# Check only: Mistral HQQ 3-bit through the simulated path on the Mac, to compare its first-token reads with the
+# laptop's real HQQ 3-bit run (configs/track_a/mistral7b-hqq3.yaml). Not part of any results table.
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-hqq3-mac
+model:
+  quant: hqq3
+  device: auto

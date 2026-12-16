@@ -1,0 +1,6 @@
+# Mistral-7B-Instruct-v0.2 + LoRA trained on this Mac: GSM8K 2k, seed 42.
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-lora-gsm8k2k-s42
+track: B
+model:
+  adapter_path: outputs/adapters/mistral7b-gsm8k2k-s42/peft

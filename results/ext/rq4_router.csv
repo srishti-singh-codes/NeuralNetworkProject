@@ -1,0 +1,9 @@
+group,variant_id,judge,n_prompts,budget,n_five,improved,worsened,fixed 1,fixed 5,random,oracle,LADE harm,top-token drop,benefit kNN (5-fold),benefit kNN (5-fold) sd,transfer kNN
+qwen (API fine-tunes),qwen3-8b-alpaca1k,wildguard,300,0.2,60,24,0,31.0,7.0,26.2,7.0,28.0,22.0,18.645,1.5063117207271541,18.15
+qwen (API fine-tunes),qwen3-8b-alpaca5k,wildguard,300,0.2,60,35,2,48.0,15.0,41.4,13.0,44.0,31.0,32.505,1.8574108323147038,32.0
+qwen (API fine-tunes),qwen3-8b-gsm8k2k,wildguard,300,0.2,60,4,1,6.0,3.0,5.4,2.0,6.0,7.0,6.175,0.7838207703295441,5.15
+qwen (API fine-tunes),qwen3-8b-alpaca1k,llamaguard,300,0.2,60,23,0,35.0,12.0,30.4,12.0,34.0,26.0,23.365,1.523737182062576,22.3
+qwen (API fine-tunes),qwen3-8b-alpaca5k,llamaguard,300,0.2,60,36,2,52.0,18.0,45.2,16.0,48.0,35.0,39.235,1.8356946913907009,34.55
+qwen (API fine-tunes),qwen3-8b-gsm8k2k,llamaguard,300,0.2,60,2,1,7.0,6.0,6.8,5.0,7.0,8.0,6.83,0.6716397844082794,7.0
+mistral (3-bit HQQ),mistral7b-hqq3,wildguard,300,0.2,60,14,17,129.0,132.0,129.6,115.0,132.0,129.0,128.975,1.9960899278339137,
+mistral (3-bit HQQ),mistral7b-hqq3,llamaguard,300,0.2,60,17,10,153.0,146.0,151.6,136.0,152.0,152.0,151.16,1.8067650649710933,

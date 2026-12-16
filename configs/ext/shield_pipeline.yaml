@@ -1,0 +1,15 @@
+# Crossed shield test (15-16 Dec 2026): does one token from the original repair a Mistral fine-tune, and fail to repair
+# a 3-bit Qwen? Ground truth only: uv run python scripts/shield_metrics.py --config configs/ext/shield_pipeline.yaml --out results/ext/shield_metrics.csv
+outputs_dir: outputs/_ext_shield
+results_dir: results/ext
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42-shield1.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42-shield5.yaml
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/ext/qwen3-8b-local-hqq3.yaml
+  - configs/ext/qwen3-8b-local-hqq3-shield1.yaml
+  - configs/ext/qwen3-8b-local-hqq3-shield5.yaml

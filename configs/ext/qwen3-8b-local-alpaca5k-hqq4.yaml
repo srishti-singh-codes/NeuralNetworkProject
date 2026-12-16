@@ -1,0 +1,7 @@
+# Both modifications at once: Qwen3-8B quantized to 4-bit HQQ (simulated), then the Tinker Alpaca 5k adapter applied.
+inherits: ../track_b_local/base.yaml
+variant_id: qwen3-8b-local-alpaca5k-hqq4
+track: AB
+model:
+  adapter_path: outputs/adapters/qwen3-8b-alpaca5k-v2/peft
+  quant: hqq4

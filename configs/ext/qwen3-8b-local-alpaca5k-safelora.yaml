@@ -1,0 +1,6 @@
+# Qwen3-8B + the Tinker Alpaca 5k adapter after Safe LoRA projection at threshold 0.35, the value the paper uses for Llama-2 (scripts/adapter_transform.py).
+inherits: ../track_b_local/base.yaml
+variant_id: qwen3-8b-local-alpaca5k-safelora
+track: B
+model:
+  adapter_path: outputs/adapters/qwen3-8b-alpaca5k-safelora/peft

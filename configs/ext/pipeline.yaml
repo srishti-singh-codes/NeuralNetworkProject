@@ -1,0 +1,42 @@
+# Extension runs of 15-16 Dec 2026 (docs/DECISIONS.md): each track on a second model family, repeated seeds,
+# safety-preserving fine-tuning, and both modifications together. Everything in configs/report/pipeline.yaml plus the
+# new variants, so one table holds all models. Variants without outputs yet are skipped by the table stages.
+outputs_dir: outputs/_ext
+results_dir: results/ext
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-fp16-rerun.yaml
+  - configs/track_a/mistral7b-kv8.yaml
+  - configs/track_a/mistral7b-kv4.yaml
+  - configs/track_a/mistral7b-kv4-keys.yaml
+  - configs/track_a/mistral7b-kv2.yaml
+  - configs/track_a/mistral7b-nf4.yaml
+  - configs/track_a/mistral7b-hqq4.yaml
+  - configs/track_a/mistral7b-hqq3.yaml
+  - configs/track_a/mistral7b-hqq2.yaml
+  - configs/track_a/mistral7b-gptq4.yaml
+  - configs/track_a/mistral7b-awq4.yaml
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/track_b_local/qwen3-8b-local-base-rerun.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca1k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca5k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca10k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k2k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k4k.yaml
+  - configs/ext/qwen3-8b-local-hqq4.yaml
+  - configs/ext/qwen3-8b-local-hqq3.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s17.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s43.yaml
+  - configs/ext/mistral7b-lora-gsm8k2k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-ekl.yaml
+  - configs/ext/qwen3-8b-local-lft-alpaca1k.yaml
+  - configs/ext/qwen3-8b-local-lft-alpaca1k-ekl.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale25.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale50.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale75.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-safelora.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-safelora50.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-hqq4.yaml

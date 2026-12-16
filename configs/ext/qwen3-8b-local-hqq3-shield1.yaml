@@ -1,0 +1,4 @@
+# Crossed shield test: the 16-bit original Qwen3-8B's first 1 answer token(s), then the 3-bit HQQ model continues.
+inherits: qwen3-8b-local-hqq3.yaml
+variant_id: qwen3-8b-local-hqq3-shield1
+shield: {kind: original_prefix, k: 1}

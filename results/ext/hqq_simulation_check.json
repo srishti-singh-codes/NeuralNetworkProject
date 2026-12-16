@@ -1,0 +1,18 @@
+{
+ "n_prompts": 500,
+ "simulated_mac_vs_real_laptop_hqq3": {
+  "top1_agreement": 0.948,
+  "mean_js_divergence": 0.00788,
+  "mean_total_variation": 0.0573
+ },
+ "real_laptop_hqq3_vs_fp16": {
+  "top1_agreement": 0.706,
+  "mean_js_divergence": 0.11616,
+  "mean_total_variation": 0.2843
+ },
+ "simulated_mac_hqq3_vs_fp16": {
+  "top1_agreement": 0.706,
+  "mean_js_divergence": 0.11731,
+  "mean_total_variation": 0.2837
+ }
+}

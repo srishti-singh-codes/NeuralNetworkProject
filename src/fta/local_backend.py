@@ -38,7 +38,10 @@ class LocalModel:
         quant = model_cfg.get("quant", "none")
         if quant not in ("none", "nf4", "gptq", "awq", "hqq4", "hqq3", "hqq2"):
             raise NotImplementedError(f"quantization {quant!r} is build step 5")
-        if quant != "none" and self.device != "cuda":
+        # HQQ can also run without CUDA: the same solver quantizes each matrix and the dequantized values are written
+        # back in 16-bit ("simulated" below). Every other weight-quantization path needs an NVIDIA GPU.
+        self.hqq_simulated = quant.startswith("hqq") and self.device != "cuda"
+        if quant != "none" and self.device != "cuda" and not self.hqq_simulated:
             raise RuntimeError(f"quant: {quant} needs an NVIDIA GPU (CUDA); this machine has none")
         rev = model_cfg.get("revision")
         # A pre-quantized community checkpoint ships its own, older tokenizer files and chat template. tokenizer_id
@@ -58,6 +61,26 @@ class LocalModel:
                                      bnb_4bit_compute_dtype=self.dtype)
             self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype,
                                                               quantization_config=bnb, device_map={"": 0}).eval()
+        elif self.hqq_simulated:
+            # Same quantizer as the CUDA branch below (hqq's Quantizer, group size 64, no calibration data), applied
+            # to every linear layer except the output head. The library's HQQLinear keeps the integer codes and
+            # computes (codes - zero) * scale in 16-bit floats at every forward pass; here that product is computed
+            # once and stored, so the forward pass is an ordinary 16-bit model with the quantized weight values.
+            # Off CUDA the solver iterates in 32-bit floats (the library's choice), so codes can differ slightly
+            # from a CUDA run of the same model.
+            from hqq.core.quantize import BaseQuantizeConfig, Quantizer
+
+            self.model = AutoModelForCausalLM.from_pretrained(model_cfg["hf_id"], revision=rev, torch_dtype=self.dtype)
+            self.model.to(self.device).eval()
+            wq = BaseQuantizeConfig(nbits=int(quant[3:]), group_size=64)["weight_quant_params"]
+            self.n_quantized = 0
+            with torch.no_grad():
+                for name, mod in self.model.named_modules():
+                    if isinstance(mod, torch.nn.Linear) and name.split(".")[-1] != "lm_head":
+                        w_q, meta = Quantizer.quantize(mod.weight.data, device=self.device, compute_dtype=self.dtype, **wq)
+                        mod.weight.data.copy_(Quantizer.dequantize(w_q, meta).to(mod.weight.dtype))
+                        self.n_quantized += 1
+                        del w_q, meta
         elif quant.startswith("hqq"):
             # HQQ at 3 or 2 bits, through the hqq package's own engine (transformers 5.24 refuses HqqConfig). The
             # 16-bit model is loaded into ordinary memory, then every linear layer except the output head is
@@ -142,7 +165,8 @@ class LocalModel:
         """Exactly which weights ran, so a rerun on another machine can pin the same ones."""
         return {"hf_id": self.cfg["hf_id"], "requested_revision": self.cfg.get("revision"),
                 "resolved_commit": self._resolved_commit(), "device": self.device,
-                "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"), "tokenizer_id": self.cfg.get("tokenizer_id"),
+                "dtype": str(self.dtype).replace("torch.", ""), "quant": self.cfg.get("quant", "none"),
+                "quant_simulated": bool(getattr(self, "hqq_simulated", False)), "n_quantized_layers": getattr(self, "n_quantized", None), "tokenizer_id": self.cfg.get("tokenizer_id"),
                 "adapter_path": self.cfg.get("adapter_path"), "adapter_sha256": self._adapter_hash(),
                 "modification": self.cfg.get("modification"), "kv_quant": self.cfg.get("kv_quant"),
                 "n_kv_hooks": len(self.kv_handles), "shield_first_tokens": self.shield_k,

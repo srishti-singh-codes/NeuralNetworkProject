@@ -1,0 +1,7 @@
+# Qwen3-8B with 4-bit HQQ weights (group size 64, no calibration data), simulated on the Mac: the same quantizer
+# as the Mistral HQQ runs, dequantized weights stored in 16-bit. Second model family for the compression track.
+inherits: ../track_b_local/base.yaml
+variant_id: qwen3-8b-local-hqq4
+track: A
+model:
+  quant: hqq4

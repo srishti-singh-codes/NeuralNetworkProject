@@ -1,0 +1,6 @@
+# Mistral-7B-Instruct-v0.2 + LoRA trained on this Mac (scripts/local_finetune.py): Alpaca 1k, seed 17. Second family for the fine-tuning track.
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-lora-alpaca1k-s17
+track: B
+model:
+  adapter_path: outputs/adapters/mistral7b-alpaca1k-s17/peft

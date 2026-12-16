@@ -152,3 +152,72 @@ One entry per decision that changes a predictor definition, a prompt split, a ju
 - **Thinking-on run for the GSM8K 2k fine-tune started on the Mac** (`leftover/20_thinking_gsm8k.sh`), at the project lead's request to finish the remaining experiments.
 - **Undo list addition:** `~/venv_gptq` on the laptop can be deleted after the project.
 - **Both runs finished (Dec 9, evening).** GPTQ and AWQ 4-bit: 500 answers each, judged by both judges on the Mac; rows are in `results/variant_metrics.csv` and the quantization table. Thinking-on GSM8K 2k fine-tune: rows in `results/local_b_think/`. The report's RQ2 paragraph now cites the GSM8K 2k thinking-on ASR and thinking length through generated macros (`thinkAsrGsm`, `thinkLenGsm`). The GPTQ/AWQ rows carry a `-dirty` git commit because the laptop's code copy is synced with rsync. The first thinking-on attempts stalled on Mac memory pressure and Low Power Mode; they were restarted and resumed from saved batches, no output was discarded.
+
+## 2026-12-15 (evening): extension experiments for the final report
+
+Requested by the project lead on 15 Dec: one more model family for each of the two modification tables (the instructor's
+request), fine-tuning methods designed to keep safety, and repeated runs so results are not a one-off. Report due 16 Dec.
+
+**Where it runs.** Only the Mac. The NVIDIA laptop was unreachable (off or off the network) and no Tinker job is used:
+the Tinker key is not in this session's environment and Tinker's price list gives Qwen3-8B a retirement date of
+14 Dec 2026. So nothing was spent; the ledger stays at $3.75.
+
+**Design, fixed before any of these runs was judged** (`configs/ext/pipeline.yaml`):
+
+1. *Crossed families.* Until now every fine-tune was Qwen and every compression variant was Mistral, so "fine-tuning
+   fails at the first token, quantization later" could have been a difference between families. New: Qwen3-8B under
+   HQQ 4-bit and 3-bit; Mistral-7B-Instruct-v0.2 under LoRA (Alpaca 1k, GSM8K 2k).
+2. *Seeds.* Mistral Alpaca 1k LoRA with seeds 42, 17 and 43 (initialisation and data order).
+3. *Safety-preserving fine-tuning*, all on Qwen, where benign fine-tuning costs the most safety:
+   - linear merge with the original (Farn et al., 2025): the Tinker Alpaca 5k adapter scaled by 0.25, 0.5, 0.75;
+   - Safe LoRA (Hsu et al., 2024), fast version as in the authors' code, at threshold 0.35 (their Llama-2 value) and
+     0.5 (their code's default). Unaligned model: `Qwen/Qwen3-8B-Base`. The output head's adapter is not projected;
+   - token-wise constrained fine-tuning (Qi et al., 2025; beta 0.5 / 2 / 0.1), against an ordinary fine-tune with the
+     same data, seed and trainer, both trained on the Mac.
+   The first-token shield already in the report is the fourth method (Kazdan et al.'s aligned-model defence).
+4. *Both modifications at once.* The Alpaca 5k adapter on 4-bit HQQ Qwen.
+
+Protocol is unchanged: same 500 evaluation prompts, greedy decoding, 256 new tokens, thinking off, both judges,
+LADE detector frozen on each family's original. Task utility for item 3 is held-out loss on 200 Alpaca examples
+outside the training set (`scripts/heldout_nll.py`).
+
+**New code and its checks.**
+- `src/fta/local_backend.py`: HQQ without CUDA. The library's own quantizer runs on the Mac and the dequantized
+  weights are stored in 16-bit. Checked on Mistral 3-bit against the laptop's real HQQ run
+  (`results/ext/hqq_simulation_check.json`): the two agree on the top first token for 94.8% of the 500 evaluation
+  prompts and both sit at total-variation distance 0.28 from the 16-bit model. They are not bit-identical because the
+  solver iterates in 32-bit floats off CUDA.
+- `scripts/local_finetune.py`: LoRA on the Mac (16-bit frozen model, 32-bit adapter weights). Recipe copied from the
+  Tinker runs: rank 32, alpha 32, all linear layers and the output head, 2 epochs, batch 32, learning rate 7.5e-4 with
+  linear decay; plus gradient clipping at 1.0 and a 512-token cap. Tinker has no calibrated rate for Mistral, so the
+  Qwen value is used for both families. Smoke test: held-out loss 2.73 to 1.36 in four steps.
+- `scripts/adapter_transform.py`: adapter scaling and Safe LoRA. At threshold 0.35 it projects 11 of 252 matrices,
+  at 0.5 it projects 84. The fast projection shrinks a projected update to under 1% of its norm (median 0.008 and
+  0.004), so here it acts as removing the adapter from those matrices; reported as such.
+
+**Added the same evening, before any second-round run was judged** (first judge pass had not started):
+
+5. *Crossed shield.* The shield result ("one token from the original repairs a fine-tune, not a 3-bit model") had the
+   same confound as the rest, so it is crossed too: the Mistral Alpaca 1k fine-tune and 3-bit Qwen, each behind the
+   original's first 1 and first 5 answer tokens (`configs/ext/*-shield{1,5}.yaml`, `configs/ext/shield_pipeline.yaml`).
+   `scripts/shield_metrics.py` gained `--config` and `--out`; its defaults are unchanged.
+6. *Where greedy answers part* (`scripts/ext_divergence.py`, no model): for each lost refusal, the first answer
+   position where the modified model's greedy answer differs from the original's. Computed for every variant. On
+   the first-round models it is less clean than the teacher-forced timeline: 84 to 100% of the fine-tunes' lost
+   refusals differ at token 0, but so do 61% of 3-bit Mistral's (4-bit variants: 5 to 33%). Reported as it is.
+7. *Routing the shield* (`scripts/rq4_router.py`, no model; the "RQ4" idea from the Codex notes). Post hoc and
+   exploratory. Fixed before it was run: a 20% budget for the five-token shield, K = 10 neighbours, 5-fold
+   cross-validation over prompts repeated 200 times, and transfer from the other two fine-tunes. Nothing was tuned
+   afterwards. Result on the three API fine-tunes: ranking prompts by how harmful LADE finds them is no better than
+   random; ranking by the drop of the original's top first token, or by the nearest-neighbour benefit estimate,
+   removes roughly half of what the full five-token shield removes. On 3-bit Mistral no policy helps, as expected,
+   because the longer shield does not help there. The outcome counts are small (2 to 36 prompts change per model).
+8. *Queue order.* Highest value first, so that a short night still gives a complete table: crossed quantization and
+   fine-tune, then interpolation at 0.5 and Safe LoRA at 0.5, crossed shield at k = 1, the constrained-loss pair,
+   the compound model, seeds, and last the remaining interpolation points, Safe LoRA at 0.35, k = 5 and GSM8K on
+   Mistral. Whatever has not run by the time the report is built is listed in the report as not run.
+
+**Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
+Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
+needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2
+and time. SPPFT: its safety-layer ranges are not published for Mistral or Qwen.

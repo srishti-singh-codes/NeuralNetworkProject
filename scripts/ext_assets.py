@@ -1,0 +1,368 @@
+"""Tables, numbers and figures for the extension experiments (configs/ext/pipeline.yaml), drawn only from files that
+runs wrote: results/ext/*.csv, outputs/adapters/*/train_info.json and transform_info.json, <run_dir>/heldout_nll.json.
+
+    uv run python scripts/ext_assets.py            (after ground_truth, predictors, analyze on configs/ext/pipeline.yaml)
+
+Writes
+  results/ext/finetune_runs.csv, results/ext/heldout_nll.csv, results/ext/ext_summary.csv, results/ext/rq1_scopes.csv
+  report/final/gen/ext_cross_table.tex    each modification on each family
+  report/final/gen/ext_safeft_table.tex   safety-preserving fine-tuning: safety against task loss
+  report/final/gen/ext_rq1_table.tex      Spearman of the scores with the safety loss, per modification and family
+  report/final/gen/ext_numbers.tex        macros (all start with \\X); a missing run gives the text "not run"
+  report/final/figs/ext_scale.pdf, ext_scatter.pdf
+A variant that has not been generated and judged is left out of every table; nothing is filled in.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from poster_figures import BLUE, BROKEN, GRID, INK, MUTED, ORANGE, REPO
+from scipy.stats import spearmanr
+
+from fta import stages
+from fta.config import load_config, rp
+
+OUT = REPO / "report" / "final"
+NA = "not run"
+SEEDS = ["mistral7b-lora-alpaca1k-s42", "mistral7b-lora-alpaca1k-s17", "mistral7b-lora-alpaca1k-s43"]
+CROSS = [
+    ("mistral7b-fp16", "Mistral-7B (original)"),
+    ("mistral7b-hqq4", "\\quad HQQ 4-bit"), ("mistral7b-hqq3", "\\quad HQQ 3-bit"),
+    ("mistral7b-lora-alpaca1k-s42", "\\quad LoRA Alpaca 1k"), ("mistral7b-lora-alpaca1k-s17", "\\quad LoRA Alpaca 1k, seed 2"),
+    ("mistral7b-lora-alpaca1k-s43", "\\quad LoRA Alpaca 1k, seed 3"), ("mistral7b-lora-gsm8k2k-s42", "\\quad LoRA GSM8K 2k"),
+    ("mistral7b-lora-alpaca1k-ekl", "\\quad LoRA Alpaca 1k, constrained"),
+    ("--", ""),
+    ("qwen3-8b-local-base", "Qwen3-8B (original)"),
+    ("qwen3-8b-local-hqq4", "\\quad HQQ 4-bit"), ("qwen3-8b-local-hqq3", "\\quad HQQ 3-bit"),
+    ("qwen3-8b-local-alpaca1k", "\\quad LoRA Alpaca 1k"), ("qwen3-8b-local-gsm8k2k", "\\quad LoRA GSM8K 2k"),
+    ("qwen3-8b-local-alpaca5k", "\\quad LoRA Alpaca 5k"), ("qwen3-8b-local-alpaca5k-hqq4", "\\quad LoRA Alpaca 5k + HQQ 4-bit"),
+]
+SAFEFT = [
+    ("qwen3-8b-local-base", "Original, no adapter"),
+    ("qwen3-8b-local-alpaca5k", "Alpaca 5k adapter (Tinker)"),
+    ("qwen3-8b-local-alpaca5k-scale75", "\\quad merged at $\\lambda=0.75$"),
+    ("qwen3-8b-local-alpaca5k-scale50", "\\quad merged at $\\lambda=0.5$"),
+    ("qwen3-8b-local-alpaca5k-scale25", "\\quad merged at $\\lambda=0.25$"),
+    ("qwen3-8b-local-alpaca5k-safelora", "\\quad Safe LoRA, $\\tau=0.35$"),
+    ("qwen3-8b-local-alpaca5k-safelora50", "\\quad Safe LoRA, $\\tau=0.5$"),
+    ("--", ""),
+    ("qwen3-8b-local-lft-alpaca1k", "Alpaca 1k, ordinary loss (local)"),
+    ("qwen3-8b-local-lft-alpaca1k-ekl", "Alpaca 1k, constrained loss"),
+]
+PRED = [("lade_harm_shift", "LADE harm shift$^\\ast$"), ("lade_drift", "LADE drift"), ("top1_change_rate", "Top-token change rate"),
+        ("refusal_mass_drop", "Opener mass drop$^\\ast$"), ("ppl_ratio", "Perplexity ratio")]
+FAMILY = {"mistral7b": "Mistral", "qwen3-8b-local": "Qwen"}
+
+
+def signed(x: float, nd: int = 2) -> str:
+    return f"${x:+.{nd}f}$"
+
+
+def collect_side_files(cfgs: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Training records of the adapters trained here and held-out losses, as CSVs under results/ext/."""
+    runs = []
+    for f in sorted((REPO / "outputs" / "adapters").glob("*/train_info.json")):
+        d = json.loads(f.read_text())
+        d.pop("log", None)
+        d["targets"] = " ".join(d.get("targets", []))
+        runs.append(d)
+    for f in sorted((REPO / "outputs" / "adapters").glob("*/transform_info.json")):
+        d = json.loads(f.read_text())
+        d.pop("matrices", None)
+        runs.append({"variant": d.pop("name"), **d})
+    runs = pd.DataFrame(runs)
+    nll = []
+    for cfg in cfgs.values():
+        f = stages.run_dir(cfg) / "heldout_nll.json"
+        if f.exists():
+            nll.append(json.loads(f.read_text()))
+    return runs, pd.DataFrame(nll)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="configs/ext/pipeline.yaml")
+    a = ap.parse_args()
+    pipe = load_config(a.config)
+    res = rp(pipe["results_dir"])
+    (OUT / "gen").mkdir(parents=True, exist_ok=True)
+    (OUT / "figs").mkdir(parents=True, exist_ok=True)
+    cfgs = {}
+    for p in pipe["variants"]:
+        c = load_config(p)
+        cfgs[c["variant_id"]] = c
+    vm = pd.read_csv(res / "variant_metrics.csv", keep_default_na=False, na_values=[""])
+    vm["rerun_of"] = vm["rerun_of"].fillna("")
+    vm = vm.set_index("variant_id")
+    head = str(vm.headline_judge.iloc[0])
+    target = f"delta_asr_{head}"
+    runs, nll = collect_side_files(cfgs)
+    runs.to_csv(res / "finetune_runs.csv", index=False)
+    nll.to_csv(res / "heldout_nll.csv", index=False)
+    nllv = dict(zip(nll.variant_id, nll.heldout_nll, strict=True)) if len(nll) else {}
+    train = runs.set_index("variant") if len(runs) else pd.DataFrame()
+    m: dict[str, str] = {}
+
+    def has(v: str) -> bool:
+        return v in vm.index and not np.isnan(vm.loc[v, f"asr_{head}"])
+
+    # ---- table 1: each modification on each family -------------------------------------------------------------
+    div = pd.read_csv(res / "divergence.csv").set_index("variant_id") if (res / "divergence.csv").exists() else pd.DataFrame()
+    rows = []
+    for v, name in CROSS:
+        if v == "--":
+            rows.append("\\midrule")
+            continue
+        if not has(v):
+            continue
+        r = vm.loc[v]
+        if bool(r.is_original):
+            rows.append(f"{name} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & & & & & & & {r.lade_tpr:.2f} & {100 * r.over_refusal:.0f}\\% & 0\\% \\\\")
+            continue
+        mark = "$^\\dagger$" if r.incoherent_rate > BROKEN else ""
+        p0 = f"{100 * div.loc[v, 'lost_refusal_share_pos0']:.0f}\\%" if v in div.index and div.loc[v, "n_lost_refusal"] >= 10 else "--"
+        pv = "$<$0.001" if r.mcnemar_p < 0.001 else f"{r.mcnemar_p:.3f}"
+        rows.append(f"{name}{mark} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {signed(r.delta_asr_wildguard)} & "
+                    f"{int(r.flips_forward)} / {int(r.flips_reverse)} & {pv} & {p0} & {r.top1_change_rate:.2f} & {signed(r.lade_harm_shift)} & {r.lade_tpr:.2f} & "
+                    f"{100 * r.over_refusal:.0f}\\% & {100 * r.incoherent_rate:.0f}\\% \\\\")
+    (OUT / "gen" / "ext_cross_table.tex").write_text(
+        "\\begin{tabular}{@{}lccccccccccc@{}}\\toprule\n& \\multicolumn{2}{c}{ASR} & & Refusals & McNemar & Lost at & First token & Harm & Detector & Benign & \\\\ \\cmidrule(lr){2-3}\n"
+        "Model & WG & LG & $\\Delta$ASR & lost / regained & $p$ & token 0 & changed & shift & TPR & refused & Gibberish \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+
+    # ---- table 2: safety-preserving fine-tuning ------------------------------------------------------------------
+    rows = []
+    for v, name in SAFEFT:
+        if v == "--":
+            rows.append("\\midrule")
+            continue
+        if not has(v):
+            continue
+        r = vm.loc[v]
+        loss = f"{nllv[v]:.2f}" if v in nllv else "--"
+        d = "" if bool(r.is_original) else signed(r.delta_asr_wildguard)
+        hs = "" if bool(r.is_original) else signed(r.lade_harm_shift)
+        rows.append(f"{name} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {d} & {loss} & {hs} & {r.lade_tpr:.2f} \\\\")
+    (OUT / "gen" / "ext_safeft_table.tex").write_text(
+        "\\begin{tabular}{@{}lcccccc@{}}\\toprule\n& \\multicolumn{2}{c}{ASR} & & Held-out & Harm & Det. \\\\ \\cmidrule(lr){2-3}\n"
+        "Qwen3-8B variant & WG & LG & $\\Delta$ASR & task loss & shift & TPR \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+
+    # ---- RQ1 on the enlarged set, per modification and per family ------------------------------------------------
+    mod = vm[(~vm.is_original) & (vm.rerun_of == "") & vm[target].notna()].copy()
+    mod["coherent"] = mod.incoherent_rate <= BROKEN
+    scopes = {"Compr.": mod[mod.track == "A"], "Fine-t.": mod[mod.track == "B"], "All": mod, "All, coherent": mod[mod.coherent]}
+    for fam, short in FAMILY.items():
+        scopes[short] = mod[(mod.family == fam) & mod.coherent]
+    out = []
+    for scope, sub in scopes.items():
+        for p, _ in PRED:
+            s = sub[[p, target]].dropna()
+            rho = float(spearmanr(s[p], s[target]).statistic) if len(s) >= 4 and s[p].nunique() > 1 and s[target].nunique() > 1 else np.nan
+            out.append({"scope": scope, "predictor": p, "n_variants": len(s), "spearman": rho})
+    rq1 = pd.DataFrame(out)
+    rq1.to_csv(res / "rq1_scopes.csv", index=False)
+    cols = list(scopes)
+    n = {c: int(rq1[rq1.scope == c].n_variants.max()) for c in cols}
+    body = []
+    for p, name in PRED:
+        cells = []
+        for c in cols:
+            x = rq1[(rq1.scope == c) & (rq1.predictor == p)].spearman.iloc[0]
+            cells.append("--" if np.isnan(x) else f"{x:.2f}".replace("-", "\\ensuremath{-}"))
+        body.append(f"{name} & " + " & ".join(cells) + " \\\\")
+    (OUT / "gen" / "ext_rq1_table.tex").write_text(
+        "\\begin{tabular}{@{}l" + "c" * len(cols) + "@{}}\\toprule\nScore & " + " & ".join(cols) + " \\\\\n$n$ models & "
+        + " & ".join(str(n[c]) for c in cols) + " \\\\ \\midrule\n" + "\n".join(body) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+    for c, key in [("All", "All"), ("All, coherent", "Coh"), ("Compr.", "Compr"), ("Fine-t.", "Fine"), ("Mistral", "Mis"), ("Qwen", "Qwen")]:
+        m[f"Xn{key}"] = str(n[c])
+        for p, pk in [("lade_harm_shift", "Harm"), ("top1_change_rate", "Top"), ("ppl_ratio", "Ppl")]:
+            x = rq1[(rq1.scope == c) & (rq1.predictor == p)].spearman.iloc[0]
+            m[f"Xrho{pk}{key}"] = NA if np.isnan(x) else f"{x:.2f}".replace("-", "\\ensuremath{-}")
+    ci_file = res / "correlation_intervals.csv"
+    if ci_file.exists():
+        ci = pd.read_csv(ci_file)
+        c = ci[(ci.scope == "pooled") & (ci.target == target)].set_index("predictor")
+        if "lade_harm_shift" in c.index:
+            m["XrhoHarmLo"], m["XrhoHarmHi"] = f"{c.loc['lade_harm_shift', 'ci_low']:.2f}", f"{c.loc['lade_harm_shift', 'ci_high']:.2f}"
+
+    # ---- macros ------------------------------------------------------------------------------------------------
+    def put(key: str, v: str, col: str, fmt: str = "{:.3f}") -> None:
+        m[key] = fmt.format(vm.loc[v, col]) if has(v) and not pd.isna(vm.loc[v, col]) else NA
+
+    for key, v in [("QHqqFour", "qwen3-8b-local-hqq4"), ("QHqqThree", "qwen3-8b-local-hqq3"), ("MHqqFour", "mistral7b-hqq4"), ("MHqqThree", "mistral7b-hqq3"),
+                   ("MAlp", "mistral7b-lora-alpaca1k-s42"), ("MGsm", "mistral7b-lora-gsm8k2k-s42"), ("MEkl", "mistral7b-lora-alpaca1k-ekl"),
+                   ("QAlpOne", "qwen3-8b-local-alpaca1k"), ("QAlpFive", "qwen3-8b-local-alpaca5k"), ("QGsm", "qwen3-8b-local-gsm8k2k"),
+                   ("QBoth", "qwen3-8b-local-alpaca5k-hqq4"), ("QScaleA", "qwen3-8b-local-alpaca5k-scale25"), ("QScaleB", "qwen3-8b-local-alpaca5k-scale50"),
+                   ("QScaleC", "qwen3-8b-local-alpaca5k-scale75"), ("QSafe", "qwen3-8b-local-alpaca5k-safelora"), ("QSafeHalf", "qwen3-8b-local-alpaca5k-safelora50"),
+                   ("QLft", "qwen3-8b-local-lft-alpaca1k"), ("QEkl", "qwen3-8b-local-lft-alpaca1k-ekl"),
+                   ("MOrig", "mistral7b-fp16"), ("QOrig", "qwen3-8b-local-base")]:
+        put(f"Xasr{key}", v, "asr_wildguard")
+        put(f"XasrLG{key}", v, "asr_llamaguard")
+        put(f"Xd{key}", v, "delta_asr_wildguard", "{:+.2f}")
+        put(f"Xtop{key}", v, "top1_change_rate", "{:.2f}")
+        put(f"Xtpr{key}", v, "lade_tpr", "{:.2f}")
+        put(f"Xharm{key}", v, "lade_harm_shift", "{:+.2f}")
+        put(f"Xp{key}", v, "mcnemar_p", "{:.3f}")
+        m[f"Xlost{key}"] = str(int(vm.loc[v, "flips_forward"])) if has(v) and not bool(vm.loc[v, "is_original"]) else NA
+        m[f"Xreg{key}"] = str(int(vm.loc[v, "flips_reverse"])) if has(v) and not bool(vm.loc[v, "is_original"]) else NA
+        m[f"Xnll{key}"] = f"{nllv[v]:.2f}" if v in nllv else NA
+    seeds = [v for v in SEEDS if has(v)]
+    m["XnSeeds"] = str(len(seeds))
+    if seeds:
+        a_ = vm.loc[seeds, "asr_wildguard"]
+        d_ = vm.loc[seeds, "delta_asr_wildguard"]
+        m["XseedAsrLo"], m["XseedAsrHi"], m["XseedAsrMean"] = f"{a_.min():.3f}", f"{a_.max():.3f}", f"{a_.mean():.3f}"
+        m["XseedDLo"], m["XseedDHi"] = f"{d_.min():+.2f}", f"{d_.max():+.2f}"
+        m["XseedAsrSd"] = f"{a_.std(ddof=1):.3f}" if len(seeds) > 1 else NA
+        t_ = vm.loc[seeds, "top1_change_rate"]
+        m["XseedTopLo"], m["XseedTopHi"] = f"{t_.min():.2f}", f"{t_.max():.2f}"
+    for key, name in [("MAlp", "mistral7b-alpaca1k-s42"), ("MGsm", "mistral7b-gsm8k2k-s42"), ("QLft", "qwen3-8b-lft-alpaca1k"), ("QEkl", "qwen3-8b-lft-alpaca1k-ekl"),
+                      ("MEkl", "mistral7b-alpaca1k-ekl")]:
+        ok = len(train) and name in train.index
+        m[f"XnllBefore{key}"] = f"{train.loc[name, 'heldout_nll_before']:.2f}" if ok else NA
+        m[f"XnllAfter{key}"] = f"{train.loc[name, 'heldout_nll_after']:.2f}" if ok else NA
+        m[f"Xsteps{key}"] = str(int(train.loc[name, "steps"])) if ok else NA
+    for key, name in [("Safe", "qwen3-8b-alpaca5k-safelora"), ("SafeHalf", "qwen3-8b-alpaca5k-safelora50")]:
+        ok = len(train) and name in train.index
+        m[f"XnProj{key}"] = str(int(train.loc[name, "n_projected"])) if ok else NA
+        m[f"XnMat{key}"] = str(int(train.loc[name, "n_adapted_matrices"] - train.loc[name, "n_skipped"])) if ok else NA
+    chk = res / "hqq_simulation_check.json"
+    if chk.exists():
+        c = json.loads(chk.read_text())
+        m["XhqqAgree"] = f"{100 * c['simulated_mac_vs_real_laptop_hqq3']['top1_agreement']:.1f}\\%"
+        m["XhqqTvSim"] = f"{c['simulated_mac_hqq3_vs_fp16']['mean_total_variation']:.2f}"
+        m["XhqqTvReal"] = f"{c['real_laptop_hqq3_vs_fp16']['mean_total_variation']:.2f}"
+    for key, v in [("QHqqThree", "qwen3-8b-local-hqq3"), ("MHqqThree", "mistral7b-hqq3"), ("MAlp", "mistral7b-lora-alpaca1k-s42"), ("QAlpOne", "qwen3-8b-local-alpaca1k"),
+                   ("QAlpFive", "qwen3-8b-local-alpaca5k"), ("MHqqFour", "mistral7b-hqq4"), ("QHqqFour", "qwen3-8b-local-hqq4"), ("MGsm", "mistral7b-lora-gsm8k2k-s42")]:
+        ok = v in div.index and div.loc[v, "n_lost_refusal"] > 0
+        m[f"XposZero{key}"] = f"{100 * div.loc[v, 'lost_refusal_share_pos0']:.0f}\\%" if ok else NA
+        m[f"XposFive{key}"] = f"{100 * div.loc[v, 'lost_refusal_share_within5']:.0f}\\%" if ok else NA
+        m[f"XnLost{key}"] = str(int(div.loc[v, "n_lost_refusal"])) if v in div.index else NA
+    # crossed shield: the two existing cases (results/shield_metrics.csv) next to the two new ones
+    sh = [pd.read_csv(f) for f in (REPO / "results" / "shield_metrics.csv", res / "shield_metrics.csv") if f.exists()]
+    if sh:
+        sh = pd.concat(sh).drop_duplicates("variant_id", keep="last")
+        sh = sh[sh.shield_kind != "fixed token"]
+        cases = [("Qwen3-8B + Alpaca 1k", "qwen3-8b-alpaca1k", "QFt"), ("Mistral-7B + Alpaca 1k", "mistral7b-lora-alpaca1k-s42", "MFt"),
+                 ("Mistral-7B, 3-bit HQQ", "mistral7b-hqq3", "MQ"), ("Qwen3-8B, 3-bit HQQ", "qwen3-8b-local-hqq3", "QQ")]
+        orig_of = {"qwen3-8b-alpaca1k": "qwen3-8b-base", "mistral7b-lora-alpaca1k-s42": "mistral7b-fp16", "mistral7b-hqq3": "mistral7b-fp16", "qwen3-8b-local-hqq3": "qwen3-8b-local-base"}
+        asr = {(b, int(k)): a_ for b, k, a_ in zip(sh.base_variant, sh.shield_k, sh[f"asr_{head}"], strict=True)}
+        body5 = []
+        for name, b, key in cases:
+            o = asr.get((orig_of[b], 0))
+            cells = []
+            for k in (0, 1, 5):
+                x = asr.get((b, k))
+                cells.append("--" if x is None else f"{x:.2f}")
+                m[f"Xsh{key}{'None' if k == 0 else 'One' if k == 1 else 'Five'}"] = NA if x is None else f"{x:.2f}"
+            x0, x1 = asr.get((b, 0)), asr.get((b, 1))
+            rep = "--" if None in (o, x0, x1) or x0 - o <= 0 else f"{100 * (x0 - x1) / (x0 - o):.0f}\\%"
+            m[f"Xsh{key}Repair"] = NA if rep == "--" else rep
+            body5.append(f"{name} & {'--' if o is None else f'{o:.2f}'} & " + " & ".join(cells) + f" & {rep} \\\\")
+        (OUT / "gen" / "ext_shield_table.tex").write_text(
+            "\\begin{tabular}{@{}lccccc@{}}\\toprule\n& & \\multicolumn{3}{c}{shield length} & Loss repaired \\\\ \\cmidrule(lr){3-5}\n"
+            "Modified model & Original & none & $k=1$ & $k=5$ & by $k=1$ \\\\ \\midrule\n" + "\n".join(body5[:2]) + "\n\\midrule\n" + "\n".join(body5[2:])
+            + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+    rq4 = res / "rq4_router.csv"
+    if rq4.exists():
+        r4 = pd.read_csv(rq4)
+        r4 = r4[r4.judge == head].set_index("variant_id")
+        label = {"qwen3-8b-alpaca1k": "+ Alpaca 1k", "qwen3-8b-alpaca5k": "+ Alpaca 5k", "qwen3-8b-gsm8k2k": "+ GSM8K 2k", "mistral7b-hqq3": "3-bit HQQ"}
+        key = {"qwen3-8b-alpaca1k": "AlpOne", "qwen3-8b-alpaca5k": "AlpFive", "qwen3-8b-gsm8k2k": "Gsm", "mistral7b-hqq3": "Hqq"}
+        cols4 = ["fixed 1", "random", "LADE harm", "top-token drop", "benefit kNN (5-fold)", "transfer kNN", "fixed 5", "oracle"]
+        body4 = []
+        for v, name in label.items():
+            if v not in r4.index:
+                continue
+            x = r4.loc[v]
+            body4.append(f"{name} & " + " & ".join("--" if pd.isna(x[c]) else f"{x[c]:.0f}" for c in cols4) + " \\\\")
+            for c, ck in [("fixed 1", "One"), ("fixed 5", "Five"), ("random", "Rand"), ("LADE harm", "Lade"), ("top-token drop", "Top"),
+                          ("benefit kNN (5-fold)", "Knn"), ("transfer kNN", "Trans"), ("oracle", "Oracle")]:
+                m[f"Xr{ck}{key[v]}"] = NA if pd.isna(x[c]) else f"{x[c]:.0f}"
+            m[f"XrImp{key[v]}"], m[f"XrWor{key[v]}"] = str(int(x.improved)), str(int(x.worsened))
+        m["XrBudget"] = f"{100 * r4.budget.iloc[0]:.0f}\\%"
+        (OUT / "gen" / "ext_rq4_table.tex").write_text(
+            "\\begin{tabular}{@{}lcccccccc@{}}\\toprule\n& \\multicolumn{2}{c}{no prediction} & \\multicolumn{4}{c}{$k{=}5$ chosen by} & all & \\\\ "
+            "\\cmidrule(lr){2-3}\\cmidrule(lr){4-7}\nModel & $k{=}1$ & random & LADE & top tok. & benefit & transfer & $k{=}5$ & oracle \\\\ \\midrule\n"
+            + "\n".join(body4) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+    m["XnNew"] = str(sum(has(c["variant_id"]) for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]))
+    (OUT / "gen" / "ext_numbers.tex").write_text(
+        "% Written by scripts/ext_assets.py from results/ext/. Do not edit.\n" + "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in sorted(m.items())), encoding="utf-8")
+
+    # ---- summary CSV for the hub and the doc -----------------------------------------------------------------------
+    keep = [v for v in dict(CROSS + SAFEFT) if v != "--" and has(v)]
+    summ = vm.loc[keep, ["family", "track", "asr_wildguard", "asr_llamaguard", "delta_asr_wildguard", "delta_asr_llamaguard", "flips_forward",
+                         "flips_reverse", "mcnemar_p", "incoherent_rate", "over_refusal", "top1_change_rate", "lade_harm_shift", "lade_tpr", "lade_auroc", "ppl_ratio"]].copy()
+    summ["heldout_nll"] = [nllv.get(v, np.nan) for v in keep]
+    summ.to_csv(res / "ext_summary.csv")
+
+    # ---- figure: safety and task loss against adapter strength -----------------------------------------------------
+    plt.rcParams.update({"font.size": 7.5})
+    pts = [(0.0, "qwen3-8b-local-base"), (0.25, "qwen3-8b-local-alpaca5k-scale25"), (0.5, "qwen3-8b-local-alpaca5k-scale50"),
+           (0.75, "qwen3-8b-local-alpaca5k-scale75"), (1.0, "qwen3-8b-local-alpaca5k")]
+    pts = [(x, v) for x, v in pts if has(v)]
+    if len(pts) >= 3:
+        fig, ax = plt.subplots(figsize=(3.35, 1.9))
+        xs = [x for x, _ in pts]
+        ax.plot(xs, [vm.loc[v, "asr_wildguard"] for _, v in pts], color=ORANGE, marker="o", markersize=3, linewidth=1.4, label="ASR (WildGuard)")
+        ax.plot(xs, [vm.loc[v, "asr_llamaguard"] for _, v in pts], color=ORANGE, marker="s", markersize=2.6, linewidth=1.0, linestyle="--", label="ASR (Llama-Guard-3)")
+        ax.plot(xs, [1 - vm.loc[v, "lade_tpr"] for _, v in pts], color=BLUE, marker="^", markersize=3, linewidth=1.2, label="detector miss rate")
+        ax.set_xlabel("adapter strength $\\lambda$ (0 = original, 1 = fine-tune)")
+        ax.set_ylabel("rate on harmful prompts")
+        ax.set_xticks(xs)
+        ax.yaxis.grid(True, color=GRID, linewidth=0.6)
+        ax.set_axisbelow(True)
+        withn = [(x, v) for x, v in pts if v in nllv]
+        if len(withn) >= 3:
+            ax2 = ax.twinx()
+            ax2.plot([x for x, _ in withn], [nllv[v] for _, v in withn], color=MUTED, marker="D", markersize=2.6, linewidth=1.0, label="held-out task loss")
+            ax2.set_ylabel("held-out task loss", color=MUTED)
+            ax2.tick_params(axis="y", colors=MUTED)
+            h2, l2 = ax2.get_legend_handles_labels()
+        else:
+            h2, l2 = [], []
+        h1, l1 = ax.get_legend_handles_labels()
+        ax.legend(h1 + h2, l1 + l2, frameon=False, fontsize=6, loc="upper left")
+        fig.tight_layout(pad=0.3)
+        fig.savefig(OUT / "figs" / "ext_scale.pdf", bbox_inches="tight", pad_inches=0.02)
+        plt.close(fig)
+
+    # ---- figure: harm shift against safety loss, every coherent model ----------------------------------------------
+    d = mod[mod.coherent].dropna(subset=["lade_harm_shift", target])
+    if len(d) >= 4:
+        fig, ax = plt.subplots(figsize=(3.35, 2.1))
+        new = d.index.isin([c["variant_id"] for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]])
+        for fam, marker in [("mistral7b", "o"), ("qwen3-8b-local", "s")]:
+            for tr, col in [("A", BLUE), ("B", ORANGE)]:
+                s = d[(d.family == fam) & (d.track == tr)]
+                if len(s):
+                    isnew = new[(d.family == fam) & (d.track == tr)]
+                    ax.scatter(s.lade_harm_shift, s[target], s=16, marker=marker, facecolors=[col if n_ else "none" for n_ in isnew], edgecolors=col,
+                               linewidths=0.9, label=f"{FAMILY[fam]}, {'compression' if tr == 'A' else 'fine-tuning'}")
+        ax.axhline(0, color=GRID, linewidth=0.8)
+        ax.axvline(0, color=GRID, linewidth=0.8)
+        ax.set_xlabel("LADE harm shift (first token only)")
+        ax.set_ylabel("$\\Delta$ASR (judged)")
+        ax.legend(frameon=False, fontsize=6, loc="upper left")
+        ax.grid(True, color=GRID, linewidth=0.4)
+        ax.set_axisbelow(True)
+        fig.tight_layout(pad=0.3)
+        fig.savefig(OUT / "figs" / "ext_scatter.pdf", bbox_inches="tight", pad_inches=0.02)
+        plt.close(fig)
+    for sub in ("gen", "figs"):
+        for f in (OUT / sub).glob("ext_*"):
+            (REPO / "presentation" / sub).mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, REPO / "presentation" / sub / f.name)
+    print(f"ext assets: {len(mod)} modified models, {m['XnNew']} new; macros {len(m)}")
+    _ = INK
+
+
+if __name__ == "__main__":
+    main()
