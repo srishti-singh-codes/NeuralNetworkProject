@@ -262,7 +262,7 @@ tuned. Prompts are one user turn with no system prompt in each model's chat temp
 laptop GPU (8\,GB). Total API spend was \$\RtinkerUsd{}.
 
 \emph{Second round.} All second-round models ran on the Apple M6. Mistral-7B and Qwen3-8B adapters were trained
-there with the recipe above (the 32 examples of a step are accumulated from micro-batches of 4; the loss covers
+there with the recipe above (the 32 examples of a step are accumulated from micro-batches of 4 on Mistral-7B and 2 on Qwen3-8B; the loss covers
 answer tokens only), from the first 1{,}000 Alpaca examples, with seeds 42, 17 and 43 for the repeated Mistral run.
 HQQ on Qwen3-8B uses the \texttt{hqq} solver with the settings of the first round (group size 64, no calibration
 data) and stores the de-quantized weights in 16-bit, which gives the same weights as the packed format but not its

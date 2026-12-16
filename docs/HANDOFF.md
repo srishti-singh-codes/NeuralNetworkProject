@@ -489,6 +489,27 @@ Things that may go wrong and what to do:
   starts, confirm that the first answer token of a few rows equals the original's
   (`generations.jsonl` `token_ids[answer_start]` in both runs).
 
+### 7.9 Queue change at 04:40 on 16 Dec (supersedes the step list above from step 13 on)
+
+Step 13 (first local Qwen fine-tune, micro-batch 4) thrashed (181 s and 296 s a step, heavy swapping) and was
+stopped; line 13 of `outputs/ext_queue.done` carries exit code 143 for that reason and nothing was saved. Step 14
+was a three-step probe with `--micro 2` (`qwen3-8b-lft-probe-micro2`, a smoke test), which ran at 24 to 32 s a
+step. The queue file now has 47 lines:
+
+| Steps | What |
+|---|---|
+| 15 | eval `qwen3-8b-local-alpaca5k-hqq4` (fine-tuned and quantized) |
+| 16 to 19 | train and eval `qwen3-8b-lft-alpaca1k`, then the same with `--method early_kl`, both `--micro 2` |
+| 20 to 21 | eval Safe LoRA at 0.35; judge |
+| 22 to 28 | held-out loss: base, Alpaca 5k, interpolation 0.5, Safe LoRA 0.5 and 0.35, the two local fine-tunes |
+| 29 | tables |
+| 30 to 35 | Mistral seed 17 (train, eval); interpolation 0.75 and 0.25; Mistral seed 43 (train, eval) |
+| 36 to 39 | judge; held-out loss for 0.75 and 0.25; **tables (report cut-off, expected about 14:30)** |
+| 40 to 47 | constrained loss on Mistral; GSM8K on Mistral; crossed shield at five tokens (two runs); judge; tables |
+
+If the constrained-loss Qwen run (step 18) thrashes too, stop it and rerun with `--micro 1`. Copies of the queue
+file before and after the change are in the session scratchpad only; the live file is the record.
+
 ## 8. The report
 
 `report/final/report.tex`, ACM `sigconf`, two columns. Build: `cd report/final && tectonic report.tex`, or everything

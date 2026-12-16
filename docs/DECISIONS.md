@@ -225,6 +225,18 @@ outside the training set (`scripts/heldout_nll.py`).
    Mistral (about 22:15) come after the cut-off. If they finish in time their rows enter the tables, which are
    generated; the prose will not depend on them. Whatever has not run is named in the report's limitations.
 
+10. *Qwen local fine-tune: micro-batch 2, and the queue after step 12 (16 Dec, 04:40).* The first local Qwen3-8B
+   fine-tune (queue step 13, micro-batches of 4) ran out of memory headroom: steps took 181 s and 296 s with about
+   250 MB/s of swapping, against 25 s on Mistral-7B, which would have been over five hours. It was stopped after
+   two steps (exit code 143 in `outputs/ext_queue.done`, nothing saved). A three-step probe with micro-batches of 2
+   (`qwen3-8b-lft-probe-micro2`, a smoke test, not a result) ran at 24 to 32 s a step with the same losses to three
+   decimals (2.4817, 1.6109 against 2.4814, 1.6110), so both Qwen fine-tunes (ordinary and constrained loss) run
+   with `--micro 2`. The 32 examples of a step are still accumulated before each update, so the recipe is
+   unchanged. New order of the remaining steps (47 lines): compound model, the Qwen pair, Safe LoRA 0.35, judge,
+   seven held-out losses, tables (step 29); Mistral seed 17, interpolation 0.75 and 0.25, Mistral seed 43, judge,
+   tables (step 39, still the cut-off, now expected about 14:30); then the constrained loss on Mistral, GSM8K on
+   Mistral, the crossed shield at five tokens, judge, tables (step 47).
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2
