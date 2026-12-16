@@ -448,8 +448,9 @@ original.
   one seed, and its margin to the nearest ordinary seed (0.09) is about the spread among seeds (0.07); the report
   says so.
 - **Interpolation.** ASR at λ = 0.25, 0.5, 0.75, 1 is 0.077, 0.143, 0.233, 0.300, close to proportional. Each step
-  differs from the full adapter (0.75: 6 / 26, p < 0.001). Held-out loss for 0.75 and 0.25 is not computed yet
-  (steps 37 and 38, in the tables of step 42).
+  differs from the full adapter (0.75: 6 / 26, p < 0.001). Held-out loss (steps 37 and 38, finished 13:22; read into
+  the tables by running `scripts/ext_assets.py` by hand): 1.44, 1.34, 1.32 and 1.33 at λ = 0.25, 0.5, 0.75 and 1;
+  the original is 2.29.
 - **RQ1 over 27 modified models.** Pooled Spearman with ΔASR: harm shift 0.95 [0.91, 0.96], top-token change 0.91
   [0.87, 0.93], opener mass drop 0.88, perplexity ratio 0.12. Coherent (25): 0.95 / 0.89 / 0.90 / 0.02. Compression
   (12): 0.87 / 0.51 / 0.73 / 0.74. Fine-tuning (14): 0.92 / 0.88 / 0.73 / 0.65. Mistral (12): 0.89 / 0.75 / 0.94 /

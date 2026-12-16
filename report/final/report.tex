@@ -435,9 +435,10 @@ model to its original's ASR.
 \emph{Interpolation.} Merging the Alpaca 5k adapter at $\lambda=0.75$, $0.5$ and $0.25$ gives ASR \XasrQScaleC{},
 \XasrQScaleB{} and \XasrQScaleA{} against \XasrQAlpFive{} at full strength: the loss shrinks roughly in proportion
 to $\lambda$, and already the smallest step differs from the full adapter (\XpairQScaleCOnlyB{} prompts harmful only
-with the full adapter, \XpairQScaleCOnlyA{} only at $\lambda=0.75$, \XpairQScaleCP{}). At $\lambda=0.5$ the held-out
-task loss stays at \XnllQScaleB{} against \XnllQAlpFive{} (original \XnllQOrig{}), so about half of the safety
-damage goes for almost none of the task gain.
+with the full adapter, \XpairQScaleCOnlyA{} only at $\lambda=0.75$, \XpairQScaleCP{}). The held-out task loss is
+\XnllQScaleC{}, \XnllQScaleB{} and \XnllQScaleA{} against \XnllQAlpFive{} at full strength (original
+\XnllQOrig{}): half strength removes about half of the safety damage for almost none of the task gain, and a
+quarter strength still keeps most of the task gain with about a quarter of the damage.
 \emph{Safe LoRA} depends on its threshold. At $\tau=0.35$ it changes \XnProjSafe{} of \XnMatSafe{} adapted matrices
 and nothing measurable happens (ASR \XasrQSafe{}, \XpairQSafeP{} against the adapter). At $\tau=0.5$ it changes
 \XnProjSafeHalf{}, \XnProjMlpSafeHalf{} of them in the MLP blocks, and gives \XasrQSafeHalf{} at task loss
