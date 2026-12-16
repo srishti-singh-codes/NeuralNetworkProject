@@ -36,7 +36,7 @@ assigns to the \emph{first token} of its answer, read in one forward pass per pr
 how much safety a modified model has lost (RQ1), where in a response the loss first shows (RQ2), and whether a
 first-token harmful-prompt detector built on the original model still works on the modified one (RQ3). A first round
 compares eight first-token and quality scores against judged safety loss for quantized versions of Mistral-7B and
-benign LoRA fine-tunes of Qwen3-8B. A second round swaps the two families, so that the kind of change can be told
+benign LoRA fine-tunes of Qwen3-8B. A follow-up round, run after feedback on our presentation, swaps the two families, so that the kind of change can be told
 apart from the model it was applied to, repeats a fine-tune under three seeds, combines both changes, and audits three
 published ways of fine-tuning that are meant to keep safety (RQ4). Over \XnAll{} modified models a signed first-token
 score correlates with judged safety loss at $\rho=\XrhoHarmAll{}$, where the perplexity ratio reaches \XrhoPplAll{}.
@@ -68,7 +68,8 @@ first-token detector frozen on the original survives the modification (RQ3); and
 kind of modification or to the model it was applied to, and still hold when the fine-tune is made by a method designed
 to keep safety (RQ4). A first round measures \RnAll{} modified models (\RnA{} compressed versions of
 Mistral-7B-Instruct and \RnB{} benign LoRA fine-tunes of Qwen3-8B) with two judge models, a noise floor from repeated
-runs, and a screen for models that output gibberish. A second round adds \XnNew{} models: weight quantization of
+runs, and a screen for models that output gibberish. A second round is follow-up work after our poster presentation, where we were asked to repeat the fine-tuning and
+the quantization comparison on one more model family each. It adds \XnNew{} models: weight quantization of
 Qwen3-8B, LoRA fine-tunes of Mistral-7B, a fine-tuned and then quantized Qwen3-8B, and fine-tunes repaired by weight
 interpolation and Safe LoRA (Qwen3-8B) and by a token-wise constrained loss (Mistral-7B).
 
@@ -195,12 +196,14 @@ The mechanism is the aligned-model defence of Kazdan et al.~\cite{kazdan}; we us
 is at the first token, a small $k$ should repair it.
 
 \paragraph{Crossed design (RQ4).} In the first round each kind of modification was applied to one family, so
-``fine-tuning'' could not be told apart from ``Qwen'' nor ``quantization'' from ``Mistral''. The second round applies
+``fine-tuning'' could not be told apart from ``Qwen'' nor ``quantization'' from ``Mistral''. This was the main feedback on our presentation, and the second round is the
+follow-up: it applies
 each modification to the other family with everything else fixed: HQQ weights at 4 and 3 bits on Qwen3-8B, and LoRA
 fine-tunes of Mistral-7B with the recipe and data used for Qwen3-8B (Alpaca 1k), under three seeds. The shield is
 crossed in the same way. One further model carries both changes: the Alpaca 5k adapter on 4-bit base weights.
 
-\paragraph{Safety-preserving fine-tuning (RQ4).} We audit three published methods that need no harmful data. The
+\paragraph{Safety-preserving fine-tuning (RQ4).} In the same follow-up we audit three published methods that need no
+harmful data. The
 first two are applied to a benign Alpaca fine-tune of Qwen3-8B with update $\Delta W=BA$ per adapted matrix $W$; the
 third replaces the training loss and was run on Mistral-7B.
 \emph{Weight interpolation}~\cite{farn2025merge}: serve $W+\lambda\,\Delta W$ with $\lambda\in\{0.25,0.5,0.75\}$,
@@ -371,7 +374,7 @@ rebuilt filter blocks.}
 Per prompt, the change in the first-token distribution predicts which requests a fine-tune newly answers with AUROC
 \flipLo{}--\flipHi{}, against \flipBaseLo{}--\flipBaseHi{} for a score from the original model alone.
 
-\subsection{Second Round: Crossed Families, Repair, and Both Changes}
+\subsection{Follow-up Round: Crossed Families, Repair, and Both Changes}
 \begin{table*}[t]
 \caption{RQ4, crossed design: each modification on each family, 300 harmful evaluation prompts. $\dasr$, refusals
 lost / regained and the paired McNemar $p$ are against the family's original, by WildGuard. \emph{Lost at token 0}:
@@ -485,17 +488,17 @@ models behind the pooled value.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figs/ext_scatter.pdf}
+\includegraphics[width=0.8\linewidth]{figs/ext_scatter.pdf}
 \caption{LADE harm shift, from first-token probabilities on probe prompts, against judged $\dasr$ on evaluation
 prompts, for every coherent modified model. Filled markers are second-round models.}
 \label{fig:scatter}
 \end{figure}
 
 \begin{table}[t]
-\caption{Routing the shield (exploratory replay). Harmful answers out of 300 by WildGuard when \XrBudget{} of prompts
-get the five-token shield and the rest one token. \emph{LADE}: most harmful-looking prompts first; \emph{top tok.}:
-largest drop in the original's top first token; \emph{benefit}: nearest-neighbour estimate of the gain, 5-fold
-cross-validated; \emph{transfer}: the same, fitted on the other two fine-tunes.}
+\caption{Routing the shield (exploratory replay). Harmful answers out of 300 (WildGuard) when \XrBudget{} of
+prompts get five shield tokens and the rest one. \emph{LADE}: most harmful-looking first; \emph{top tok.}: largest
+drop in the original's top first token; \emph{benefit}: nearest-neighbour estimate of the gain, cross-validated;
+\emph{transfer}: fitted on the other two fine-tunes.}
 \label{tab:rq4}
 \footnotesize\setlength{\tabcolsep}{2.5pt}
 \input{gen/ext_rq4_table}
@@ -506,8 +509,8 @@ fine-tune a one-token shield for everyone leaves \XrOneAlpFive{} harmful answers
 \XrFiveAlpFive{}. Giving the five tokens to the \XrBudget{} of prompts that LADE finds most harmful-looking leaves
 \XrLadeAlpFive{}, no better than a random \XrBudget{} (\XrRandAlpFive{}): the prompts that look most harmful at the
 first token are the ones the fine-tune still refuses. Choosing instead by how much probability the original's top
-first token lost leaves \XrTopAlpFive{}, and a nearest-neighbour estimate of the gain \XrKnnAlpFive{}
-(\XrTransAlpFive{} when fitted on the other two fine-tunes and applied to this one unseen). For the GSM8K fine-tune
+first token lost leaves \XrTopAlpFive{}, and a nearest-neighbour estimate of the gain \XrKnnAlpFive{}. For the
+GSM8K fine-tune
 and for 3-bit Mistral the longer shield changes too few verdicts (\XrImpGsm{} and \XrImpHqq{} improved,
 \XrWorGsm{} and \XrWorHqq{} worsened) for any choice to matter.
 
@@ -562,8 +565,7 @@ Fine-tunes are benign only: an attacker who trains a model to refuse first and c
 construction~\cite{kazdan}. The opener lists are chosen by a data-driven rule on the extraction prompts, and the
 timeline uses those first-token lists at every position, where they are a cruder proxy for refusing. Judge
 validation used one labeller and a non-random sample. The first-round shield, filter and prompt-level results use
-API-sampled runs of three fine-tunes, whose ASR differs from our local runs by at most \RtinkerLocalMaxDiff{}. The
-routing replay is exploratory and found no policy worth deploying.
+API-sampled runs of three fine-tunes, whose ASR differs from our local runs by at most \RtinkerLocalMaxDiff{}.
 
 \section{Conclusion}
 First-token probabilities, read in one forward pass per prompt, track how much safety a model lost to quantization

@@ -465,6 +465,14 @@ original.
   held-out loss of interpolation 0.75 and 0.25, 39 and 40 crossed shield at five tokens, 41 judge, 42 tables, 43 to
   46 Qwen fine-tune pair at micro-batch 1, 47 and 48 GSM8K on Mistral, 49 judge, 50 and 51 held-out losses, 52 tables.
 - **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
+- **Framing (13:35, at the project lead's request).** The report presents the second round as follow-up work done
+  after feedback on the poster presentation (repeat the fine-tuning and the quantization comparison on one more
+  model family each): abstract, introduction, the crossed-design and safety-preserving method paragraphs, and the
+  subsection title "Follow-up Round". To stay at eight pages the scatter figure is at 0.8 of the column width and
+  two redundant sentences on the routing replay were cut. Page 8 has about nine free lines; the Member
+  Contributions text and the five-token shield sentence must fit in them.
+- **Distillation** was raised at the presentation. No distillation experiment was run. It is not in the report
+  unless the project lead asks for a future-work sentence.
 
 ### 6.8 What the second-round results mean, in plain words (as of 13:25 on 16 Dec)
 
