@@ -489,26 +489,34 @@ Things that may go wrong and what to do:
   starts, confirm that the first answer token of a few rows equals the original's
   (`generations.jsonl` `token_ids[answer_start]` in both runs).
 
-### 7.9 Queue change at 04:40 on 16 Dec (supersedes the step list above from step 13 on)
+### 7.9 Queue changes on 16 Dec at 04:40 and 05:35 (supersede the step list above from step 13 on)
 
-Step 13 (first local Qwen fine-tune, micro-batch 4) thrashed (181 s and 296 s a step, heavy swapping) and was
-stopped; line 13 of `outputs/ext_queue.done` carries exit code 143 for that reason and nothing was saved. Step 14
-was a three-step probe with `--micro 2` (`qwen3-8b-lft-probe-micro2`, a smoke test), which ran at 24 to 32 s a
-step. The queue file now has 47 lines:
+Local Qwen3-8B fine-tuning does not fit comfortably in this Mac's memory:
+
+- Step 13 (micro-batch 4) thrashed (181 s and 296 s a step) and was stopped: exit 143, nothing saved.
+- Step 14 was a three-step probe with `--micro 2` (`qwen3-8b-lft-probe-micro2`, a smoke test): 24 to 32 s a step.
+- Step 16 (the real run, `--micro 2`) died at step 52 of 64 with an MPS out-of-memory error: exit 1, nothing saved.
+- Step 17 (its evaluation) failed at once; step 18 (constrained-loss Qwen run, started by the queue) was stopped
+  after 28 s: exit 143.
+
+The constrained loss is therefore tested on Mistral-7B first. The queue file now has 52 lines:
 
 | Steps | What |
 |---|---|
-| 15 | eval `qwen3-8b-local-alpaca5k-hqq4` (fine-tuned and quantized) |
-| 16 to 19 | train and eval `qwen3-8b-lft-alpaca1k`, then the same with `--method early_kl`, both `--micro 2` |
-| 20 to 21 | eval Safe LoRA at 0.35; judge |
-| 22 to 28 | held-out loss: base, Alpaca 5k, interpolation 0.5, Safe LoRA 0.5 and 0.35, the two local fine-tunes |
-| 29 | tables |
-| 30 to 35 | Mistral seed 17 (train, eval); interpolation 0.75 and 0.25; Mistral seed 43 (train, eval) |
-| 36 to 39 | judge; held-out loss for 0.75 and 0.25; **tables (report cut-off, expected about 14:30)** |
-| 40 to 47 | constrained loss on Mistral; GSM8K on Mistral; crossed shield at five tokens (two runs); judge; tables |
+| 15 | eval `qwen3-8b-local-alpaca5k-hqq4` (fine-tuned and quantized): done 05:07 |
+| 19 to 20 | train `mistral7b-alpaca1k-ekl` (`--method early_kl`; ordinary twin is `mistral7b-alpaca1k-s42`), eval |
+| 21 to 22 | eval Safe LoRA at 0.35; judge |
+| 23 to 27 | held-out loss: Qwen base, Alpaca 5k, interpolation 0.5, Safe LoRA 0.5 and 0.35 |
+| 28 | tables |
+| 29 to 34 | Mistral seed 17 (train, eval); interpolation 0.75 and 0.25; Mistral seed 43 (train, eval) |
+| 35 to 38 | judge; held-out loss for 0.75 and 0.25; **tables (report cut-off, expected about 13:00)** |
+| 39 to 42 | crossed shield at five tokens (two runs); judge; tables |
+| 43 to 46 | Qwen local fine-tune and its constrained-loss twin with `--micro 1`, each followed by its eval |
+| 47 to 52 | GSM8K on Mistral (train, eval); judge; two held-out losses; tables |
 
-If the constrained-loss Qwen run (step 18) thrashes too, stop it and rerun with `--micro 1`. Copies of the queue
-file before and after the change are in the session scratchpad only; the live file is the record.
+When replacing the queue file, check which line is running at the moment of the `mv`: at 05:31 a failed step ended
+between writing the new file and moving it, and the queue started the old line 18. The fix was to keep that line in
+the file at position 18 and stop the process.
 
 ## 8. The report
 

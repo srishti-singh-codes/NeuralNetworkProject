@@ -237,6 +237,17 @@ outside the training set (`scripts/heldout_nll.py`).
    tables (step 39, still the cut-off, now expected about 14:30); then the constrained loss on Mistral, GSM8K on
    Mistral, the crossed shield at five tokens, judge, tables (step 47).
 
+11. *Constrained loss moved to Mistral-7B; Qwen fine-tunes after the cut-off (16 Dec, 05:35).* The local Qwen3-8B
+   fine-tune with micro-batches of 2 (queue step 16) trained at about 25 s a step and then died at step 52 of 64
+   with an MPS out-of-memory error; nothing was saved (the script saves only at the end). Its evaluation (step 17)
+   failed at once for lack of an adapter, and the constrained-loss Qwen run that the queue then started (step 18)
+   was stopped by hand after 28 s. Exit codes 1, 1 and 143 in `outputs/ext_queue.done` are these three. The test of
+   the constrained loss before the cut-off is therefore on Mistral-7B: `mistral7b-alpaca1k-ekl` against the ordinary
+   run `mistral7b-alpaca1k-s42` (same data, seed, rate and steps), which trains without memory trouble. The Qwen
+   pair is retried with `--micro 1` after the cut-off and after the five-token crossed shield; if it fails again it
+   is reported as not run. The table of safety-preserving fine-tuning gets a Mistral block; its held-out losses are
+   the training script's own (100 unseen examples) and are marked as such.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

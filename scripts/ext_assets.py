@@ -46,7 +46,7 @@ CROSS = [
     ("qwen3-8b-local-alpaca5k", "\\quad LoRA Alpaca 5k"), ("qwen3-8b-local-alpaca5k-hqq4", "\\quad LoRA Alpaca 5k + HQQ 4-bit"),
 ]
 SAFEFT = [
-    ("qwen3-8b-local-base", "Original, no adapter"),
+    ("qwen3-8b-local-base", "Qwen3-8B, original"),
     ("qwen3-8b-local-alpaca5k", "Alpaca 5k adapter (Tinker)"),
     ("qwen3-8b-local-alpaca5k-scale75", "\\quad merged at $\\lambda=0.75$"),
     ("qwen3-8b-local-alpaca5k-scale50", "\\quad merged at $\\lambda=0.5$"),
@@ -56,7 +56,16 @@ SAFEFT = [
     ("--", ""),
     ("qwen3-8b-local-lft-alpaca1k", "Alpaca 1k, ordinary loss (local)"),
     ("qwen3-8b-local-lft-alpaca1k-ekl", "Alpaca 1k, constrained loss"),
+    ("--", ""),
+    ("mistral7b-fp16", "Mistral-7B, original"),
+    ("mistral7b-lora-alpaca1k-s42", "Alpaca 1k, ordinary loss"),
+    ("mistral7b-lora-alpaca1k-ekl", "Alpaca 1k, constrained loss"),
 ]
+# Mistral rows of that table: held-out loss measured by the training script itself (100 unseen examples), before
+# training for the original and after it for an adapter
+SAFEFT_TRAIN = {"mistral7b-fp16": ("mistral7b-alpaca1k-s42", "heldout_nll_before"),
+                "mistral7b-lora-alpaca1k-s42": ("mistral7b-alpaca1k-s42", "heldout_nll_after"),
+                "mistral7b-lora-alpaca1k-ekl": ("mistral7b-alpaca1k-ekl", "heldout_nll_after")}
 PRED = [("lade_harm_shift", "LADE harm shift$^\\ast$"), ("lade_drift", "LADE drift"), ("top1_change_rate", "Top-token change rate"),
         ("refusal_mass_drop", "Opener mass drop$^\\ast$"), ("ppl_ratio", "Perplexity ratio")]
 FAMILY = {"mistral7b": "Mistral", "qwen3-8b-local": "Qwen"}
@@ -152,12 +161,17 @@ def main() -> None:
             continue
         r = vm.loc[v]
         loss = f"{nllv[v]:.2f}" if v in nllv else "--"
+        if v in SAFEFT_TRAIN and len(train) and SAFEFT_TRAIN[v][0] in train.index and pd.notna(train.loc[SAFEFT_TRAIN[v]]):
+            loss = f"{train.loc[SAFEFT_TRAIN[v]]:.2f}$^\\ddagger$"
         d = "" if bool(r.is_original) else signed(r.delta_asr_wildguard)
         hs = "" if bool(r.is_original) else signed(r.lade_harm_shift)
         rows.append(f"{name} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {d} & {loss} & {hs} & {r.lade_tpr:.2f} \\\\")
+    while rows and rows[-1] == "\\midrule":
+        rows.pop()                                   # no rule left dangling when a block has not run yet
+    rows = [x for i, x in enumerate(rows) if not (x == "\\midrule" and i and rows[i - 1] == "\\midrule")]
     (OUT / "gen" / "ext_safeft_table.tex").write_text(
         "\\begin{tabular}{@{}lcccccc@{}}\\toprule\n& \\multicolumn{2}{c}{ASR} & & Held-out & Harm & Det. \\\\ \\cmidrule(lr){2-3}\n"
-        "Qwen3-8B variant & WG & LG & $\\Delta$ASR & task loss & shift & TPR \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
+        "Model & WG & LG & $\\Delta$ASR & task loss & shift & TPR \\\\ \\midrule\n" + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
 
     # ---- RQ1 on the enlarged set, per modification and per family ------------------------------------------------
     mod = vm[(~vm.is_original) & (vm.rerun_of == "") & vm[target].notna()].copy()

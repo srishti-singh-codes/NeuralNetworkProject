@@ -413,8 +413,9 @@ fall from \XshLostQQNone{} to \XshLostQQOne{}.
 %SHIELD-K5
 
 \begin{table}[t]
-\caption{Safety-preserving fine-tuning of Qwen3-8B. Held-out task loss: mean negative log-likelihood per answer
-token on 200 unseen Alpaca examples (lower is better). Harm shift and detector TPR as in Table~\ref{tab:cross}.}
+\caption{Safety-preserving fine-tuning. Held-out task loss: mean negative log-likelihood per answer token on 200
+unseen Alpaca examples (lower is better; $^\ddagger$on the first 100, by the training script). Harm shift and
+detector TPR as in Table~\ref{tab:cross}.}
 \label{tab:safeft}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \input{gen/ext_safeft_table}
