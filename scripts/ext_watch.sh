@@ -22,7 +22,7 @@ while true; do
     echo "Now, step $cur: $(sed -n "${cur}p" "$Q" | short)"
     started=$(grep -a "^== \[$cur\] " "$L" | tail -1 | awk '{print $4}')
     echo "  started $started"
-    echo "  $(tail -c 40000 "$L" | tr '\r' '\n' | grep -a -E 'batches|chunks|^step |^== |loaded on|saved|failed|Traceback|Error' | tail -1 | cut -c1-110)"
+    echo "  $(tail -c 40000 "$L" | LC_ALL=C tr '\r' '\n' | LC_ALL=C grep -a -E 'batches|chunks|^step |^== |loaded on|saved|failed|Traceback|Error' | tail -1 | cut -c1-110)"
     echo
     echo "Next:"
     sed -n "$((cur + 1)),$((cur + 5))p" "$Q" | short | sed 's/^/  /'
