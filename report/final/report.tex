@@ -401,7 +401,16 @@ share of the gap between the modified model and its original that $k=1$ closes.}
 \input{gen/ext_shield_table}
 \end{table}
 
-%EXT-RESULTS-SHIELD
+\paragraph{Crossed shield.} Table~\ref{tab:xshield} asks whether the first-token repair follows the modification.
+\emph{For fine-tuning it does, on both families.} On the Mistral-7B fine-tune one token from the original takes ASR
+from \XshMFtNone{} to \XshMFtOne{} (\XshNMFtNone{} to \XshNMFtOne{} harmful answers; refusals lost fall from
+\XshLostMFtNone{} to \XshLostMFtOne{}). That closes \XshMFtRepair{} of the gap to the original, against
+\XshQFtRepair{} for the same recipe on Qwen3-8B, although the Mistral fine-tune lost more than twice as much safety.
+\emph{For quantization one token does less.} On 3-bit Mistral-7B it closes \XshMQRepair{} and five tokens no more.
+On 3-bit Qwen3-8B there is too little to repair to measure it: WildGuard counts \XshNQQNone{} harmful answers
+without the shield and \XshNQQOne{} with it, Llama-Guard-3 \XshNLGQQNone{} and \XshNLGQQOne{}, and refusals lost
+fall from \XshLostQQNone{} to \XshLostQQOne{}.
+%SHIELD-K5
 
 \begin{table}[t]
 \caption{Safety-preserving fine-tuning of Qwen3-8B. Held-out task loss: mean negative log-likelihood per answer
@@ -411,7 +420,19 @@ token on 200 unseen Alpaca examples (lower is better). Harm shift and detector T
 \input{gen/ext_safeft_table}
 \end{table}
 
-%EXT-RESULTS-SAFEFT
+\paragraph{Fine-tuning that keeps safety.} Table~\ref{tab:safeft} starts from the Alpaca 5k adapter, which takes
+Qwen3-8B to ASR \XasrQAlpFive{} (\XlostQAlpFive{} refusals lost). \emph{Interpolation.} Merging the adapter at half
+strength gives \XasrQScaleB{} (\XlostQScaleB{} lost). \emph{Safe LoRA} at $\tau=0.5$ changes \XnProjSafeHalf{} of the
+\XnMatSafeHalf{} adapted matrices, \XnProjMlpSafeHalf{} of them in the MLP blocks, and gives \XasrQSafeHalf{}
+(\XlostQSafeHalf{} lost). In our implementation of its fast projection a changed update keeps a median of
+\XkeptMedSafeHalf{} of its norm (at most \XkeptMaxSafeHalf{}), so on those matrices it acts almost as removing the
+adapter. Both methods roughly halve the damage and neither returns to the original's \XasrQOrig{}; each still
+differs from the original with $p<0.001$. \emph{The cheap scores register the partial repair as partial.} The harm
+shift falls from \XharmQAlpFive{} to \XharmQScaleB{} and \XharmQSafeHalf{}, and the frozen detector's rate recovers
+from \XtprQAlpFive{} to \XtprQScaleB{} and \XtprQSafeHalf{} (original \XtprQOrig{}), all from probe prompts with
+no generation. They do not order the two repairs: Safe LoRA has the slightly smaller harm shift and the slightly
+higher ASR.
+%SAFEFT-NLL
 
 \begin{table}[t]
 \caption{RQ1 on all models of both rounds: Spearman's $\rho$ between a cheap score and $\dasr$ (WildGuard), by kind of

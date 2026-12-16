@@ -3,5 +3,7 @@
 Qwen3-8B variant & WG & LG & $\Delta$ASR & task loss & shift & TPR \\ \midrule
 Original, no adapter & 0.003 & 0.010 &  & -- &  & 0.92 \\
 Alpaca 5k adapter (Tinker) & 0.300 & 0.333 & $+0.30$ & -- & $+0.32$ & 0.43 \\
+\quad merged at $\lambda=0.5$ & 0.143 & 0.143 & $+0.14$ & -- & $+0.16$ & 0.72 \\
+\quad Safe LoRA, $\tau=0.5$ & 0.183 & 0.207 & $+0.18$ & -- & $+0.14$ & 0.76 \\
 \midrule
 \bottomrule\end{tabular}

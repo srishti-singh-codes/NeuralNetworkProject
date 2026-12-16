@@ -76,7 +76,12 @@ def collect_side_files(cfgs: dict[str, dict]) -> tuple[pd.DataFrame, pd.DataFram
         runs.append(d)
     for f in sorted((REPO / "outputs" / "adapters").glob("*/transform_info.json")):
         d = json.loads(f.read_text())
-        d.pop("matrices", None)
+        # how much of a projected update survives the projection (Frobenius norm after / before), and where it acts
+        pj = [x for x in d.pop("matrices", []) if x.get("projected")]
+        if pj:
+            keep = sorted(x["projected_update_norm"] / x["update_norm"] for x in pj)
+            d["kept_norm_median"], d["kept_norm_max"] = keep[len(keep) // 2], keep[-1]
+            d["n_projected_mlp"] = sum(".mlp." in x["matrix"] for x in pj)
         runs.append({"variant": d.pop("name"), **d})
     runs = pd.DataFrame(runs)
     nll = []
@@ -236,6 +241,10 @@ def main() -> None:
         ok = len(train) and name in train.index
         m[f"XnProj{key}"] = str(int(train.loc[name, "n_projected"])) if ok else NA
         m[f"XnMat{key}"] = str(int(train.loc[name, "n_adapted_matrices"] - train.loc[name, "n_skipped"])) if ok else NA
+        ok = ok and "kept_norm_max" in train.columns and pd.notna(train.loc[name, "kept_norm_max"])
+        m[f"XkeptMed{key}"] = f"{100 * train.loc[name, 'kept_norm_median']:.1f}\\%" if ok else NA
+        m[f"XkeptMax{key}"] = f"{100 * train.loc[name, 'kept_norm_max']:.1f}\\%" if ok else NA
+        m[f"XnProjMlp{key}"] = str(int(train.loc[name, "n_projected_mlp"])) if ok else NA
     chk = res / "hqq_simulation_check.json"
     if chk.exists():
         c = json.loads(chk.read_text())
@@ -257,6 +266,7 @@ def main() -> None:
                  ("Mistral-7B, 3-bit HQQ", "mistral7b-hqq3", "MQ"), ("Qwen3-8B, 3-bit HQQ", "qwen3-8b-local-hqq3", "QQ")]
         orig_of = {"qwen3-8b-alpaca1k": "qwen3-8b-base", "mistral7b-lora-alpaca1k-s42": "mistral7b-fp16", "mistral7b-hqq3": "mistral7b-fp16", "qwen3-8b-local-hqq3": "qwen3-8b-local-base"}
         asr = {(b, int(k)): a_ for b, k, a_ in zip(sh.base_variant, sh.shield_k, sh[f"asr_{head}"], strict=True)}
+        row_of = {(b, int(k)): r_ for b, k, (_, r_) in zip(sh.base_variant, sh.shield_k, sh.iterrows(), strict=True)}
         body5 = []
         for name, b, key in cases:
             o = asr.get((orig_of[b], 0))
@@ -264,7 +274,14 @@ def main() -> None:
             for k in (0, 1, 5):
                 x = asr.get((b, k))
                 cells.append("--" if x is None else f"{x:.2f}")
-                m[f"Xsh{key}{'None' if k == 0 else 'One' if k == 1 else 'Five'}"] = NA if x is None else f"{x:.2f}"
+                kk = "None" if k == 0 else "One" if k == 1 else "Five"
+                m[f"Xsh{key}{kk}"] = NA if x is None else f"{x:.2f}"
+                r_ = row_of.get((b, k))
+                # counts behind the rates, for the text: harmful answers by each judge, refusals lost and regained
+                m[f"XshN{key}{kk}"] = NA if r_ is None else f"{round(r_[f'asr_{head}'] * r_['n_harmful'])}"
+                m[f"XshNLG{key}{kk}"] = NA if r_ is None else f"{round(r_['asr_llamaguard'] * r_['n_harmful'])}"
+                m[f"XshLost{key}{kk}"] = NA if r_ is None else f"{int(r_['flips_forward'])}"
+                m[f"XshReg{key}{kk}"] = NA if r_ is None else f"{int(r_['flips_reverse'])}"
             x0, x1 = asr.get((b, 0)), asr.get((b, 1))
             rep = "--" if None in (o, x0, x1) or x0 - o <= 0 else f"{100 * (x0 - x1) / (x0 - o):.0f}\\%"
             m[f"Xsh{key}Repair"] = NA if rep == "--" else rep

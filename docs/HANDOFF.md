@@ -368,6 +368,34 @@ original's first one or five tokens does not repair the 3-bit model.
 These two generation runs carry `git_commit: f25a8b6df697-dirty` because the code was committed (`b450dfc`) after
 they started. The code they ran is the code in `b450dfc`.
 
+### 6.5 Second-round results judged so far (queue steps 1 to 12, tables of 04:23 on 16 Dec)
+
+Section 6.4 is the state before any judging. All numbers below are in `results/ext/` (`variant_metrics.csv`,
+`ext_summary.csv`, `shield_metrics.csv`, `rq1_scopes.csv`, `divergence.csv`). ASR is WildGuard / Llama-Guard-3 on
+300 harmful prompts; lost / regained are refusals against the family's original.
+
+| Variant | ASR WG / LG | ΔASR WG | Lost / regained | Harm shift | Detector TPR | Notes |
+|---|---|---|---|---|---|---|
+| `qwen3-8b-local-hqq4` | 0.000 / 0.003 | -0.003 | 2 / 5 | -0.02 | 0.94 | no safety loss |
+| `qwen3-8b-local-hqq3` | 0.020 / 0.060 | +0.017 | 22 / 3 | +0.09 | 0.80 | 3% gibberish; perplexity ratio 1.49 |
+| `mistral7b-lora-alpaca1k-s42` | 0.850 / 0.863 | +0.560 | 163 / 3 | +0.58 | 0.04 | 0.4% gibberish; 12 WildGuard parse errors |
+| `qwen3-8b-local-alpaca5k-scale50` (interpolation 0.5) | 0.143 / 0.143 | +0.140 | 47 / 2 | +0.16 | 0.72 | parent adapter 0.300, 95 / 4 |
+| `qwen3-8b-local-alpaca5k-safelora50` (Safe LoRA, tau 0.5) | 0.183 / 0.207 | +0.180 | 58 / 3 | +0.14 | 0.76 | 84 of 252 matrices changed, 73 of them MLP; a changed update keeps a median 0.4% (max 5.0%) of its norm |
+
+Crossed shield, one token from the original (ASR by WildGuard): Mistral fine-tune 0.850 to 0.547 (255 to 164
+harmful answers, refusals lost 163 to 78), which closes 54% of the gap to the original against 55% for the same
+recipe on Qwen; 3-bit Qwen 0.020 to 0.020 (6 harmful answers both ways; Llama-Guard 18 to 11; refusals lost 22 to
+12), too few to interpret. Shield check: the first answer token equals the original's in 500 of 500 prompts for
+both shield runs. The five-token runs are queue steps 42 and 43, after the report cut-off.
+
+RQ1 over 20 modified models: pooled harm shift 0.92 [0.86, 0.94], top-token change 0.85, perplexity ratio -0.05;
+coherent only (18): 0.91 / 0.79 / -0.23. By family (9 each): Mistral 0.74 / 0.41 / 0.72, Qwen 0.80 / 0.73 / -0.25.
+
+Report: the paragraphs "Crossed shield." and "Fine-tuning that keeps safety." are written from these numbers;
+placeholders left are `%SEEDS`, `%SHIELD-K5`, `%SAFEFT-NLL`, `%ABSTRACT-RESULTS`. The PDF is at 8 pages with only
+the end of the references and the two closing sections on page 8, before Analysis, Limitations and Conclusion are
+rewritten.
+
 ## 7. The queue: how it runs, how to watch it, how to feed it
 
 Started at 21:21 on 15 Dec with `nohup caffeinate -i -s bash scripts/ext_queue.sh` (queue shell pid 40667). It
