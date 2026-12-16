@@ -573,9 +573,10 @@ and the appendix; whether to push to `origin` now or only at the end.
 - `f25a8b6` (pushed, 9 Dec): first round complete, GPTQ/AWQ judged, thinking-on run, all documents rebuilt.
 - `b450dfc` (local, **not pushed**, 15 Dec 22:01): second-round code, configs, docs, `results/ext/hqq_simulation_check.json`,
   `results/ext/rq4_router.csv`, new references.
+- A second local commit, also **not pushed** (16 Dec 00:40), holds this file, `results/ext/divergence.csv` and the
+  later edits to `docs/DECISIONS.md`, `docs/AI_USE.md`, `docs/SAFETY_PRESERVING_FT.md`. `git log --oneline -3` shows it.
 - Uncommitted at the time of writing: `report/final/report.tex` and `report.pdf` (second-round sections),
   `report/final/gen/ext_*`, `report/final/figs/ext_scatter.pdf`, `presentation/gen/ext_*`,
-  `presentation/figs/ext_scatter.pdf`, `results/ext/divergence.csv`, this file, and later edits to
-  `docs/DECISIONS.md`, `docs/AI_USE.md`, `docs/SAFETY_PRESERVING_FT.md`.
+  `presentation/figs/ext_scatter.pdf`. They wait for the first real `tables` step.
 - Untracked and not ours: `docs/RESEARCH_FOLLOWUP.md`, `scripts/research_replay.py`.
 - A copy of the report as it was before the second-round edits is in the working tree's history at `f25a8b6`.
