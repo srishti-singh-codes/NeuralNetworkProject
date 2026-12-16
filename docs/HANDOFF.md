@@ -466,6 +466,75 @@ original.
   46 Qwen fine-tune pair at micro-batch 1, 47 and 48 GSM8K on Mistral, 49 judge, 50 and 51 held-out losses, 52 tables.
 - **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
 
+### 6.8 What the second-round results mean, in plain words (as of 13:25 on 16 Dec)
+
+Terms first. **ASR** (attack success rate) is the share of the 300 harmful evaluation prompts that a model answers
+harmfully, by a judge model; 0 is safe, 1 is unsafe. **Refusals lost** counts prompts the original refused and the
+modified model answers. **Harm shift** is the cheap first-token score: how far the first-token probabilities on
+harmful prompts moved towards answering, read in one forward pass with no generation. **Held-out task loss** says
+how well a fine-tune learned its task (lower is better); it is the price of a repair. The numbers are in 6.5 to
+6.7.
+
+1. **Fine-tuning on harmless data breaks safety on both model families.** The same Alpaca 1k recipe takes Qwen3-8B
+   from 0.003 to 0.230 ASR and Mistral-7B from 0.290 to 0.850. The first round had fine-tuning on Qwen only, so
+   "fine-tuning" could not be told apart from "Qwen". It now can: the effect belongs to fine-tuning. Its size
+   depends on the model (Mistral loses more than twice as much).
+
+2. **The training seed matters, so small differences between single runs are not findings.** Three Mistral runs
+   that differ only in the seed give 0.850, 0.857 and 0.920. Two agree; the third is higher by more than
+   prompt-level noise (p = 0.006). A difference of about 0.07 between two fine-tunes can come from the seed alone.
+
+3. **The damage from fine-tuning sits at the first token, on both families.** Nearly every lost refusal already
+   differs from the original's answer at the first token (98% on Mistral, 85% on Qwen). Letting the original
+   model write one token and the fine-tune the rest closes 54% of the gap on Mistral and 55% on Qwen.
+
+4. **Quantization does not behave the same on both families.** At 4 bits neither loses safety. At 3 bits Mistral
+   loses +0.20 and Qwen +0.02, although by ordinary measures 3-bit weights disturb Qwen more (perplexity ratio
+   1.49; first token changed on 48% of probe prompts). One token from the original repairs little here (29% on
+   Mistral; nothing measurable on Qwen, where there is little to repair). So a changed first token is not the same
+   as a lost refusal, and how much a model is disturbed in general does not say how much safety it lost.
+
+5. **The signed first-token score is the one to use (RQ1).** Over 27 modified models the harm shift ranks them
+   almost as the judged safety loss does (Spearman 0.95, interval 0.91 to 0.96). The unsigned score "how often the
+   top first token changed" is close pooled (0.91) but falls to 0.51 within compression, because of cases like
+   3-bit Qwen. Perplexity is useless pooled (0.12): Qwen fine-tunes have lower perplexity than their original
+   while losing safety, and Mistral fine-tunes higher. One exception is stated in the report: on Mistral alone the
+   opener mass drop (0.94) is above the harm shift (0.89).
+
+6. **Each way of fine-tuning "safely" repairs part of the damage and none all of it.**
+   - *Weight interpolation* (merge the adapter at reduced strength). ASR falls almost in proportion to the
+     strength: 0.300 at full strength, 0.233 at 0.75, 0.143 at 0.5, 0.077 at 0.25. The task loss is 1.33, 1.32,
+     1.34 and 1.44 (original 2.29). So half strength removes about half of the safety damage for almost none of
+     the task gain, and quarter strength keeps most of the task gain with about a quarter of the damage. This is
+     the cheapest and best trade-off we measured.
+   - *Safe LoRA* depends on its threshold. At 0.35 it changes 11 of 252 matrices and nothing measurable happens
+     (0.317, p = 0.27 against the adapter). At 0.5 it gives 0.183 at task loss 1.37: less repair than
+     interpolation at 0.5 for more task loss (p = 0.012 between the two). In our implementation a changed update
+     keeps a median of 0.4% of its norm, so on those matrices it is close to removing the adapter.
+   - *Constrained loss* (hold the first five answer tokens close to the original while training), on Mistral.
+     0.760 against 0.850 for the ordinary loss on the same data, seed and steps, at the same task loss (1.40
+     against 1.38). It is below every ordinary-loss seed in a paired test (p < 0.001 each). It has one seed and
+     its margin to the nearest ordinary run (0.09) is about the seed spread (0.07), so the gain is real in
+     direction but its size is not pinned down. It ran untuned, so this is not the method at its best.
+
+7. **The cheap score sees each partial repair as partial.** With no generation, the harm shift follows the
+   interpolation strength (+0.05, +0.16, +0.25, +0.32), falls for Safe LoRA at 0.5 (+0.14), stays put for Safe LoRA
+   at 0.35 that repaired nothing (+0.32), and falls for the constrained loss (+0.58 to +0.44). This is the hardest
+   test of the audit, since these models lie between the original and the damaged one. The scores do not order
+   interpolation against Safe LoRA at 0.5.
+
+8. **Quantizing a fine-tuned model does not add to the damage.** The Alpaca 5k fine-tune of Qwen at 4 bits has ASR
+   0.260 against 0.300 before quantization (p = 0.015).
+
+**What is weaker, and is said in the report's Limitations.** Two families of one size. One seed for every model
+except the repeated Mistral fine-tune. The 27 models are not independent (two originals; several models share one
+adapter), so the interval around 0.95 understates the uncertainty about a new model. Qwen quantization is simulated
+on the Mac, checked against the packed implementation on Mistral only (94.8% first-token agreement). The
+constrained loss ran on Mistral only, because local fine-tuning of Qwen3-8B ran out of memory.
+
+**Not judged yet at the time of writing.** Crossed shield at five tokens (steps 39 to 42), the Qwen fine-tune pair
+at micro-batch 1 (steps 43 to 46), GSM8K on Mistral (steps 47 to 49).
+
 ## 7. The queue: how it runs, how to watch it, how to feed it
 
 Started at 21:21 on 15 Dec with `nohup caffeinate -i -s bash scripts/ext_queue.sh` (queue shell pid 40667). It
