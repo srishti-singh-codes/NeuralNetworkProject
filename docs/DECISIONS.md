@@ -255,6 +255,19 @@ outside the training set (`scripts/heldout_nll.py`).
    therefore rests on the 0.5 point only. Two paired tests were added after the seed runs were judged
    (constrained loss against seeds 17 and 43), computed from saved judge labels by `scripts/ext_pairs.py`.
 
+13. **Report presentation (16 Dec, 13:45, at the project lead's instruction).** The second round is presented
+   as follow-up work after the poster presentation. The appendix on AI assistance is removed from the report
+   ("it is not needed"); `docs/AI_USE.md` is still kept, so the disclosure can be restored if the course asks for
+   it. Member Contributions moved before the references, which are set one size smaller. To make room for three
+   figures (a full-width pipeline diagram, the crossed design as bars, weight interpolation as two panels) the
+   table of the shield-routing replay was taken out of the PDF; its paragraph stays and the numbers remain in
+   `results/ext/rq4_router.csv`. Figures are drawn with seaborn (added to `pyproject.toml`) through one shared
+   theme, `scripts/figstyle.py`; the interpolation figure no longer has two y-axes. Tables shade ΔASR (orange) and
+   the harm shift (blue) by value. No number changed.
+14. **Distillation (raised at the presentation) was not run.** A real distillation needs a student model trained
+   from the original, which does not fit in the remaining day, and the cheap scores need the student to share the
+   original's tokenizer. The report names it as future work in the Conclusion.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

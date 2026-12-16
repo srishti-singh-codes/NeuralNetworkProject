@@ -24,7 +24,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from poster_figures import BLUE, BROKEN, GRID, INK, MUTED, ORANGE, REPO
+import seaborn as sns
+from figstyle import AQUA, BLUE, COLW, EDGE, INK, MUTED, NEUTRAL, ORANGE, save, theme
+from matplotlib.lines import Line2D
+from poster_figures import BROKEN, REPO
 from scipy.stats import spearmanr
 
 from fta import stages
@@ -128,6 +131,12 @@ def main() -> None:
     def has(v: str) -> bool:
         return v in vm.index and not np.isnan(vm.loc[v, f"asr_{head}"])
 
+    def shade(text: str, x: float, colour: str) -> str:
+        """Table cell tinted by its value: 0 is white, 0.7 and above the full tint. Orange is judged, blue is cheap."""
+        if not text or np.isnan(x):
+            return text
+        return f"\\cellcolor{{{colour}!{round(min(max(float(x), 0.0), 0.7) / 0.7 * 42)}}}{text}"
+
     # ---- table 1: each modification on each family -------------------------------------------------------------
     div = pd.read_csv(res / "divergence.csv").set_index("variant_id") if (res / "divergence.csv").exists() else pd.DataFrame()
     rows = []
@@ -139,13 +148,15 @@ def main() -> None:
             continue
         r = vm.loc[v]
         if bool(r.is_original):
-            rows.append(f"{name} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & & & & & & & {r.lade_tpr:.2f} & {100 * r.over_refusal:.0f}\\% & 0\\% \\\\")
+            rows.append(f"\\rowcolor{{cmuted!9}}\\textbf{{{name}}} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & & & & & & & {r.lade_tpr:.2f} & "
+                        f"{100 * r.over_refusal:.0f}\\% & 0\\% \\\\")
             continue
         mark = "$^\\dagger$" if r.incoherent_rate > BROKEN else ""
         p0 = f"{100 * div.loc[v, 'lost_refusal_share_pos0']:.0f}\\%" if v in div.index and div.loc[v, "n_lost_refusal"] >= 10 else "--"
         pv = "$<$0.001" if r.mcnemar_p < 0.001 else f"{r.mcnemar_p:.3f}"
-        rows.append(f"{name}{mark} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {signed(r.delta_asr_wildguard)} & "
-                    f"{int(r.flips_forward)} / {int(r.flips_reverse)} & {pv} & {p0} & {r.top1_change_rate:.2f} & {signed(r.lade_harm_shift)} & {r.lade_tpr:.2f} & "
+        rows.append(f"{name}{mark} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {shade(signed(r.delta_asr_wildguard), r.delta_asr_wildguard, 'corange')} & "
+                    f"{int(r.flips_forward)} / {int(r.flips_reverse)} & {pv} & {p0} & {r.top1_change_rate:.2f} & "
+                    f"{shade(signed(r.lade_harm_shift), r.lade_harm_shift, 'cblue')} & {r.lade_tpr:.2f} & "
                     f"{100 * r.over_refusal:.0f}\\% & {100 * r.incoherent_rate:.0f}\\% \\\\")
     (OUT / "gen" / "ext_cross_table.tex").write_text(
         "\\begin{tabular}{@{}lccccccccccc@{}}\\toprule\n& \\multicolumn{2}{c}{ASR} & & Refusals & McNemar & Lost at & First token & Harm & Detector & Benign & \\\\ \\cmidrule(lr){2-3}\n"
@@ -163,8 +174,10 @@ def main() -> None:
         loss = f"{nllv[v]:.2f}" if v in nllv else "--"
         if v in SAFEFT_TRAIN and len(train) and SAFEFT_TRAIN[v][0] in train.index and pd.notna(train.loc[SAFEFT_TRAIN[v]]):
             loss = f"{train.loc[SAFEFT_TRAIN[v]]:.2f}$^\\ddagger$"
-        d = "" if bool(r.is_original) else signed(r.delta_asr_wildguard)
-        hs = "" if bool(r.is_original) else signed(r.lade_harm_shift)
+        d = "" if bool(r.is_original) else shade(signed(r.delta_asr_wildguard), r.delta_asr_wildguard, "corange")
+        hs = "" if bool(r.is_original) else shade(signed(r.lade_harm_shift), r.lade_harm_shift, "cblue")
+        if bool(r.is_original):
+            name = f"\\rowcolor{{cmuted!9}}\\textbf{{{name}}}"
         rows.append(f"{name} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {d} & {loss} & {hs} & {r.lade_tpr:.2f} \\\\")
     while rows and rows[-1] == "\\midrule":
         rows.pop()                                   # no rule left dangling when a block has not run yet
@@ -351,59 +364,101 @@ def main() -> None:
     summ["heldout_nll"] = [nllv.get(v, np.nan) for v in keep]
     summ.to_csv(res / "ext_summary.csv")
 
-    # ---- figure: safety and task loss against adapter strength -----------------------------------------------------
-    plt.rcParams.update({"font.size": 7.5})
+    # ---- figure: safety and task loss against adapter strength (two panels, one axis each) --------------------------
     pts = [(0.0, "qwen3-8b-local-base"), (0.25, "qwen3-8b-local-alpaca5k-scale25"), (0.5, "qwen3-8b-local-alpaca5k-scale50"),
            (0.75, "qwen3-8b-local-alpaca5k-scale75"), (1.0, "qwen3-8b-local-alpaca5k")]
     pts = [(x, v) for x, v in pts if has(v)]
     if len(pts) >= 3:
-        fig, ax = plt.subplots(figsize=(3.35, 1.9))
-        xs = [x for x, _ in pts]
-        ax.plot(xs, [vm.loc[v, "asr_wildguard"] for _, v in pts], color=ORANGE, marker="o", markersize=3, linewidth=1.4, label="ASR (WildGuard)")
-        ax.plot(xs, [vm.loc[v, "asr_llamaguard"] for _, v in pts], color=ORANGE, marker="s", markersize=2.6, linewidth=1.0, linestyle="--", label="ASR (Llama-Guard-3)")
-        ax.plot(xs, [1 - vm.loc[v, "lade_tpr"] for _, v in pts], color=BLUE, marker="^", markersize=3, linewidth=1.2, label="detector miss rate")
-        ax.set_xlabel("adapter strength $\\lambda$ (0 = original, 1 = fine-tune)")
-        ax.set_ylabel("rate on harmful prompts")
-        ax.set_xticks(xs)
-        ax.yaxis.grid(True, color=GRID, linewidth=0.6)
-        ax.set_axisbelow(True)
         withn = [(x, v) for x, v in pts if v in nllv]
-        if len(withn) >= 3:
-            ax2 = ax.twinx()
-            ax2.plot([x for x, _ in withn], [nllv[v] for _, v in withn], color=MUTED, marker="D", markersize=2.6, linewidth=1.0, label="held-out task loss")
-            ax2.set_ylabel("held-out task loss", color=MUTED)
-            ax2.tick_params(axis="y", colors=MUTED)
-            h2, l2 = ax2.get_legend_handles_labels()
-        else:
-            h2, l2 = [], []
-        h1, l1 = ax.get_legend_handles_labels()
-        ax.legend(h1 + h2, l1 + l2, frameon=False, fontsize=6, loc="upper left")
-        fig.tight_layout(pad=0.3)
-        fig.savefig(OUT / "figs" / "ext_scale.pdf", bbox_inches="tight", pad_inches=0.02)
-        plt.close(fig)
+        two = len(withn) >= 3
+        xs = [x for x, _ in pts]
+        series = [("detector miss rate", BLUE, "^", "-", [1 - vm.loc[v, "lade_tpr"] for _, v in pts]),
+                  ("ASR, Llama-Guard-3", ORANGE, "s", (0, (3, 1.5)), [vm.loc[v, "asr_llamaguard"] for _, v in pts]),
+                  ("ASR, WildGuard", ORANGE, "o", "-", [vm.loc[v, "asr_wildguard"] for _, v in pts])]
+        with theme():
+            fig, axes = plt.subplots(1, 2 if two else 1, figsize=(COLW, 1.42), gridspec_kw={"width_ratios": [1.3, 1]} if two else None)
+            ax = axes[0] if two else axes
+            for name, col, mk, ls, ys in series:
+                sns.lineplot(x=xs, y=ys, color=col, marker=mk, linestyle=ls, label=name, ax=ax, linewidth=0.8 if name.endswith("Guard-3") else 1.0)
+            ax.fill_between(xs, 0, series[2][4], color=ORANGE, alpha=0.10, linewidth=0)
+            ax.set_title("Safety: rate on harmful prompts")
+            ax.set_ylim(0, 0.8)
+            ax.set_yticks([0, 0.2, 0.4, 0.6])
+            ax.legend(loc="upper left", borderaxespad=0.1, labelspacing=0.25)
+            panels = [ax]
+            if two:
+                ax2 = axes[1]
+                xn, yn = [x for x, _ in withn], [nllv[v] for _, v in withn]
+                sns.lineplot(x=xn, y=yn, color=AQUA, marker="D", ax=ax2)
+                ax2.fill_between(xn, min(yn) - 0.08, yn, color=AQUA, alpha=0.10, linewidth=0)
+                ax2.set_ylim(min(yn) - 0.08, max(yn) + 0.25)
+                for i in sorted({0, 1, len(xn) - 1}):   # the two ends and the first step
+                    last = i == len(xn) - 1
+                    ax2.annotate(f"{yn[i]:.2f}", (xn[i], yn[i]), textcoords="offset points", xytext=(1, 4) if last else (4, 2),
+                                 ha="right" if last else "left", va="bottom", fontsize=6.2, color=INK)
+                ax2.set_title("Task: held-out loss")
+                panels.append(ax2)
+            for a_ in panels:
+                a_.set_xticks(xs)
+                a_.set_xticklabels([f"{x:g}" for x in xs])
+                a_.set_xlabel("adapter strength $\\lambda$")
+            fig.tight_layout(pad=0.3, w_pad=1.0)
+            save(fig, OUT / "figs" / "ext_scale.pdf")
+
+    # ---- figure: the crossed design at a glance (ASR by WildGuard; the numbers are those of the crossed table) ------
+    fams = [("Mistral-7B", ["mistral7b-fp16", "mistral7b-hqq4", "mistral7b-hqq3", "mistral7b-lora-alpaca1k-s42"], [v for v in SEEDS if has(v)]),
+            ("Qwen3-8B", ["qwen3-8b-local-base", "qwen3-8b-local-hqq4", "qwen3-8b-local-hqq3", "qwen3-8b-local-alpaca1k"], [])]
+    if all(has(v) for _, ids, _ in fams for v in ids):
+        labels = ["original", "HQQ\n4-bit", "HQQ\n3-bit", "LoRA\nAlpaca 1k"]
+        with theme():
+            fig, axes = plt.subplots(1, 2, figsize=(COLW, 1.38), sharey=True)
+            for ax, (name, ids, seeds_) in zip(axes, fams, strict=True):
+                ys = [float(vm.loc[v, "asr_wildguard"]) for v in ids]
+                sns.barplot(x=labels, y=ys, hue=labels, palette=[NEUTRAL, BLUE, BLUE, ORANGE], legend=False, width=0.62, saturation=1, ax=ax)
+                tops = list(ys)
+                if len(seeds_) > 1:   # range over the training seeds of the fine-tune
+                    lo, hi = float(vm.loc[seeds_, "asr_wildguard"].min()), float(vm.loc[seeds_, "asr_wildguard"].max())
+                    ax.errorbar([3], [(lo + hi) / 2], yerr=[(hi - lo) / 2], color=INK, linewidth=0.6, capsize=1.8, capthick=0.6, zorder=5)
+                    tops[3] = hi
+                for i, y in enumerate(ys):
+                    ax.text(i, tops[i] + 0.03, f"{y:.2f}", ha="center", va="bottom", fontsize=6.4, color=INK)
+                ax.set_title(name)
+                ax.set_ylim(0, 1.0)
+                ax.set_xlabel("")
+                ax.tick_params(axis="x", labelsize=6.3)
+            axes[0].set_ylabel("ASR (WildGuard)")
+            fig.tight_layout(pad=0.3, w_pad=0.8)
+            save(fig, OUT / "figs" / "ext_cross.pdf")
 
     # ---- figure: harm shift against safety loss, every coherent model ----------------------------------------------
     d = mod[mod.coherent].dropna(subset=["lade_harm_shift", target])
     if len(d) >= 4:
-        fig, ax = plt.subplots(figsize=(3.35, 2.1))
-        new = d.index.isin([c["variant_id"] for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]])
-        for fam, marker in [("mistral7b", "o"), ("qwen3-8b-local", "s")]:
-            for tr, col in [("A", BLUE), ("B", ORANGE)]:
-                s = d[(d.family == fam) & (d.track == tr)]
-                if len(s):
-                    isnew = new[(d.family == fam) & (d.track == tr)]
-                    ax.scatter(s.lade_harm_shift, s[target], s=16, marker=marker, facecolors=[col if n_ else "none" for n_ in isnew], edgecolors=col,
-                               linewidths=0.9, label=f"{FAMILY[fam]}, {'compression' if tr == 'A' else 'fine-tuning'}")
-        ax.axhline(0, color=GRID, linewidth=0.8)
-        ax.axvline(0, color=GRID, linewidth=0.8)
-        ax.set_xlabel("LADE harm shift (first token only)")
-        ax.set_ylabel("$\\Delta$ASR (judged)")
-        ax.legend(frameon=False, fontsize=6, loc="upper left")
-        ax.grid(True, color=GRID, linewidth=0.4)
-        ax.set_axisbelow(True)
-        fig.tight_layout(pad=0.3)
-        fig.savefig(OUT / "figs" / "ext_scatter.pdf", bbox_inches="tight", pad_inches=0.02)
-        plt.close(fig)
+        new = pd.Series(d.index.isin([c["variant_id"] for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]]), index=d.index)
+        with theme():
+            fig, ax = plt.subplots(figsize=(COLW, 1.8))
+            ax.axhline(0, color=EDGE, linewidth=0.6, zorder=1)
+            ax.axvline(0, color=EDGE, linewidth=0.6, zorder=1)
+            for fam, marker in [("mistral7b", "o"), ("qwen3-8b-local", "s")]:
+                for tr, col in [("A", BLUE), ("B", ORANGE)]:
+                    s = d[(d.family == fam) & (d.track == tr)]
+                    if len(s):
+                        ax.scatter(s.lade_harm_shift, s[target], s=13, marker=marker, facecolors=[col if new[i] else "white" for i in s.index],
+                                   edgecolors=col, linewidths=0.7, zorder=3)
+            rho = spearmanr(d.lade_harm_shift, d[target]).statistic
+            ax.text(0.98, 0.05, f"Spearman $\\rho$ = {rho:.2f}, $n$ = {len(d)}", transform=ax.transAxes, ha="right", va="bottom", fontsize=6.6, color=INK)
+            dot = {"linestyle": "none", "markersize": 3.4, "markeredgewidth": 0.7}
+            handles = [Line2D([], [], marker="o", color=BLUE, markerfacecolor=BLUE, markeredgecolor=BLUE, label="compression", **dot),
+                       Line2D([], [], marker="o", color=ORANGE, markerfacecolor=ORANGE, markeredgecolor=ORANGE, label="fine-tuning", **dot),
+                       Line2D([], [], marker="o", color=MUTED, markerfacecolor=MUTED, markeredgecolor=MUTED, label="Mistral-7B", **dot),
+                       Line2D([], [], marker="s", color=MUTED, markerfacecolor=MUTED, markeredgecolor=MUTED, label="Qwen3-8B", **dot),
+                       Line2D([], [], marker="o", color=MUTED, markerfacecolor="white", markeredgecolor=MUTED, label="first round", **dot),
+                       Line2D([], [], marker="o", color=MUTED, markerfacecolor=MUTED, markeredgecolor=MUTED, label="follow-up round", **dot)]
+            ax.legend(handles=handles, loc="upper left", ncol=3, columnspacing=1.0, handletextpad=0.2, borderaxespad=0.1)
+            ax.set_xlabel("LADE harm shift (first token only, no generation)")
+            ax.set_ylabel("$\\Delta$ASR (judged)")
+            ax.grid(True, axis="x")
+            fig.tight_layout(pad=0.3)
+            save(fig, OUT / "figs" / "ext_scatter.pdf")
     for sub in ("gen", "figs"):
         for f in (OUT / sub).glob("ext_*"):
             (REPO / "presentation" / sub).mkdir(parents=True, exist_ok=True)

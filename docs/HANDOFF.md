@@ -471,8 +471,15 @@ original.
   subsection title "Follow-up Round". To stay at eight pages the scatter figure is at 0.8 of the column width and
   two redundant sentences on the routing replay were cut. Page 8 has about nine free lines; the Member
   Contributions text and the five-token shield sentence must fit in them.
-- **Distillation** was raised at the presentation. No distillation experiment was run. It is not in the report
-  unless the project lead asks for a future-work sentence.
+- **Distillation** was raised at the presentation. No distillation experiment was run; the Conclusion names it as
+  future work (DECISIONS item 14).
+- **Layout (13:45, DECISIONS item 13).** No AI-assistance appendix; Member Contributions before the
+  references; references one size smaller; captions with a bold label and regular text. Figures: 1 pipeline
+  (TikZ, full width, colours `cblue`/`corange`/`caqua` defined in the preamble), 2 timeline
+  (`scripts/report_assets.py`), 3 crossed design as bars, 4 interpolation in two panels, 5 scatter (all three in
+  `scripts/ext_assets.py`). All charts use `scripts/figstyle.py` (seaborn theme; thin lines and small markers at
+  the lead's request). Tables 1, 5 and 7 shade ΔASR in orange and the harm shift in blue. The routing table is no
+  longer in the PDF. Page 8 has about 0.45 of a column free.
 
 ### 6.8 What the second-round results mean, in plain words (as of 13:25 on 16 Dec)
 

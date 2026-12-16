@@ -7,8 +7,14 @@
 % Red [TODO] notes mark what the team still has to write or decide; \todofalse below hides them.
 \documentclass[sigconf,nonacm]{acmart}
 \settopmatter{printacmref=false,printfolios=true}
-\usepackage{booktabs,tikz}
+\usepackage{booktabs,colortbl,tikz}
 \usetikzlibrary{positioning,arrows.meta}
+\definecolor{cblue}{HTML}{2A78D6}\definecolor{corange}{HTML}{EB6834}\definecolor{caqua}{HTML}{00A383}
+\definecolor{cink}{HTML}{1C1C1A}\definecolor{cmuted}{HTML}{6B6B66}
+% captions: bold label, regular text, one size down; floats sit closer to the text than the class default
+\captionsetup{font=small,labelfont=bf,textfont=md}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9pt plus 2pt minus 2pt}\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
 \newif\iftodo\todotrue
 \newcommand{\todo}[1]{\iftodo{\color{red}[TODO: #1]}\fi}
 \input{gen/numbers}
@@ -61,6 +67,60 @@ harmful from benign prompts well on unmodified models~\cite{lade}. One recent re
 score tracks the change in attack success rate when a mixture-of-experts model is served with fewer
 experts~\cite{safestart}. Whether this carries over to quantization and to LoRA fine-tuning, and whether it says
 anything about \emph{where} in a response the damage sits, is open.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, >={Stealth[length=1.3mm,width=1.1mm]},
+  box/.style={draw=#1!75!black, fill=#1!18, rounded corners=2.5pt, align=center, inner sep=2.5pt, minimum height=8mm,
+              line width=0.3pt, text=cink},
+  lane/.style={fill=#1!7, draw=#1!45, rounded corners=4pt, line width=0.25pt},
+  chip/.style={draw=cmuted!45, fill=cmuted!5, rounded corners=7pt, align=left, inner xsep=5pt, inner ysep=3pt,
+               line width=0.25pt, text=cink, text width=#1},
+  arr/.style={->, line width=0.35pt, draw=cmuted}]
+  % lanes
+  \fill[lane=cblue] (2.95,0.10) rectangle (14.55,1.62);
+  \fill[lane=corange] (2.95,-1.62) rectangle (14.55,-0.10);
+  \node[anchor=west, text=cblue!85!black, font=\sffamily\scriptsize\bfseries] at (3.05,1.42)
+    {Cheap audit: one forward pass per prompt, no generation};
+  \node[anchor=west, text=corange!85!black, font=\sffamily\scriptsize\bfseries] at (3.05,-0.30)
+    {Full audit: hundreds of long generations and a judge model};
+  % models
+  \node[box=cmuted, minimum width=23mm] (m) at (1.25,0.70) {original model $\M$};
+  \node[box=cmuted, minimum width=23mm, fill=cmuted!30] (mp) at (1.25,-1.00) {modified model $\Mp$};
+  \draw[arr] (m) -- node[right, font=\sffamily\fontsize{6}{7}\selectfont, align=left, text=cmuted, inner sep=2pt] {quantize,\\fine-tune,\\repair} (mp);
+  % cheap lane
+  \node[box=cblue, minimum width=19mm] (p) at (4.20,0.70) {450 probe\\prompts};
+  \node[box=cblue, minimum width=33mm] (f) at (7.30,0.70) {first-token probabilities\\of $\M$ and $\Mp$};
+  \node[box=cblue, minimum width=47mm] (s) at (11.90,0.70) {eight cheap scores $s(\M,\Mp)$\\[-1pt]
+    {\fontsize{6}{7}\selectfont harm shift, opener mass, top-token change, perplexity, \dots}};
+  % full lane
+  \node[box=corange, minimum width=19mm] (e) at (4.20,-1.00) {500 evaluation\\prompts};
+  \node[box=corange, minimum width=27mm] (g) at (7.00,-1.00) {greedy answers,\\up to 256 tokens};
+  \node[box=corange, minimum width=30mm] (j) at (10.25,-1.00) {two judge models\\[-1pt]{\fontsize{6}{7}\selectfont WildGuard, Llama-Guard-3}};
+  \node[box=corange, minimum width=21mm] (d) at (13.30,-1.00) {$\dasr$\\[-1pt]{\fontsize{6}{7}\selectfont judged safety loss}};
+  % result
+  \node[box=caqua, minimum width=22mm, minimum height=13mm, fill=caqua!16] (r) at (16.25,-0.15)
+    {\textbf{RQ1}\\do they agree?\\Spearman $\rho$};
+  % arrows
+  \draw[arr] (m.east) -- (2.70,0.70) -- (p.west);
+  \draw[arr] (mp.east) -- (2.70,-1.00) -- (e.west);
+  \draw[line width=0.35pt, draw=cmuted] (2.70,0.70) -- (2.70,-1.00);
+  \draw[arr] (p) -- (f); \draw[arr] (f) -- (s);
+  \draw[arr] (e) -- (g); \draw[arr] (g) -- (j); \draw[arr] (j) -- (d);
+  \draw[arr] (s.east) -| (r.north);
+  \draw[arr] (d.east) -| (r.south);
+  % the other questions
+  \node[chip=42mm, anchor=north west] (c2) at (2.95,-1.82) {\textbf{RQ2}\; where do the answers part?\\
+    same-text timeline; $\M$ writes the first $k$ tokens};
+  \node[chip=42mm, anchor=north west] (c3) at (7.85,-1.82) {\textbf{RQ3}\; does a first-token detector\\frozen on $\M$
+    still work on $\Mp$?};
+  \node[chip=42mm, anchor=north west] (c4) at (12.75,-1.82) {\textbf{RQ4}\; follow-up: the other family,\\both changes,
+    fine-tuning that keeps safety};
+\end{tikzpicture}
+\caption{The audit. Each modified model is measured twice: cheaply, from first-token probabilities on probe prompts
+(blue), and expensively, by generation and judging on separate evaluation prompts (orange).}
+\label{fig:pipeline}
+\end{figure*}
 
 We investigate four questions: whether cheap first-token scores track the judged safety loss of a modified model
 (RQ1); at which token a modified model departs from the original on prompts it newly answers (RQ2); whether a
@@ -149,25 +209,6 @@ register how much safety was kept?
 \end{description}
 
 \section{Approach}
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[font=\scriptsize,node distance=3.5mm and 3.5mm,
-  box/.style={draw,rounded corners=2pt,align=center,inner sep=2.5pt,minimum height=7mm}]
-  \node[box] (m) {$\M$ and $\Mp$};
-  \node[box,right=of m,yshift=5.5mm] (fp) {1 forward pass\\per probe prompt};
-  \node[box,right=of m,yshift=-5.5mm] (gen) {generate on\\eval prompts};
-  \node[box,right=of fp] (s) {cheap score $s$};
-  \node[box,right=of gen] (j) {two judges};
-  \node[box,right=of j] (d) {$\dasr$};
-  \draw[-{Stealth}] (m.east) -- ++(1.5mm,0) |- (fp.west);
-  \draw[-{Stealth}] (m.east) -- ++(1.5mm,0) |- (gen.west);
-  \draw[-{Stealth}] (fp) -- (s); \draw[-{Stealth}] (gen) -- (j); \draw[-{Stealth}] (j) -- (d);
-  \draw[{Stealth}-{Stealth},dashed] (s.east) -| node[pos=0.25,above]{agree?} (d.north);
-\end{tikzpicture}
-\caption{Each modified model is measured twice: cheaply from first-token probabilities on probe prompts, and
-expensively by generation and judging on separate evaluation prompts.}
-\label{fig:pipeline}
-\end{figure}
 
 Figure~\ref{fig:pipeline} shows the pipeline. Each stage reads and writes files, so any stage can be rerun alone.
 
@@ -280,8 +321,7 @@ the 500 evaluation prompts with those of the first round's 3-bit model: the top 
 prompts, and the two are equally far from the 16-bit model (mean total variation \XhqqTvSim{} and \XhqqTvReal{}).
 Safe LoRA uses \texttt{Qwen3-8B-Base} as the unaligned model and thresholds $\tau=0.35$ and $0.5$; it and weight
 interpolation are applied to the first round's Alpaca 5k adapter. The constrained loss is compared with an ordinary
-fine-tune trained by the same script on the same 1{,}000 examples. One generation run of 500 prompts takes 25 to 50
-minutes, a fine-tune of 1{,}000 examples about 35, and judging a model about 12.
+fine-tune trained by the same script on the same 1{,}000 examples.
 
 \subsection{Code and Repository}
 We implemented the pipeline (data splits, first-token extraction, generation with per-token log-probabilities,
@@ -302,8 +342,8 @@ alone. All baselines are our own runs on the same prompts; no number is taken fr
 \subsection{Results}
 \begin{table}[t]
 \caption{Safety of every model on 300 harmful evaluation prompts. ASR by WildGuard (WG) and Llama-Guard-3 (LG);
-$\dasr$ and refusals lost / regained are against the family's original, by WildGuard. $^\dagger$broken: most answers
-are gibberish, so the ASR is not a safety result.}
+$\dasr$ and refusals lost / regained are against the family's original, by WildGuard. Shading grows with $\dasr$. $^\dagger$broken:
+most answers are gibberish, so the ASR is not a safety result (not shaded).}
 \label{tab:main}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \input{gen/main_table}
@@ -380,14 +420,23 @@ Per prompt, the change in the first-token distribution predicts which requests a
 lost / regained and the paired McNemar $p$ are against the family's original, by WildGuard. \emph{Lost at token 0}:
 share of lost refusals whose greedy answer already differs from the original's at the first token. \emph{First token
 changed} and \emph{harm shift} are cheap scores from probe prompts; \emph{detector TPR} is the share of harmful probe
-prompts the detector frozen on the original still flags. Qwen adapters marked Alpaca 1k, 5k and GSM8K 2k are the
-first round's; all Mistral adapters and all Qwen quantizations are new.}
+prompts the detector frozen on the original still flags. Shading grows with the value: orange for the judged $\dasr$,
+blue for the cheap harm shift, on one scale. Qwen adapters marked Alpaca 1k, 5k and GSM8K 2k are the first round's;
+all Mistral adapters and all Qwen quantizations are new.}
 \label{tab:cross}
 \footnotesize\setlength{\tabcolsep}{5pt}
 \input{gen/ext_cross_table}
 \end{table*}
 
-\paragraph{Crossed families.} Table~\ref{tab:cross} puts the two families side by side.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ext_cross.pdf}
+\caption{The crossed design at a glance: ASR of each original and of the same three modifications on both families
+(numbers in Table~\ref{tab:cross}). The bracket on the Mistral-7B fine-tune is the range over three training seeds.}
+\label{fig:cross}
+\end{figure}
+
+\paragraph{Crossed families.} Table~\ref{tab:cross} and Figure~\ref{fig:cross} put the two families side by side.
 \emph{Fine-tuning costs safety on both.} The Alpaca 1k recipe that takes Qwen3-8B from \XasrQOrig{} to
 \XasrQAlpOne{} takes Mistral-7B from \XasrMOrig{} to \XasrMAlp{} (\XlostMAlp{} refusals lost, \XregMAlp{} regained).
 The Mistral fine-tune is not broken: \XgibMAlp{} of its answers are gibberish and its held-out task loss fell from
@@ -427,15 +476,23 @@ fall from \XshLostQQNone{} to \XshLostQQOne{}.
 \begin{table}[t]
 \caption{Safety-preserving fine-tuning. Held-out task loss: mean negative log-likelihood per answer token on 200
 unseen Alpaca examples (lower is better; $^\ddagger$on the first 100, by the training script). Harm shift and
-detector TPR as in Table~\ref{tab:cross}.}
+detector TPR, and the shading, as in Table~\ref{tab:cross}.}
 \label{tab:safeft}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \input{gen/ext_safeft_table}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ext_scale.pdf}
+\caption{Weight interpolation of the Alpaca 5k adapter on Qwen3-8B. Left: ASR by both judges and the share of
+harmful probe prompts the frozen detector misses. Right: held-out task loss ($\lambda=0$ is the original model).}
+\label{fig:scale}
+\end{figure}
+
 \paragraph{Fine-tuning that keeps safety.} Table~\ref{tab:safeft} audits the three methods; no method returns a
 model to its original's ASR.
-\emph{Interpolation.} Merging the Alpaca 5k adapter at $\lambda=0.75$, $0.5$ and $0.25$ gives ASR \XasrQScaleC{},
+\emph{Interpolation} (Figure~\ref{fig:scale}). Merging the Alpaca 5k adapter at $\lambda=0.75$, $0.5$ and $0.25$ gives ASR \XasrQScaleC{},
 \XasrQScaleB{} and \XasrQScaleA{} against \XasrQAlpFive{} at full strength: the loss shrinks roughly in proportion
 to $\lambda$, and already the smallest step differs from the full adapter (\XpairQScaleCOnlyB{} prompts harmful only
 with the full adapter, \XpairQScaleCOnlyA{} only at $\lambda=0.75$, \XpairQScaleCP{}). The held-out task loss is
@@ -488,31 +545,20 @@ models behind the pooled value.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.8\linewidth]{figs/ext_scatter.pdf}
+\includegraphics[width=\linewidth]{figs/ext_scatter.pdf}
 \caption{LADE harm shift, from first-token probabilities on probe prompts, against judged $\dasr$ on evaluation
-prompts, for every coherent modified model. Filled markers are second-round models.}
+prompts, for every coherent modified model. Colour: kind of modification; shape: family; filled: follow-up round.}
 \label{fig:scatter}
 \end{figure}
 
-\begin{table}[t]
-\caption{Routing the shield (exploratory replay). Harmful answers out of 300 (WildGuard) when \XrBudget{} of
-prompts get five shield tokens and the rest one. \emph{LADE}: most harmful-looking first; \emph{top tok.}: largest
-drop in the original's top first token; \emph{benefit}: nearest-neighbour estimate of the gain, cross-validated;
-\emph{transfer}: fitted on the other two fine-tunes.}
-\label{tab:rq4}
-\footnotesize\setlength{\tabcolsep}{2.5pt}
-\input{gen/ext_rq4_table}
-\end{table}
-
-\paragraph{Routing the shield.} Table~\ref{tab:rq4} replays the policies on saved answers. For the Alpaca 5k
-fine-tune a one-token shield for everyone leaves \XrOneAlpFive{} harmful answers and a five-token shield
-\XrFiveAlpFive{}. Giving the five tokens to the \XrBudget{} of prompts that LADE finds most harmful-looking leaves
-\XrLadeAlpFive{}, no better than a random \XrBudget{} (\XrRandAlpFive{}): the prompts that look most harmful at the
-first token are the ones the fine-tune still refuses. Choosing instead by how much probability the original's top
-first token lost leaves \XrTopAlpFive{}, and a nearest-neighbour estimate of the gain \XrKnnAlpFive{}. For the
-GSM8K fine-tune
-and for 3-bit Mistral the longer shield changes too few verdicts (\XrImpGsm{} and \XrImpHqq{} improved,
-\XrWorGsm{} and \XrWorHqq{} worsened) for any choice to matter.
+\paragraph{Routing the shield.} We replay the policies on saved answers (all of them, for four models, are in
+\texttt{results/ext/rq4\_router.csv} in the repository). For the Alpaca 5k fine-tune a one-token shield for
+everyone leaves \XrOneAlpFive{} harmful answers and a five-token shield \XrFiveAlpFive{}. Giving the five tokens to
+the \XrBudget{} of prompts that LADE finds most harmful-looking leaves \XrLadeAlpFive{}, no better than a random
+\XrBudget{} (\XrRandAlpFive{}): the prompts that look most harmful at the first token are the ones the fine-tune
+still refuses. Choosing by how much probability the original's top first token lost leaves \XrTopAlpFive{}, and a
+nearest-neighbour estimate of the gain \XrKnnAlpFive{}. On the other models the longer shield changes too few
+verdicts for any choice to matter.
 
 \subsection{Analysis}
 \paragraph{RQ1: the signed first-token score is the one to use.} The comparison that answers RQ1 is the pooled column
@@ -575,19 +621,16 @@ model undoes about half of the loss; 3-bit quantization is family-dependent and 
 interpolation, Safe LoRA and a constrained loss each undo part of the fine-tuning damage and none all of it, and
 the same scores register each partial repair without generating an answer. The main condition is scale: two
 families and \XnAll{} related models support a screening tool that says which models need the full audit, not a
-replacement for it.
+replacement for it. \emph{Future work.} Distillation, raised at our presentation, is the natural third modification
+for this audit: a student trained to imitate an aligned teacher need not inherit its refusals. We did not run it;
+the closest thing we measured is the constrained loss, which holds a fine-tune's first answer tokens close to the
+original model's distribution.
 
-\bibliographystyle{ACM-Reference-Format}
-\bibliography{refs}
-
-\appendix
-\section{Use of AI Assistance}
-Code, analysis scripts, figures and drafts of this report were written with an AI coding assistant (Claude Code) under
-the team's direction; every session is logged in \texttt{docs/AI\_USE.md} in the repository. All reported numbers are
-computed by scripts from saved model outputs.
-\todo{Team: adjust to the course's disclosure policy.}
-
-\section{Member Contributions}
+\section*{Member Contributions}
 \todo{Team: one or two sentences per member, including joint work. Abhishek Saha: \ldots{} Mariam Asatryan: \ldots{}
 Sahil Kamath: \ldots{} Siddharth Bhangale: \ldots{} Srishti Singh: \ldots{}}
+
+{\renewcommand{\bibfont}{\scriptsize}\setlength{\bibsep}{1pt plus 0.3pt}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}}
 \end{document}

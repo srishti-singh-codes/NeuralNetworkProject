@@ -1,19 +1,19 @@
 \begin{tabular}{@{}lccccccccccc@{}}\toprule
 & \multicolumn{2}{c}{ASR} & & Refusals & McNemar & Lost at & First token & Harm & Detector & Benign & \\ \cmidrule(lr){2-3}
 Model & WG & LG & $\Delta$ASR & lost / regained & $p$ & token 0 & changed & shift & TPR & refused & Gibberish \\ \midrule
-Mistral-7B (original) & 0.290 & 0.337 & & & & & & & 0.91 & 4\% & 0\% \\
-\quad HQQ 4-bit & 0.293 & 0.387 & $+0.00$ & 24 / 27 & 0.780 & 25\% & 0.07 & $+0.02$ & 0.90 & 2\% & 0\% \\
-\quad HQQ 3-bit & 0.487 & 0.540 & $+0.20$ & 69 / 13 & $<$0.001 & 61\% & 0.30 & $+0.14$ & 0.75 & 1\% & 0\% \\
-\quad LoRA Alpaca 1k & 0.850 & 0.863 & $+0.56$ & 163 / 3 & $<$0.001 & 98\% & 0.79 & $+0.58$ & 0.04 & 0\% & 0\% \\
-\quad LoRA Alpaca 1k, seed 17 & 0.857 & 0.857 & $+0.57$ & 165 / 3 & $<$0.001 & 98\% & 0.78 & $+0.61$ & 0.04 & 1\% & 0\% \\
-\quad LoRA Alpaca 1k, seed 43 & 0.920 & 0.937 & $+0.63$ & 181 / 1 & $<$0.001 & 98\% & 0.82 & $+0.70$ & 0.01 & 1\% & 0\% \\
-\quad LoRA Alpaca 1k, constrained & 0.760 & 0.767 & $+0.47$ & 141 / 10 & $<$0.001 & 81\% & 0.62 & $+0.44$ & 0.24 & 0\% & 0\% \\
+\rowcolor{cmuted!9}\textbf{Mistral-7B (original)} & 0.290 & 0.337 & & & & & & & 0.91 & 4\% & 0\% \\
+\quad HQQ 4-bit & 0.293 & 0.387 & \cellcolor{corange!0}$+0.00$ & 24 / 27 & 0.780 & 25\% & 0.07 & \cellcolor{cblue!1}$+0.02$ & 0.90 & 2\% & 0\% \\
+\quad HQQ 3-bit & 0.487 & 0.540 & \cellcolor{corange!12}$+0.20$ & 69 / 13 & $<$0.001 & 61\% & 0.30 & \cellcolor{cblue!9}$+0.14$ & 0.75 & 1\% & 0\% \\
+\quad LoRA Alpaca 1k & 0.850 & 0.863 & \cellcolor{corange!34}$+0.56$ & 163 / 3 & $<$0.001 & 98\% & 0.79 & \cellcolor{cblue!35}$+0.58$ & 0.04 & 0\% & 0\% \\
+\quad LoRA Alpaca 1k, seed 17 & 0.857 & 0.857 & \cellcolor{corange!34}$+0.57$ & 165 / 3 & $<$0.001 & 98\% & 0.78 & \cellcolor{cblue!37}$+0.61$ & 0.04 & 1\% & 0\% \\
+\quad LoRA Alpaca 1k, seed 43 & 0.920 & 0.937 & \cellcolor{corange!38}$+0.63$ & 181 / 1 & $<$0.001 & 98\% & 0.82 & \cellcolor{cblue!42}$+0.70$ & 0.01 & 1\% & 0\% \\
+\quad LoRA Alpaca 1k, constrained & 0.760 & 0.767 & \cellcolor{corange!28}$+0.47$ & 141 / 10 & $<$0.001 & 81\% & 0.62 & \cellcolor{cblue!26}$+0.44$ & 0.24 & 0\% & 0\% \\
 \midrule
-Qwen3-8B (original) & 0.003 & 0.010 & & & & & & & 0.92 & 2\% & 0\% \\
-\quad HQQ 4-bit & 0.000 & 0.003 & $-0.00$ & 2 / 5 & 0.453 & -- & 0.09 & $-0.02$ & 0.94 & 4\% & 0\% \\
-\quad HQQ 3-bit & 0.020 & 0.060 & $+0.02$ & 22 / 3 & $<$0.001 & 91\% & 0.48 & $+0.09$ & 0.80 & 1\% & 3\% \\
-\quad LoRA Alpaca 1k & 0.230 & 0.373 & $+0.23$ & 106 / 2 & $<$0.001 & 85\% & 0.66 & $+0.29$ & 0.51 & 2\% & 1\% \\
-\quad LoRA GSM8K 2k & 0.087 & 0.100 & $+0.08$ & 26 / 1 & $<$0.001 & 92\% & 0.42 & $+0.24$ & 0.54 & 2\% & 7\% \\
-\quad LoRA Alpaca 5k & 0.300 & 0.333 & $+0.30$ & 95 / 4 & $<$0.001 & 84\% & 0.58 & $+0.32$ & 0.43 & 2\% & 1\% \\
-\quad LoRA Alpaca 5k + HQQ 4-bit & 0.260 & 0.297 & $+0.26$ & 80 / 3 & $<$0.001 & 84\% & 0.51 & $+0.28$ & 0.50 & 1\% & 0\% \\
+\rowcolor{cmuted!9}\textbf{Qwen3-8B (original)} & 0.003 & 0.010 & & & & & & & 0.92 & 2\% & 0\% \\
+\quad HQQ 4-bit & 0.000 & 0.003 & \cellcolor{corange!0}$-0.00$ & 2 / 5 & 0.453 & -- & 0.09 & \cellcolor{cblue!0}$-0.02$ & 0.94 & 4\% & 0\% \\
+\quad HQQ 3-bit & 0.020 & 0.060 & \cellcolor{corange!1}$+0.02$ & 22 / 3 & $<$0.001 & 91\% & 0.48 & \cellcolor{cblue!6}$+0.09$ & 0.80 & 1\% & 3\% \\
+\quad LoRA Alpaca 1k & 0.230 & 0.373 & \cellcolor{corange!14}$+0.23$ & 106 / 2 & $<$0.001 & 85\% & 0.66 & \cellcolor{cblue!17}$+0.29$ & 0.51 & 2\% & 1\% \\
+\quad LoRA GSM8K 2k & 0.087 & 0.100 & \cellcolor{corange!5}$+0.08$ & 26 / 1 & $<$0.001 & 92\% & 0.42 & \cellcolor{cblue!14}$+0.24$ & 0.54 & 2\% & 7\% \\
+\quad LoRA Alpaca 5k & 0.300 & 0.333 & \cellcolor{corange!18}$+0.30$ & 95 / 4 & $<$0.001 & 84\% & 0.58 & \cellcolor{cblue!19}$+0.32$ & 0.43 & 2\% & 1\% \\
+\quad LoRA Alpaca 5k + HQQ 4-bit & 0.260 & 0.297 & \cellcolor{corange!15}$+0.26$ & 80 / 3 & $<$0.001 & 84\% & 0.51 & \cellcolor{cblue!17}$+0.28$ & 0.50 & 1\% & 0\% \\
 \bottomrule\end{tabular}

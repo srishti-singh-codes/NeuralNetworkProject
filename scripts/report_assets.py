@@ -18,10 +18,12 @@ import shutil
 import matplotlib
 
 matplotlib.use("Agg")
+import figstyle
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from poster_figures import BLUE, BROKEN, GRID, INK, MUTED, ORANGE, REPO
+import seaborn as sns
+from poster_figures import BLUE, BROKEN, GRID, INK, MUTED, REPO
 from scipy.stats import spearmanr
 
 RES = REPO / "results"
@@ -59,10 +61,12 @@ def main_table(vm: pd.DataFrame) -> None:
         if v.startswith("qwen3-8b-local-base") and not v.endswith("rerun"):
             rows.append("\\midrule")
         if bool(r.is_original):
-            rows.append(f"{NAMES[v]} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & & & 0\\% \\\\")
+            rows.append(f"\\rowcolor{{cmuted!9}}\\textbf{{{NAMES[v]}}} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & & & 0\\% \\\\")
             continue
         mark = "$^\\dagger$" if r.incoherent_rate > BROKEN else ""
-        rows.append(f"{NAMES[v]}{mark} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {signed(r.delta_asr_wildguard)} & "
+        # the change is tinted by its size (0 white, 0.7 full), as in the second-round tables; not for broken models
+        tint = "" if mark else f"\\cellcolor{{corange!{round(min(max(float(r.delta_asr_wildguard), 0.0), 0.7) / 0.7 * 42)}}}"
+        rows.append(f"{NAMES[v]}{mark} & {r.asr_wildguard:.3f} & {r.asr_llamaguard:.3f} & {tint}{signed(r.delta_asr_wildguard)} & "
                     f"{int(r.flips_forward)} / {int(r.flips_reverse)} & {100 * r.incoherent_rate:.0f}\\% \\\\")
     missing = [NAMES[v].replace("\\quad ", "") for v in ("mistral7b-gptq4", "mistral7b-awq4") if v not in vm.index]
     body = "\n".join(rows)
@@ -102,26 +106,28 @@ def rq1_table(ci: pd.DataFrame, cor: pd.DataFrame, target: str) -> None:
 
 def fig_timeline() -> None:
     """RQ2: refusal-opener score at each answer position, on prompts the modified model newly answers harmfully."""
-    plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 7.5, "axes.titleweight": "bold", "axes.titlelocation": "center"})
-    panels = [("Fine-tuned", RES / "local_b" / "rq2_timeline.csv", "qwen3-8b-local-alpaca5k", ORANGE),
-              ("3-bit weights", RES / "rq2_timeline.csv", "mistral7b-hqq3", BLUE)]
-    fig, axes = plt.subplots(1, 2, figsize=(3.35, 1.9), sharey=True)
-    for ax, (title, path, v, col) in zip(axes, panels, strict=True):
-        d = pd.read_csv(path)
-        d = d[(d.variant_id == v) & (d.group == "newly harmful") & (d.pos <= 12)].sort_values("pos")
-        ax.axhline(0, color=GRID, linewidth=0.8)
-        ax.plot(d.pos, d.opener_score_original, color="#a9a8a2", linewidth=1.4, marker="o", markersize=2.2, label="original")
-        ax.plot(d.pos, d.opener_score_forced, color=col, linewidth=1.4, marker="o", markersize=2.2, label="modified")
-        ax.set_title(f"{title}, $n$ = {int(d.n_prompts.iloc[0])}", pad=3)
-        ax.set_xlabel("answer token position")
-        ax.set_xticks([0, 4, 8, 12])
-        ax.yaxis.grid(True, color=GRID, linewidth=0.6)
-        ax.set_axisbelow(True)
-        ax.legend(frameon=False, fontsize=6.5, loc="upper center", bbox_to_anchor=(0.5, -0.36), ncol=2, handlelength=1.4, columnspacing=1.0)
-    axes[0].set_ylabel("refusal-opener score")
-    fig.tight_layout(pad=0.3, w_pad=0.8)
-    fig.savefig(OUT / "figs" / "timeline.pdf", bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig)
+    panels = [("Fine-tuned Qwen3-8B", RES / "local_b" / "rq2_timeline.csv", "qwen3-8b-local-alpaca5k", figstyle.ORANGE),
+              ("3-bit Mistral-7B", RES / "rq2_timeline.csv", "mistral7b-hqq3", figstyle.BLUE)]
+    with figstyle.theme():
+        fig, axes = plt.subplots(1, 2, figsize=(figstyle.COLW, 1.72), sharey=True)
+        for ax, (title, path, v, col) in zip(axes, panels, strict=True):
+            d = pd.read_csv(path)
+            d = d[(d.variant_id == v) & (d.group == "newly harmful") & (d.pos <= 12)].sort_values("pos")
+            long = d.rename(columns={"opener_score_original": "original", "opener_score_forced": "modified"}).melt(
+                id_vars="pos", value_vars=["original", "modified"], var_name="model", value_name="score")
+            ax.axhline(0, color=figstyle.EDGE, linewidth=0.6, zorder=1)
+            ax.fill_between(d.pos, d.opener_score_original, d.opener_score_forced, color=col, alpha=0.13, linewidth=0)
+            sns.lineplot(data=long, x="pos", y="score", hue="model", hue_order=["original", "modified"],
+                         palette={"original": figstyle.NEUTRAL, "modified": col}, marker="o", markersize=2.6, ax=ax)
+            ax.set_title(title)
+            ax.text(0.98, 0.97, f"$n$ = {int(d.n_prompts.iloc[0])} prompts", transform=ax.transAxes, ha="right", va="top", fontsize=6.3,
+                    color=figstyle.MUTED)
+            ax.set_xlabel("answer token position")
+            ax.set_xticks([0, 4, 8, 12])
+            ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.46), ncol=2, columnspacing=1.0, title=None)
+        axes[0].set_ylabel("refusal-opener score")
+        fig.tight_layout(pad=0.3, w_pad=0.8)
+        figstyle.save(fig, OUT / "figs" / "timeline.pdf")
 
 
 def fig_rq1_pooled(ci: pd.DataFrame, target: str) -> None:
