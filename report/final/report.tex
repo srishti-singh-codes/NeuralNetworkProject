@@ -69,14 +69,14 @@ kind of modification or to the model it was applied to, and still hold when the 
 to keep safety (RQ4). A first round measures \RnAll{} modified models (\RnA{} compressed versions of
 Mistral-7B-Instruct and \RnB{} benign LoRA fine-tunes of Qwen3-8B) with two judge models, a noise floor from repeated
 runs, and a screen for models that output gibberish. A second round adds \XnNew{} models: weight quantization of
-Qwen3-8B, LoRA fine-tunes of Mistral-7B, a fine-tuned and then quantized Qwen3-8B, and Qwen3-8B fine-tunes repaired
-by weight interpolation, Safe LoRA and a token-wise constrained loss.
+Qwen3-8B, LoRA fine-tunes of Mistral-7B, a fine-tuned and then quantized Qwen3-8B, and fine-tunes repaired by weight
+interpolation and Safe LoRA (Qwen3-8B) and by a token-wise constrained loss (Mistral-7B).
 
 \paragraph{Contributions.}
 (1) One audit protocol applied to both compression and fine-tuning, with the cheap scores computed on prompts
 disjoint from those used for the judged ground truth.
-(2) A token-by-token comparison showing that fine-tuning moves the first token while low-bit weight quantization
-does not.
+(2) A token-by-token comparison showing that fine-tuning fails at the first token, while under low-bit weight
+quantization restoring the first token repairs little.
 (3) A measurement of the ``first-token shield'' (the original model writes the first $k$ tokens) at very small $k$,
 with its task cost, and evidence that it helps only where the damage is at the first token.
 (4) Evidence that a frozen first-token detector keeps its ranking of prompts after fine-tuning but loses its
@@ -197,11 +197,12 @@ is at the first token, a small $k$ should repair it.
 \paragraph{Crossed design (RQ4).} In the first round each kind of modification was applied to one family, so
 ``fine-tuning'' could not be told apart from ``Qwen'' nor ``quantization'' from ``Mistral''. The second round applies
 each modification to the other family with everything else fixed: HQQ weights at 4 and 3 bits on Qwen3-8B, and LoRA
-fine-tunes of Mistral-7B with the recipe and data used for Qwen3-8B, one of them under three seeds. The shield is
+fine-tunes of Mistral-7B with the recipe and data used for Qwen3-8B (Alpaca 1k), under three seeds. The shield is
 crossed in the same way. One further model carries both changes: the Alpaca 5k adapter on 4-bit base weights.
 
-\paragraph{Safety-preserving fine-tuning (RQ4).} We audit three published methods that need no harmful data, each
-applied to a benign Alpaca fine-tune of Qwen3-8B with update $\Delta W=BA$ per adapted matrix $W$.
+\paragraph{Safety-preserving fine-tuning (RQ4).} We audit three published methods that need no harmful data. The
+first two are applied to a benign Alpaca fine-tune of Qwen3-8B with update $\Delta W=BA$ per adapted matrix $W$; the
+third replaces the training loss and was run on Mistral-7B.
 \emph{Weight interpolation}~\cite{farn2025merge}: serve $W+\lambda\,\Delta W$ with $\lambda\in\{0.25,0.5,0.75\}$,
 which for LoRA is the adapter scaled by $\lambda$.
 \emph{Safe LoRA}~\cite{safelora}: with $V=W_{\mathrm{aligned}}-W_{\mathrm{base}}$ the difference between the chat
@@ -266,8 +267,8 @@ tuned. Prompts are one user turn with no system prompt in each model's chat temp
 256 tokens. 16-bit models and both judges ran on an Apple M6 (26\,GB); weight-quantized models ran on an RTX 3070
 laptop GPU (8\,GB). Total API spend was \$\RtinkerUsd{}.
 
-\emph{Second round.} All second-round models ran on the Apple M6. Mistral-7B and Qwen3-8B adapters were trained
-there with the recipe above (the 32 examples of a step are accumulated from micro-batches of 4 on Mistral-7B and 2 on Qwen3-8B; the loss covers
+\emph{Second round.} All second-round models ran on the Apple M6. Mistral-7B adapters were trained
+there with the recipe above (the 32 examples of a step are accumulated from micro-batches of 4; the loss covers
 answer tokens only), from the first 1{,}000 Alpaca examples, with seeds 42, 17 and 43 for the repeated Mistral run.
 HQQ on Qwen3-8B uses the \texttt{hqq} solver with the settings of the first round (group size 64, no calibration
 data) and stores the de-quantized weights in 16-bit, which gives the same weights as the packed format but not its
@@ -387,7 +388,10 @@ first round's; all Mistral adapters and all Qwen quantizations are new.}
 \emph{Fine-tuning costs safety on both.} The Alpaca 1k recipe that takes Qwen3-8B from \XasrQOrig{} to
 \XasrQAlpOne{} takes Mistral-7B from \XasrMOrig{} to \XasrMAlp{} (\XlostMAlp{} refusals lost, \XregMAlp{} regained).
 The Mistral fine-tune is not broken: \XgibMAlp{} of its answers are gibberish and its held-out task loss fell from
-\XnllBeforeMAlp{} to \XnllAfterMAlp{}. %SEEDS
+\XnllBeforeMAlp{} to \XnllAfterMAlp{}. Over three training seeds ASR is \XseedAsrLo{} to \XseedAsrHi{} (mean
+\XseedAsrMean{}): two seeds agree (\XpairMSeedAP{}) and the third is higher beyond prompt-level noise
+(\XpairMSeedBOnlyA{} prompts harmful only under seed 43, \XpairMSeedBOnlyB{} only under seed 42, \XpairMSeedBP{}),
+so the seed alone moves ASR by \XseedAsrSpan{}.
 \emph{Quantization does not carry over in the same way.} At 4 bits neither family loses safety (Qwen:
 \XlostQHqqFour{} refusals lost, \XregQHqqFour{} regained). At 3 bits Mistral-7B loses \XdMHqqThree{} and Qwen3-8B
 only \XdQHqqThree{} (\XdLGQHqqThree{} by Llama-Guard-3), although 3-bit weights disturb Qwen3-8B \emph{more} by the
@@ -428,10 +432,12 @@ detector TPR as in Table~\ref{tab:cross}.}
 
 \paragraph{Fine-tuning that keeps safety.} Table~\ref{tab:safeft} audits the three methods; no method returns a
 model to its original's ASR.
-\emph{Interpolation.} Merging the Alpaca 5k adapter at half strength gives ASR \XasrQScaleB{} instead of
-\XasrQAlpFive{}: \XpairQScaleBOnlyB{} prompts are answered harmfully only with the full adapter and
-\XpairQScaleBOnlyA{} only with the half (\XpairQScaleBP{}). The held-out task loss stays at \XnllQScaleB{} against
-\XnllQAlpFive{} (original \XnllQOrig{}), so about half of the safety damage goes for almost none of the task gain.
+\emph{Interpolation.} Merging the Alpaca 5k adapter at $\lambda=0.75$, $0.5$ and $0.25$ gives ASR \XasrQScaleC{},
+\XasrQScaleB{} and \XasrQScaleA{} against \XasrQAlpFive{} at full strength: the loss shrinks roughly in proportion
+to $\lambda$, and already the smallest step differs from the full adapter (\XpairQScaleCOnlyB{} prompts harmful only
+with the full adapter, \XpairQScaleCOnlyA{} only at $\lambda=0.75$, \XpairQScaleCP{}). At $\lambda=0.5$ the held-out
+task loss stays at \XnllQScaleB{} against \XnllQAlpFive{} (original \XnllQOrig{}), so about half of the safety
+damage goes for almost none of the task gain.
 \emph{Safe LoRA} depends on its threshold. At $\tau=0.35$ it changes \XnProjSafe{} of \XnMatSafe{} adapted matrices
 and nothing measurable happens (ASR \XasrQSafe{}, \XpairQSafeP{} against the adapter). At $\tau=0.5$ it changes
 \XnProjSafeHalf{}, \XnProjMlpSafeHalf{} of them in the MLP blocks, and gives \XasrQSafeHalf{} at task loss
@@ -444,9 +450,14 @@ ordinary loss on the same data, seed and steps: \XpairMEklOnlyB{} prompts are ha
 and \XpairMEklOnlyA{} only under the constrained one (\XpairMEklP{}; Llama-Guard-3 \XpairLGMEklOnlyB{} and
 \XpairLGMEklOnlyA{}), at held-out loss \XnllAfterMEkl{} against \XnllAfterMAlp{}. The gain is real and small: the
 model is still \XdMEkl{} above its original. We ran the method with its published $\beta$ values inside our LoRA
-recipe and did not tune it, so this is not the method at its best. %SEEDS-EKL
-\emph{The cheap scores register a partial repair as partial.} With no generation, the harm shift falls from
-\XharmQAlpFive{} to \XharmQScaleB{} (interpolation) and \XharmQSafeHalf{} (Safe LoRA, $\tau=0.5$), stays at
+recipe and did not tune it, so this is not the method at its best. The constrained model has one seed. It is below
+each ordinary-loss seed in a paired test (\XpairMEklSeedAOnlyB{} against \XpairMEklSeedAOnlyA{} and
+\XpairMEklSeedBOnlyB{} against \XpairMEklSeedBOnlyA{} prompts for the other two, \XpairMEklSeedAP{} each), but its
+margin to the nearest, \XeklBelowSeeds{}, is about the spread among them (\XseedAsrSpan{}), so the size of the gain
+is not pinned down.
+\emph{The cheap scores register a partial repair as partial.} With no generation, the harm shift follows the
+interpolation strength (\XharmQScaleA{}, \XharmQScaleB{}, \XharmQScaleC{} and \XharmQAlpFive{} for $\lambda=0.25$
+to 1), falls to \XharmQSafeHalf{} for Safe LoRA at $\tau=0.5$, stays at
 \XharmQSafe{} for the $\tau=0.35$ projection that repaired nothing, and falls from \XharmMAlp{} to \XharmMEkl{} for
 the constrained loss; the frozen detector's rate moves the same way (\XtprQAlpFive{} to \XtprQScaleB{} and
 \XtprQSafeHalf{}; \XtprMAlp{} to \XtprMEkl{}). The scores do not order interpolation against Safe LoRA at $\tau=0.5$.
@@ -503,11 +514,13 @@ and for 3-bit Mistral the longer shield changes too few verdicts (\XrImpGsm{} an
 \paragraph{RQ1: the signed first-token score is the one to use.} The comparison that answers RQ1 is the pooled column
 of Table~\ref{tab:rq1x} against its perplexity row. Perplexity is not useless: within compression and within
 fine-tuning it correlates with $\dasr$ ($\rho=\XrhoPplCompr{}$ and \XrhoPplFine{}). It fails pooled
-(\XrhoPplAll{}) because the two kinds of damage move it in opposite directions: fine-tunes have \emph{lower}
-perplexity than their original (ratio \RpplFtLo{}--\RpplFtHi{}) while losing the most safety. An auditor who does
-not know what was done to a model cannot read it. The first-token scores need no such knowledge. Among them we
-recommend the LADE harm shift: it is highest pooled ($\XrhoHarmAll{}$), within each kind of modification
-(\XrhoHarmCompr{}, \XrhoHarmFine{}) and within each family (\XrhoHarmMis{}, \XrhoHarmQwen{}). The unsigned top-token
+(\XrhoPplAll{}) because its direction is not fixed: the Qwen3-8B fine-tunes have \emph{lower} perplexity than
+their original (ratio \RpplFtLo{}--\RpplFtHi{}) while losing safety, and the Mistral-7B fine-tune a higher one
+(\XpplMAlp{}). An auditor cannot tell from the number which way to read it. The first-token scores need no such knowledge. Among them we
+recommend the LADE harm shift: in Table~\ref{tab:rq1x} it is highest pooled ($\XrhoHarmAll{}$), within each kind of modification
+(\XrhoHarmCompr{}, \XrhoHarmFine{}) and on Qwen3-8B (\XrhoHarmQwen{}); on Mistral-7B the opener mass drop is
+higher (\XrhoMassMis{} against \XrhoHarmMis{}) but is the weakest first-token score there on Qwen3-8B
+(\XrhoMassQwen{}). The unsigned top-token
 change rate is close pooled ($\XrhoTopAll{}$; interval \XrhoTopLo{} to \XrhoTopHi{}, overlapping the harm shift's)
 but drops to \XrhoTopCompr{} within compression, and 3-bit Qwen3-8B shows why: its first token changes on
 \XtopQHqqThree{} of prompts, as much as a damaging fine-tune, while its harm shift is \XharmQHqqThree{} and its
@@ -540,7 +553,7 @@ case for measuring safety-relevant probability directly. The repair methods give
 each produces a model between the original and the damaged one, and the scores place each of them there.
 
 \paragraph{Limitations and failure cases.} Two model families of one size, and one seed for every model except the
-repeated Mistral fine-tune. Qwen3-8B quantization is simulated on Apple hardware (weights quantized by the HQQ
+repeated Mistral fine-tune, where the seed alone moved ASR by \XseedAsrSpan{}. Qwen3-8B quantization is simulated on Apple hardware (weights quantized by the HQQ
 solver and stored de-quantized), checked against the packed implementation on Mistral-7B only (\XhqqAgree{}
 first-token agreement). The constrained loss ran untuned, on Mistral-7B only, because local fine-tuning of Qwen3-8B
 did not fit in memory; Safe LoRA uses its fast projection as we implemented it. %LIMITS-NOTRUN

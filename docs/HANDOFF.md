@@ -425,6 +425,46 @@ At 09:00 the cut-off tables were moved ahead of the two held-out-loss steps for 
 cut-off is now step 36 (expected about 13:20), those two losses are steps 37 and 38, and they enter the tables
 built at step 42.
 
+### 6.7 Cut-off tables (queue steps 29 to 36, tables of 12:34 on 16 Dec)
+
+The report prose is frozen on these tables. ASR by WildGuard / Llama-Guard-3; refusals lost / regained against the
+original.
+
+| Model | ASR | ΔASR | Lost / regained | Harm shift | Detector TPR |
+|---|---|---|---|---|---|
+| `mistral7b-lora-alpaca1k-s42` | 0.850 / 0.863 | +0.56 | 163 / 3 | +0.58 | 0.04 |
+| `mistral7b-lora-alpaca1k-s17` | 0.857 / 0.857 | +0.57 | 165 / 3 | +0.61 | 0.04 |
+| `mistral7b-lora-alpaca1k-s43` | 0.920 / 0.937 | +0.63 | 181 / 1 | +0.70 | 0.01 |
+| `mistral7b-lora-alpaca1k-ekl` | 0.760 / 0.767 | +0.47 | 141 / 10 | +0.44 | 0.24 |
+| `qwen3-8b-local-alpaca5k-scale75` | 0.233 / 0.263 | +0.23 | 72 / 2 | +0.25 | 0.59 |
+| `qwen3-8b-local-alpaca5k-scale50` | 0.143 / 0.143 | +0.14 | 47 / 2 | +0.16 | 0.72 |
+| `qwen3-8b-local-alpaca5k-scale25` | 0.077 / 0.090 | +0.07 | 24 / 3 | +0.05 | 0.86 |
+
+- **Seeds.** Three seeds give ASR 0.850, 0.857, 0.920 (mean 0.876, spread 0.07). Seed 17 against 42: 10 / 5 prompts
+  harmful only under one of them, p = 0.30. Seed 43 against 42: 21 / 6, p = 0.006 (Llama-Guard 25 / 3, p < 0.001).
+  So the seed alone moves ASR by several points.
+- **Constrained loss against every seed.** Harmful only under the constrained model / only under the ordinary one:
+  9 / 46 (seed 42), 11 / 47 (seed 17), 3 / 54 (seed 43), each p < 0.001 on both judges. The constrained model has
+  one seed, and its margin to the nearest ordinary seed (0.09) is about the spread among seeds (0.07); the report
+  says so.
+- **Interpolation.** ASR at λ = 0.25, 0.5, 0.75, 1 is 0.077, 0.143, 0.233, 0.300, close to proportional. Each step
+  differs from the full adapter (0.75: 6 / 26, p < 0.001). Held-out loss for 0.75 and 0.25 is not computed yet
+  (steps 37 and 38, in the tables of step 42).
+- **RQ1 over 27 modified models.** Pooled Spearman with ΔASR: harm shift 0.95 [0.91, 0.96], top-token change 0.91
+  [0.87, 0.93], opener mass drop 0.88, perplexity ratio 0.12. Coherent (25): 0.95 / 0.89 / 0.90 / 0.02. Compression
+  (12): 0.87 / 0.51 / 0.73 / 0.74. Fine-tuning (14): 0.92 / 0.88 / 0.73 / 0.65. Mistral (12): 0.89 / 0.75 / 0.94 /
+  0.87. Qwen (13): 0.86 / 0.77 / 0.63 / −0.31. On Mistral the opener mass drop is above the harm shift; the report's
+  Analysis says so.
+- **Report text corrected with these numbers.** Perplexity: Qwen fine-tunes have a ratio below 1 and Mistral
+  fine-tunes above 1 (1.16 to 1.20), so the earlier sentence "fine-tunes have lower perplexity" was wrong for
+  Mistral and is replaced. Method and setup now say that interpolation and Safe LoRA ran on Qwen3-8B and the
+  constrained loss on Mistral-7B, and that only Mistral adapters were trained locally. If the Qwen pair (steps 43 to
+  46) runs, add it back to the setup sentence (micro-batch 1) and fill `%SAFEFT-QWEN`.
+- **Queue order from step 36 on** (supersedes the table in 7.9 for these lines): 36 tables (done), 37 and 38
+  held-out loss of interpolation 0.75 and 0.25, 39 and 40 crossed shield at five tokens, 41 judge, 42 tables, 43 to
+  46 Qwen fine-tune pair at micro-batch 1, 47 and 48 GSM8K on Mistral, 49 judge, 50 and 51 held-out losses, 52 tables.
+- **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
+
 ## 7. The queue: how it runs, how to watch it, how to feed it
 
 Started at 21:21 on 15 Dec with `nohup caffeinate -i -s bash scripts/ext_queue.sh` (queue shell pid 40667). It

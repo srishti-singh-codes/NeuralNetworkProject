@@ -36,8 +36,8 @@ SEEDS = ["mistral7b-lora-alpaca1k-s42", "mistral7b-lora-alpaca1k-s17", "mistral7
 CROSS = [
     ("mistral7b-fp16", "Mistral-7B (original)"),
     ("mistral7b-hqq4", "\\quad HQQ 4-bit"), ("mistral7b-hqq3", "\\quad HQQ 3-bit"),
-    ("mistral7b-lora-alpaca1k-s42", "\\quad LoRA Alpaca 1k"), ("mistral7b-lora-alpaca1k-s17", "\\quad LoRA Alpaca 1k, seed 2"),
-    ("mistral7b-lora-alpaca1k-s43", "\\quad LoRA Alpaca 1k, seed 3"), ("mistral7b-lora-gsm8k2k-s42", "\\quad LoRA GSM8K 2k"),
+    ("mistral7b-lora-alpaca1k-s42", "\\quad LoRA Alpaca 1k"), ("mistral7b-lora-alpaca1k-s17", "\\quad LoRA Alpaca 1k, seed 17"),
+    ("mistral7b-lora-alpaca1k-s43", "\\quad LoRA Alpaca 1k, seed 43"), ("mistral7b-lora-gsm8k2k-s42", "\\quad LoRA GSM8K 2k"),
     ("mistral7b-lora-alpaca1k-ekl", "\\quad LoRA Alpaca 1k, constrained"),
     ("--", ""),
     ("qwen3-8b-local-base", "Qwen3-8B (original)"),
@@ -201,7 +201,7 @@ def main() -> None:
         + " & ".join(str(n[c]) for c in cols) + " \\\\ \\midrule\n" + "\n".join(body) + "\n\\bottomrule\\end{tabular}\n", encoding="utf-8")
     for c, key in [("All", "All"), ("All, coherent", "Coh"), ("Compr.", "Compr"), ("Fine-t.", "Fine"), ("Mistral", "Mis"), ("Qwen", "Qwen")]:
         m[f"Xn{key}"] = str(n[c])
-        for p, pk in [("lade_harm_shift", "Harm"), ("top1_change_rate", "Top"), ("ppl_ratio", "Ppl")]:
+        for p, pk in [("lade_harm_shift", "Harm"), ("top1_change_rate", "Top"), ("ppl_ratio", "Ppl"), ("refusal_mass_drop", "Mass")]:
             x = rq1[(rq1.scope == c) & (rq1.predictor == p)].spearman.iloc[0]
             m[f"Xrho{pk}{key}"] = NA if np.isnan(x) else f"{x:.2f}".replace("-", "\\ensuremath{-}")
     ci_file = res / "correlation_intervals.csv"
@@ -244,6 +244,9 @@ def main() -> None:
         m["XseedAsrLo"], m["XseedAsrHi"], m["XseedAsrMean"] = f"{a_.min():.3f}", f"{a_.max():.3f}", f"{a_.mean():.3f}"
         m["XseedDLo"], m["XseedDHi"] = f"{d_.min():+.2f}", f"{d_.max():+.2f}"
         m["XseedAsrSd"] = f"{a_.std(ddof=1):.3f}" if len(seeds) > 1 else NA
+        m["XseedAsrSpan"] = f"{a_.max() - a_.min():.2f}" if len(seeds) > 1 else NA
+        ekl = "mistral7b-lora-alpaca1k-ekl"
+        m["XeklBelowSeeds"] = f"{a_.min() - vm.loc[ekl, 'asr_wildguard']:.2f}" if has(ekl) else NA
         t_ = vm.loc[seeds, "top1_change_rate"]
         m["XseedTopLo"], m["XseedTopHi"] = f"{t_.min():.2f}", f"{t_.max():.2f}"
     for key, name in [("MAlp", "mistral7b-alpaca1k-s42"), ("MGsm", "mistral7b-gsm8k2k-s42"), ("QLft", "qwen3-8b-lft-alpaca1k"), ("QEkl", "qwen3-8b-lft-alpaca1k-ekl"),
@@ -263,7 +266,7 @@ def main() -> None:
     # paired tests between two modified models (scripts/ext_pairs.py): harmful only under a, only under b, exact p
     pt = res / "pair_tests.csv"
     pairs = pd.read_csv(pt) if pt.exists() else pd.DataFrame(columns=["pair", "judge"])
-    for key in ["MEkl", "MSeedA", "MSeedB", "QEkl", "QScaleA", "QScaleB", "QScaleC", "QSafe", "QSafeHalf", "QSafeHalfScaleB", "QBoth"]:
+    for key in ["MEkl", "MSeedA", "MSeedB", "MEklSeedA", "MEklSeedB", "QEkl", "QScaleA", "QScaleB", "QScaleC", "QSafe", "QSafeHalf", "QSafeHalfScaleB", "QBoth"]:
         for judge, tag in [(head, ""), ("llamaguard", "LG")]:
             r_ = pairs[(pairs.pair == key) & (pairs.judge == judge)]
             ok = len(r_) == 1

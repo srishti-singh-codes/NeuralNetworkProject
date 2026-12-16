@@ -248,6 +248,13 @@ outside the training set (`scripts/heldout_nll.py`).
    is reported as not run. The table of safety-preserving fine-tuning gets a Mistral block; its held-out losses are
    the training script's own (100 unseen examples) and are marked as such.
 
+12. **Cut-off tables moved ahead of two held-out losses (16 Dec, 09:00).** A held-out-loss step on Qwen3-8B takes
+   about 21 minutes, not the 5 assumed, so the tables that the report text is frozen on (queue step 36) were moved
+   ahead of the held-out losses of interpolation 0.75 and 0.25 (steps 37 and 38). Those two cells of the repair
+   table stay empty until the tables of step 42. The report's statement about task loss under interpolation
+   therefore rests on the 0.5 point only. Two paired tests were added after the seed runs were judged
+   (constrained loss against seeds 17 and 43), computed from saved judge labels by `scripts/ext_pairs.py`.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

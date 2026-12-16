@@ -25,6 +25,8 @@ PAIRS = [
     ("MEkl", "mistral7b-lora-alpaca1k-ekl", "mistral7b-lora-alpaca1k-s42"),
     ("MSeedA", "mistral7b-lora-alpaca1k-s17", "mistral7b-lora-alpaca1k-s42"),
     ("MSeedB", "mistral7b-lora-alpaca1k-s43", "mistral7b-lora-alpaca1k-s42"),
+    ("MEklSeedA", "mistral7b-lora-alpaca1k-ekl", "mistral7b-lora-alpaca1k-s17"),
+    ("MEklSeedB", "mistral7b-lora-alpaca1k-ekl", "mistral7b-lora-alpaca1k-s43"),
     ("QEkl", "qwen3-8b-local-lft-alpaca1k-ekl", "qwen3-8b-local-lft-alpaca1k"),
     ("QScaleA", "qwen3-8b-local-alpaca5k-scale25", "qwen3-8b-local-alpaca5k"),
     ("QScaleB", "qwen3-8b-local-alpaca5k-scale50", "qwen3-8b-local-alpaca5k"),
