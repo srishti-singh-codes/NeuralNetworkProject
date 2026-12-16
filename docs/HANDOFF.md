@@ -464,6 +464,11 @@ original.
 - **Queue order from step 36 on** (supersedes the table in 7.9 for these lines): 36 tables (done), 37 and 38
   held-out loss of interpolation 0.75 and 0.25, 39 and 40 crossed shield at five tokens, 41 judge, 42 tables, 43 to
   46 Qwen fine-tune pair at micro-batch 1, 47 and 48 GSM8K on Mistral, 49 judge, 50 and 51 held-out losses, 52 tables.
+- **Queue reordered at 13:49 (DECISIONS item 15); this supersedes the order above from line 40.** Line 40 (3-bit
+  Qwen shield at five tokens) was stopped by hand, exit code 143. 41 train `qwen3-8b-lft-alpaca1k` `--micro 1`
+  (started 13:49, about 28 s per step), 42 its evaluation, 43 train `qwen3-8b-lft-alpaca1k-ekl`, 44 its evaluation,
+  45 shield `qwen3-8b-local-hqq3-shield5` again (resumes from its saved batches), 46 judge, 47 tables, 48 and 49
+  GSM8K on Mistral, 50 judge, 51 and 52 held-out losses of the Qwen pair, 53 tables. The queue file has 53 lines.
 - **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
 - **Framing (13:35, at the project lead's request).** The report presents the second round as follow-up work done
   after feedback on the poster presentation (repeat the fine-tuning and the quantization comparison on one more

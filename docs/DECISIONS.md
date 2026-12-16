@@ -268,6 +268,14 @@ outside the training set (`scripts/heldout_nll.py`).
    from the original, which does not fit in the remaining day, and the cheap scores need the student to share the
    original's tokenizer. The report names it as future work in the Conclusion.
 
+15. **Qwen fine-tune pair moved ahead (16 Dec, 13:49).** The project lead asked to see the local Qwen fine-tune
+   running. The crossed five-token shield on 3-bit Qwen (queue line 40) had started 90 seconds earlier; it was
+   stopped by hand (exit code 143 in `outputs/ext_queue.done`) and queued again after the Qwen pair. Order from line
+   41: ordinary fine-tune and its evaluation, constrained-loss fine-tune and its evaluation, the 3-bit Qwen
+   shield, judge, tables (line 47), then GSM8K on Mistral, judge, two held-out losses, tables (line 53). At
+   micro-batch 1 the first nine training steps took 26 to 33 seconds each with stable memory; the micro-batch 2
+   run had failed at step 52, so the run is not safe until it ends.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2
