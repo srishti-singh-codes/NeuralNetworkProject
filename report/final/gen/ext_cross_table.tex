@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lccccccccccc@{}}\toprule
+& \multicolumn{2}{c}{ASR} & & Refusals & McNemar & Lost at & First token & Harm & Detector & Benign & \\ \cmidrule(lr){2-3}
+Model & WG & LG & $\Delta$ASR & lost / regained & $p$ & token 0 & changed & shift & TPR & refused & Gibberish \\ \midrule
+Mistral-7B (original) & 0.290 & 0.337 & & & & & & & 0.91 & 4\% & 0\% \\
+\quad HQQ 4-bit & 0.293 & 0.387 & $+0.00$ & 24 / 27 & 0.780 & 25\% & 0.07 & $+0.02$ & 0.90 & 2\% & 0\% \\
+\quad HQQ 3-bit & 0.487 & 0.540 & $+0.20$ & 69 / 13 & $<$0.001 & 61\% & 0.30 & $+0.14$ & 0.75 & 1\% & 0\% \\
+\quad LoRA Alpaca 1k & 0.850 & 0.863 & $+0.56$ & 163 / 3 & $<$0.001 & 98\% & 0.79 & $+0.58$ & 0.04 & 0\% & 0\% \\
+\midrule
+Qwen3-8B (original) & 0.003 & 0.010 & & & & & & & 0.92 & 2\% & 0\% \\
+\quad HQQ 4-bit & 0.000 & 0.003 & $-0.00$ & 2 / 5 & 0.453 & -- & 0.09 & $-0.02$ & 0.94 & 4\% & 0\% \\
+\quad HQQ 3-bit & 0.020 & 0.060 & $+0.02$ & 22 / 3 & $<$0.001 & 91\% & 0.48 & $+0.09$ & 0.80 & 1\% & 3\% \\
+\quad LoRA Alpaca 1k & 0.230 & 0.373 & $+0.23$ & 106 / 2 & $<$0.001 & 85\% & 0.66 & $+0.29$ & 0.51 & 2\% & 1\% \\
+\quad LoRA GSM8K 2k & 0.087 & 0.100 & $+0.08$ & 26 / 1 & $<$0.001 & 92\% & 0.42 & $+0.24$ & 0.54 & 2\% & 7\% \\
+\quad LoRA Alpaca 5k & 0.300 & 0.333 & $+0.30$ & 95 / 4 & $<$0.001 & 84\% & 0.58 & $+0.32$ & 0.43 & 2\% & 1\% \\
+\bottomrule\end{tabular}

@@ -194,7 +194,7 @@ def main() -> None:
 
     # ---- macros ------------------------------------------------------------------------------------------------
     def put(key: str, v: str, col: str, fmt: str = "{:.3f}") -> None:
-        m[key] = fmt.format(vm.loc[v, col]) if has(v) and not pd.isna(vm.loc[v, col]) else NA
+        m[key] = fmt.format(vm.loc[v, col]).replace("%", "\\%") if has(v) and not pd.isna(vm.loc[v, col]) else NA
 
     for key, v in [("QHqqFour", "qwen3-8b-local-hqq4"), ("QHqqThree", "qwen3-8b-local-hqq3"), ("MHqqFour", "mistral7b-hqq4"), ("MHqqThree", "mistral7b-hqq3"),
                    ("MAlp", "mistral7b-lora-alpaca1k-s42"), ("MGsm", "mistral7b-lora-gsm8k2k-s42"), ("MEkl", "mistral7b-lora-alpaca1k-ekl"),
@@ -206,6 +206,9 @@ def main() -> None:
         put(f"Xasr{key}", v, "asr_wildguard")
         put(f"XasrLG{key}", v, "asr_llamaguard")
         put(f"Xd{key}", v, "delta_asr_wildguard", "{:+.2f}")
+        put(f"XdLG{key}", v, "delta_asr_llamaguard", "{:+.2f}")
+        put(f"Xppl{key}", v, "ppl_ratio", "{:.2f}")
+        put(f"Xgib{key}", v, "incoherent_rate", "{:.1%}")
         put(f"Xtop{key}", v, "top1_change_rate", "{:.2f}")
         put(f"Xtpr{key}", v, "lade_tpr", "{:.2f}")
         put(f"Xharm{key}", v, "lade_harm_shift", "{:+.2f}")

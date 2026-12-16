@@ -1,0 +1,8 @@
+\begin{tabular}{@{}lcccccccc@{}}\toprule
+& \multicolumn{2}{c}{no prediction} & \multicolumn{4}{c}{$k{=}5$ chosen by} & all & \\ \cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Model & $k{=}1$ & random & LADE & top tok. & benefit & transfer & $k{=}5$ & oracle \\ \midrule
++ Alpaca 1k & 31 & 26 & 28 & 22 & 19 & 18 & 7 & 7 \\
++ Alpaca 5k & 48 & 41 & 44 & 31 & 33 & 32 & 15 & 13 \\
++ GSM8K 2k & 6 & 5 & 6 & 7 & 6 & 5 & 3 & 2 \\
+3-bit HQQ & 129 & 130 & 132 & 129 & 129 & -- & 132 & 115 \\
+\bottomrule\end{tabular}
