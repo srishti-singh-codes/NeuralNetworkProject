@@ -210,6 +210,7 @@ def main() -> None:
         c = ci[(ci.scope == "pooled") & (ci.target == target)].set_index("predictor")
         if "lade_harm_shift" in c.index:
             m["XrhoHarmLo"], m["XrhoHarmHi"] = f"{c.loc['lade_harm_shift', 'ci_low']:.2f}", f"{c.loc['lade_harm_shift', 'ci_high']:.2f}"
+            m["XrhoTopLo"], m["XrhoTopHi"] = f"{c.loc['top1_change_rate', 'ci_low']:.2f}", f"{c.loc['top1_change_rate', 'ci_high']:.2f}"
 
     # ---- macros ------------------------------------------------------------------------------------------------
     def put(key: str, v: str, col: str, fmt: str = "{:.3f}") -> None:

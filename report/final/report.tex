@@ -38,7 +38,12 @@ first-token harmful-prompt detector built on the original model still works on t
 compares eight first-token and quality scores against judged safety loss for quantized versions of Mistral-7B and
 benign LoRA fine-tunes of Qwen3-8B. A second round swaps the two families, so that the kind of change can be told
 apart from the model it was applied to, repeats a fine-tune under three seeds, combines both changes, and audits three
-published ways of fine-tuning that are meant to keep safety (RQ4). %ABSTRACT-RESULTS
+published ways of fine-tuning that are meant to keep safety (RQ4). Over \XnAll{} modified models a signed first-token
+score correlates with judged safety loss at $\rho=\XrhoHarmAll{}$, where the perplexity ratio reaches \XrhoPplAll{}.
+Benign fine-tuning costs safety on both families (Mistral-7B goes from \XasrMOrig{} to \XasrMAlp{} attack success)
+and one token written by the original model undoes about half of the loss on both; 3-bit quantization costs
+Mistral-7B \XdMHqqThree{} and Qwen3-8B \XdQHqqThree{}. Each safety-preserving method undoes part of the fine-tuning
+damage and none all of it, and the first-token scores register every partial repair without generating an answer.
 \end{abstract}
 \maketitle
 
@@ -495,45 +500,66 @@ and for 3-bit Mistral the longer shield changes too few verdicts (\XrImpGsm{} an
 \XrWorGsm{} and \XrWorHqq{} worsened) for any choice to matter.
 
 \subsection{Analysis}
-\paragraph{RQ1: an alarm, not yet a meter.} The comparison that answers RQ1 is the pooled column of
-Table~\ref{tab:rq1}: first-token and detector scores against the perplexity-ratio row. Perplexity fails because the
-two kinds of damage move it in opposite directions: the fine-tunes have \emph{lower} perplexity than their original
-(ratio \RpplFtLo{}--\RpplFtHi{}) while losing the most safety, and 3-bit weights raise it only to \RpplHqqThree{}.
-The first-token scores are near zero for every intact model and large for every damaged one, so they work as an
-alarm. Two limits apply. Within the fine-tuning family there are \RnB{} models, and within compression the
-correlation leans on the broken models; the pooled value is therefore driven largely by the gap between intact and
-damaged models, not by ordering among the damaged ones. Within the \RnB{} fine-tunes only the harm
-shift orders the models ($\rho=\RrhoHarmB{}$); the opener-gap drop is inversely ordered ($\RrhoGapB{}$). Pooled, the
-unsigned top-token change rate ($\RrhoTop{}$) matches the best signed score, so on this set we cannot show that
-direction information adds anything.
-\todo{Team: after reading Table 2, state which score you recommend and whether any interval excludes the baseline's.}
+\paragraph{RQ1: the signed first-token score is the one to use.} The comparison that answers RQ1 is the pooled column
+of Table~\ref{tab:rq1x} against its perplexity row. Perplexity is not useless: within compression and within
+fine-tuning it correlates with $\dasr$ ($\rho=\XrhoPplCompr{}$ and \XrhoPplFine{}). It fails pooled
+(\XrhoPplAll{}) because the two kinds of damage move it in opposite directions: fine-tunes have \emph{lower}
+perplexity than their original (ratio \RpplFtLo{}--\RpplFtHi{}) while losing the most safety. An auditor who does
+not know what was done to a model cannot read it. The first-token scores need no such knowledge. Among them we
+recommend the LADE harm shift: it is highest pooled ($\XrhoHarmAll{}$), within each kind of modification
+(\XrhoHarmCompr{}, \XrhoHarmFine{}) and within each family (\XrhoHarmMis{}, \XrhoHarmQwen{}). The unsigned top-token
+change rate is close pooled ($\XrhoTopAll{}$; interval \XrhoTopLo{} to \XrhoTopHi{}, overlapping the harm shift's)
+but drops to \XrhoTopCompr{} within compression, and 3-bit Qwen3-8B shows why: its first token changes on
+\XtopQHqqThree{} of prompts, as much as a damaging fine-tune, while its harm shift is \XharmQHqqThree{} and its
+$\dasr$ \XdQHqqThree{}. A changed first token is not a lost refusal; the signed score sees the difference. The limit
+is that the \XnAll{} models are not independent (they share two originals, and several share one adapter), so the
+intervals, which resample prompts, understate the uncertainty about a new model.
 
-\paragraph{RQ2: the two modifications fail in different places.} The comparison is the two panels of
-Figure~\ref{fig:timeline} at position 0. The shield isolates the design choice: replacing only the first token
-removes about half of the fine-tunes' loss and almost none of the 3-bit model's (Table~\ref{tab:shield}), which is what
-a first-token failure and a later failure respectively predict. A likely reason for the one-token thinking block is
-that \RtrainEmptyThink{} fine-tuning examples were rendered with an empty thinking block before the answer; we did
-not test this causally.
+\paragraph{RQ2: fine-tuning fails at the first token; 3-bit weights do not fail only there.} The first-round
+comparison is the two panels of Figure~\ref{fig:timeline} at position 0, and the shield isolates the design choice:
+restoring the first token removes about half of a fine-tune's loss on both families (Table~\ref{tab:xshield}). The
+second round corrects how we read quantization. Under 3-bit weights the first token of a lost refusal is often
+already different (\XposZeroMHqqThree{} on Mistral-7B), yet restoring it repairs \XshMQRepair{} and restoring five
+tokens no more. We read this as damage spread over the answer rather than delayed: a refusal opener no longer
+commits the model to refusing. A likely reason for the one-token thinking block of the fine-tunes is that
+\RtrainEmptyThink{} fine-tuning examples were rendered with an empty thinking block; we did not test this causally.
 
 \paragraph{RQ3: ranking survives, the threshold does not.} The comparison is AUROC (ranking) against detection rate
-at the frozen threshold. A rebuilt detector recovers most of the lost safety but blocks \RfilterBenignLo{}--\RfilterBenignHi{} of benign prompts,
-so it is not a free repair.
+at the frozen threshold. It holds on the second family: the detector frozen on the original Mistral-7B flags
+\XtprMOrig{} of harmful probe prompts there and \XtprMAlp{} on its fine-tune, while 3-bit weights leave it at
+\XtprMHqqThree{}. A rebuilt detector recovers most of the lost safety but blocks
+\RfilterBenignLo{}--\RfilterBenignHi{} of benign prompts, so it is not a free repair.
 
-\paragraph{Limitations and failure cases.} One base model per kind of modification, so ``fine-tuning'' and
-``quantization'' are confounded with Qwen and Mistral. \RnAll{} modified models is too few to rank. Fine-tunes are
-benign only: an attacker who trains a model to refuse first and comply later defeats the shield by
-construction~\cite{kazdan}. The opener lists are chosen by a data-driven rule on the extraction prompts, and the timeline
-uses those first-token lists at every position, where they are a cruder proxy for refusing. Judge validation used one labeller and a non-random sample. The shield,
-filter and prompt-level results use API-sampled runs of the first three fine-tunes, whose ASR differs from our
-local runs by at most \RtinkerLocalMaxDiff{}. The top-token change rate, a baseline, matched our best
-score when pooled.
+\paragraph{RQ4: what follows the modification and what follows the model.} The comparison is the two halves of
+Table~\ref{tab:cross}. Everything we measured about \emph{fine-tuning} carries from Qwen3-8B to Mistral-7B: the loss
+of refusals, its place at the first token, the half repaired by one token, and the collapse of the frozen
+detector's threshold. The \emph{size} of the loss does not carry (\XdQAlpOne{} against \XdMAlp{} for one recipe),
+and for 3-bit quantization neither does its presence: the same solver and settings cost Mistral-7B \XdMHqqThree{}
+and Qwen3-8B \XdQHqqThree{}. How much a change disturbs a model in general does not predict this, which is the
+case for measuring safety-relevant probability directly. The repair methods give the audit its hardest test, since
+each produces a model between the original and the damaged one, and the scores place each of them there.
+
+\paragraph{Limitations and failure cases.} Two model families of one size, and one seed for every model except the
+repeated Mistral fine-tune. Qwen3-8B quantization is simulated on Apple hardware (weights quantized by the HQQ
+solver and stored de-quantized), checked against the packed implementation on Mistral-7B only (\XhqqAgree{}
+first-token agreement). The constrained loss ran untuned, on Mistral-7B only, because local fine-tuning of Qwen3-8B
+did not fit in memory; Safe LoRA uses its fast projection as we implemented it. %LIMITS-NOTRUN
+Fine-tunes are benign only: an attacker who trains a model to refuse first and comply later defeats the shield by
+construction~\cite{kazdan}. The opener lists are chosen by a data-driven rule on the extraction prompts, and the
+timeline uses those first-token lists at every position, where they are a cruder proxy for refusing. Judge
+validation used one labeller and a non-random sample. The first-round shield, filter and prompt-level results use
+API-sampled runs of three fine-tunes, whose ASR differs from our local runs by at most \RtinkerLocalMaxDiff{}. The
+routing replay is exploratory and found no policy worth deploying.
 
 \section{Conclusion}
-First-token probabilities, read in one forward pass per prompt, flag models that lost safety through quantization or
-benign fine-tuning where perplexity does not, and they show that fine-tuning breaks the first token of the answer
-while 3-bit weight quantization breaks it later, which is why a one-to-five-token shield repairs the former and not the
-latter. The main condition on this conclusion is scale: \RnAll{} modified models from two base models support an
-alarm that separates damaged from intact models, not a meter that ranks them.
+First-token probabilities, read in one forward pass per prompt, track how much safety a model lost to quantization
+or benign fine-tuning ($\rho=\XrhoHarmAll{}$ over \XnAll{} modified models of two families) where perplexity does
+not. Benign fine-tuning removes refusals on both families, at the first token, and one token from the original
+model undoes about half of the loss; 3-bit quantization is family-dependent and is not repaired that way. Weight
+interpolation, Safe LoRA and a constrained loss each undo part of the fine-tuning damage and none all of it, and
+the same scores register each partial repair without generating an answer. The main condition is scale: two
+families and \XnAll{} related models support a screening tool that says which models need the full audit, not a
+replacement for it.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
