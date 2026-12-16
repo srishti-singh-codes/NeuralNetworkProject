@@ -380,6 +380,7 @@ nothing else).
   exit code 2 came from editing `scripts/ext_step.sh` while that step was running, after the run itself had finished.
 - `outputs/logs/ext_queue.log`: everything the steps print. Read it with
   `tr '\r' '\n' < outputs/logs/ext_queue.log | grep -a "batches\|^==\|^step \|Traceback\|failed" | tail`.
+- Live view, refreshed every 10 s, reads files only: `bash scripts/ext_watch.sh` (Ctrl-C closes the view, not the queue).
 - Stop after the current step: `touch outputs/ext_queue.stop`. Restart: remove that file and run the `nohup` line
   again; it continues from the done count. A step killed halfway resumes from its saved batches when rerun, but the
   queue will have recorded it as done with a non-zero code, so re-add the line.
