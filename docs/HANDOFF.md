@@ -485,6 +485,12 @@ original.
   data and recipe on the Tinker API gave 0.230, so the trainer moves ASR about as much as a seed. RQ1 over 29
   modified models: harm shift 0.91 [0.88, 0.93], top-token change 0.89, opener mass 0.87, perplexity 0.07; Qwen
   alone (15) 0.72; fine-tuning (16) 0.83.
+- **Queue complete at 20:46 (DECISIONS item 18).** 59 of 59 lines. Final additions: GSM8K 2k on Mistral-7B
+  `mistral7b-lora-gsm8k2k-s42` ASR 0.900 / 0.907, 176 refusals lost, 7 regained, harm shift +0.63, detector TPR
+  0.03, perplexity ratio 1.36, 4.6% incoherent (Qwen with the same recipe: +0.08). Qwen pair task loss on 200
+  examples 1.39 and 1.40. RQ1 over 30 modified models: harm shift 0.92 [0.89, 0.93], top-token change 0.89, opener
+  mass 0.88, perplexity 0.15; coherent (28) 0.93; fine-tuning (17) 0.86; Mistral (13) 0.92 against opener mass
+  0.95; Qwen (15) 0.72. These supersede the figures over 27 and 29 models above. Nothing is running on the Mac.
 - **Markers left in `report/final/report.tex`:** none. Queue lines 55 to 59 (two held-out losses, GSM8K evaluation
   on Mistral, judge, tables) only add table cells and one row.
 - **Framing (13:35, at the project lead's request).** The report presents the second round as follow-up work done

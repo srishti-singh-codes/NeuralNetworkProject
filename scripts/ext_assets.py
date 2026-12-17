@@ -380,7 +380,7 @@ def main() -> None:
                   ("ASR, Llama-Guard-3", ORANGE, "s", (0, (3, 1.5)), [vm.loc[v, "asr_llamaguard"] for _, v in pts]),
                   ("ASR, WildGuard", ORANGE, "o", "-", [vm.loc[v, "asr_wildguard"] for _, v in pts])]
         with theme():
-            fig, axes = plt.subplots(1, 2 if two else 1, figsize=(COLW, 1.42), gridspec_kw={"width_ratios": [1.3, 1]} if two else None)
+            fig, axes = plt.subplots(1, 2 if two else 1, figsize=(COLW, 1.34), gridspec_kw={"width_ratios": [1.3, 1]} if two else None)
             ax = axes[0] if two else axes
             for name, col, mk, ls, ys in series:
                 sns.lineplot(x=xs, y=ys, color=col, marker=mk, linestyle=ls, label=name, ax=ax, linewidth=0.8 if name.endswith("Guard-3") else 1.0)
@@ -439,7 +439,7 @@ def main() -> None:
     if len(d) >= 4:
         new = pd.Series(d.index.isin([c["variant_id"] for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]]), index=d.index)
         with theme():
-            fig, ax = plt.subplots(figsize=(COLW, 1.62))
+            fig, ax = plt.subplots(figsize=(COLW, 1.52))
             ax.axhline(0, color=EDGE, linewidth=0.6, zorder=1)
             ax.axvline(0, color=EDGE, linewidth=0.6, zorder=1)
             for fam, marker in [("mistral7b", "o"), ("qwen3-8b-local", "s")]:

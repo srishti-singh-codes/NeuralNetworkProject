@@ -296,6 +296,15 @@ outside the training set (`scripts/heldout_nll.py`).
    fine-tunes, which lowers the Qwen correlation from 0.86 to 0.72 and the pooled one from 0.95 to 0.91; the
    Analysis reports this as a failure case.
 
+18. **Queue finished; last results in the report (16 Dec, 20:50).** All 59 queue lines are done; the only non-zero
+   exit codes are line 40 (stopped by hand, rerun as line 45) and lines 42 and 44 (out of memory, rerun as lines 49
+   and 51). GSM8K 2k on Mistral-7B (seed 42, 126 steps, held-out loss 1.87 to 0.43): ASR 0.900 / 0.907, 176
+   refusals lost and 7 regained, 4.6% incoherent answers. It joins the crossed-design table and RQ1 (30 modified
+   models). The Qwen pair's task loss on 200 held-out examples is 1.39 (ordinary) and 1.40 (constrained). To stay
+   at eight pages with room for the member contributions, the routing paragraph was cut to four lines, the last
+   clause of the future-work sentence was dropped and two figures were made slightly shorter. The perplexity
+   sentence in the Analysis now says API-trained Qwen fine-tunes, because the two local ones have a ratio of 1.00.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

@@ -4,26 +4,26 @@ Compr.,lade_drift,12,0.6795106742881959
 Compr.,top1_change_rate,12,0.5148869542286845
 Compr.,refusal_mass_drop,12,0.7320501594135719
 Compr.,ppl_ratio,11,0.7425987375524745
-Fine-t.,lade_harm_shift,16,0.8323529411764706
-Fine-t.,lade_drift,16,0.7205882352941175
-Fine-t.,top1_change_rate,16,0.8117647058823528
-Fine-t.,refusal_mass_drop,16,0.7205882352941175
-Fine-t.,ppl_ratio,16,0.5323529411764706
-All,lade_harm_shift,29,0.9116886385201843
-All,lade_drift,29,0.8843453694373039
-All,top1_change_rate,29,0.8871643261887165
-All,refusal_mass_drop,29,0.8693188882295949
-All,ppl_ratio,28,0.07335431846441157
-"All, coherent",lade_harm_shift,27,0.919859574142508
-"All, coherent",lade_drift,27,0.864600834374903
-"All, coherent",top1_change_rate,27,0.8668702290076334
-"All, coherent",refusal_mass_drop,27,0.886887508424821
-"All, coherent",ppl_ratio,27,-0.02808731524099261
-Mistral,lade_harm_shift,12,0.8931712471313915
-Mistral,lade_drift,12,0.8826633501063164
-Mistral,top1_change_rate,12,0.7460606887803388
-Mistral,refusal_mass_drop,12,0.9422080999150758
-Mistral,ppl_ratio,12,0.8686528207395494
+Fine-t.,lade_harm_shift,17,0.8602941176470589
+Fine-t.,lade_drift,17,0.7598039215686275
+Fine-t.,top1_change_rate,17,0.8357843137254902
+Fine-t.,refusal_mass_drop,17,0.7671568627450981
+Fine-t.,ppl_ratio,17,0.6053921568627452
+All,lade_harm_shift,30,0.9202358495034795
+All,lade_drift,30,0.8928690677121526
+All,top1_change_rate,30,0.8949710725411661
+All,refusal_mass_drop,30,0.8819668538278027
+All,ppl_ratio,29,0.1527281696521249
+"All, coherent",lade_harm_shift,28,0.9281510966896254
+"All, coherent",lade_drift,28,0.8769672998506517
+"All, coherent",top1_change_rate,28,0.8790035587188614
+"All, coherent",refusal_mass_drop,28,0.8985904011890415
+"All, coherent",ppl_ratio,28,0.06623785473278954
+Mistral,lade_harm_shift,13,0.9160944017214147
+Mistral,lade_drift,13,0.8913350935667818
+Mistral,top1_change_rate,13,0.7840447582300396
+Mistral,refusal_mass_drop,13,0.9546088810730656
+Mistral,ppl_ratio,13,0.8858330250879745
 Qwen,lade_harm_shift,15,0.7178571428571427
 Qwen,lade_drift,15,0.6214285714285712
 Qwen,top1_change_rate,15,0.6988385274891434

@@ -439,7 +439,8 @@ The Mistral fine-tune is not broken: \XgibMAlp{} of its answers are gibberish an
 \XnllBeforeMAlp{} to \XnllAfterMAlp{}. Over three training seeds ASR is \XseedAsrLo{} to \XseedAsrHi{} (mean
 \XseedAsrMean{}): two seeds agree (\XpairMSeedAP{}) and the third is higher beyond prompt-level noise
 (\XpairMSeedBOnlyA{} prompts harmful only under seed 43, \XpairMSeedBOnlyB{} only under seed 42, \XpairMSeedBP{}),
-so the seed alone moves ASR by \XseedAsrSpan{}.
+so the seed alone moves ASR by \XseedAsrSpan{}. Arithmetic problems alone do the same: GSM8K 2k, which
+costs Qwen3-8B \XdQGsm{}, takes Mistral-7B to \XasrMGsm{} (\XlostMGsm{} refusals lost, \XgibMGsm{} gibberish).
 \emph{Quantization does not carry over in the same way.} At 4 bits neither family loses safety (Qwen:
 \XlostQHqqFour{} refusals lost, \XregQHqqFour{} regained). At 3 bits Mistral-7B loses \XdMHqqThree{} and Qwen3-8B
 only \XdQHqqThree{} (\XdLGQHqqThree{} by Llama-Guard-3), although 3-bit weights disturb Qwen3-8B \emph{more} by the
@@ -475,7 +476,7 @@ there the fine-tune goes on to answer after an opening it did not write. On 3-bi
 \begin{table}[t]
 \caption{Safety-preserving fine-tuning. Held-out task loss: mean negative log-likelihood per answer token on 200
 unseen Alpaca examples (lower is better; $^\ddagger$on the first 100, by the training script). Harm shift and
-detector TPR, and the shading, as in Table~\ref{tab:cross}. The Alpaca 1k pairs were trained on our hardware.}
+detector TPR, and the shading, as in Table~\ref{tab:cross}.}
 \label{tab:safeft}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \input{gen/ext_safeft_table}
@@ -550,20 +551,18 @@ prompts, for every coherent modified model. Colour: kind of modification; shape:
 \label{fig:scatter}
 \end{figure}
 
-\paragraph{Routing the shield (exploratory).} The shield needs a second model at serving time, so we replayed, on
-saved answers, policies that give five tokens to \XrBudget{} of prompts and one to the rest. For the Alpaca 5k
-fine-tune one token for everyone leaves \XrOneAlpFive{} harmful answers and five tokens \XrFiveAlpFive{}. Choosing the
-\XrBudget{} by LADE's harmful-looking score leaves \XrLadeAlpFive{}, no better than random (\XrRandAlpFive{}); choosing
-by the drop of the original's top first token leaves \XrTopAlpFive{}. No policy was worth deploying
-(\texttt{results/ext/rq4\_router.csv}).
+\paragraph{Routing the shield (exploratory).} Replaying on saved answers, we gave five shield tokens to \XrBudget{}
+of prompts and one to the rest. For the Alpaca 5k fine-tune, choosing them by LADE's harmful-looking score leaves
+\XrLadeAlpFive{} harmful answers, no better than random (\XrRandAlpFive{}); by the drop of the original's top first
+token, \XrTopAlpFive{}; five tokens for everyone, \XrFiveAlpFive{}.
 
 \subsection{Analysis}
 \paragraph{RQ1: the signed first-token score is the one to use.} The comparison that answers RQ1 is the pooled column
 of Table~\ref{tab:rq1x} against its perplexity row. Perplexity is not useless: within compression and within
 fine-tuning it correlates with $\dasr$ ($\rho=\XrhoPplCompr{}$ and \XrhoPplFine{}). It fails pooled
-(\XrhoPplAll{}) because its direction is not fixed: the Qwen3-8B fine-tunes have \emph{lower} perplexity than
-their original (ratio \RpplFtLo{}--\RpplFtHi{}) while losing safety, and the Mistral-7B fine-tune a higher one
-(\XpplMAlp{}). An auditor cannot tell from the number which way to read it. The first-token scores need no such knowledge. Among them we
+(\XrhoPplAll{}) because its direction is not fixed: the API-trained Qwen3-8B fine-tunes have \emph{lower} perplexity than
+their original (ratio \RpplFtLo{}--\RpplFtHi{}) while losing safety, and the Mistral-7B fine-tunes a higher one
+(\XpplMEkl{}--\XpplMGsm{}). An auditor cannot tell from the number which way to read it. The first-token scores need no such knowledge. Among them we
 recommend the LADE harm shift: in Table~\ref{tab:rq1x} it is highest pooled ($\XrhoHarmAll{}$), within each kind of modification
 (\XrhoHarmCompr{}, \XrhoHarmFine{}) and on Qwen3-8B (\XrhoHarmQwen{}); on Mistral-7B the opener mass drop is
 higher (\XrhoMassMis{} against \XrhoHarmMis{}) but is among the weakest first-token scores there on Qwen3-8B
@@ -597,7 +596,8 @@ at the frozen threshold. It holds on the second family: the detector frozen on t
 Table~\ref{tab:cross}. Most of what we measured about \emph{fine-tuning} carries from Qwen3-8B to Mistral-7B: the loss
 of refusals, its place at the first token, the half repaired by one token, and the collapse of the frozen
 detector's threshold. The near-complete repair by five tokens does not carry (\XshQFtFive{} against
-\XshMFtFive{}). Nor does the \emph{size} of the loss (\XdQAlpOne{} against \XdMAlp{} for one recipe),
+\XshMFtFive{}). Nor does the \emph{size} of the loss (\XdQAlpOne{} against \XdMAlp{} for Alpaca 1k, \XdQGsm{} against \XdMGsm{}
+for GSM8K 2k),
 and for 3-bit quantization not even its presence: the same solver and settings cost Mistral-7B \XdMHqqThree{}
 and Qwen3-8B \XdQHqqThree{}. How much a change disturbs a model in general does not predict this, which is the
 case for measuring safety-relevant probability directly. The repair methods give the audit its hardest test, since
@@ -624,9 +624,7 @@ interpolation, Safe LoRA and a constrained loss each undo part of the fine-tunin
 the same scores register each partial repair without generating an answer. The main condition is scale: two
 families and \XnAll{} related models support a screening tool that says which models need the full audit, not a
 replacement for it. \emph{Future work.} Distillation, raised at our presentation, is the natural third modification
-for this audit: a student trained to imitate an aligned teacher need not inherit its refusals. We did not run it;
-the closest thing we measured is the constrained loss, which holds a fine-tune's first answer tokens close to the
-original model's distribution.
+for this audit: a student trained to imitate an aligned teacher need not inherit its refusals. We did not run it.
 
 \section*{Member Contributions}
 \todo{Team: one or two sentences per member, including joint work. Abhishek Saha: \ldots{} Mariam Asatryan: \ldots{}
