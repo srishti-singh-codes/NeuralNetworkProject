@@ -517,7 +517,7 @@ is not pinned down.
 The result repeats on Qwen3-8B, trained the same way on our hardware: \XasrQEkl{} with the constrained loss against
 \XasrQLft{} with the ordinary one (\XpairQEklOnlyB{} prompts harmful only under the ordinary loss,
 \XpairQEklOnlyA{} only under the constrained one, \XpairQEklP{}; Llama-Guard-3 \XpairLGQEklOnlyB{} and
-\XpairLGQEklOnlyA{}, \XpairLGQEklP{}), at held-out loss \XnllAfterQEkl{} against \XnllAfterQLft{}.
+\XpairLGQEklOnlyA{}, \XpairLGQEklP{}), at held-out loss \XnllQEkl{} against \XnllQLft{}.
 \emph{The cheap scores register a partial repair as partial.} With no generation, the harm shift follows the
 interpolation strength (\XharmQScaleA{}, \XharmQScaleB{}, \XharmQScaleC{} and \XharmQAlpFive{} for $\lambda=0.25$
 to 1), falls to \XharmQSafeHalf{} for Safe LoRA at $\tau=0.5$, stays at

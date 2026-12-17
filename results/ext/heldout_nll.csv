@@ -1,6 +1,8 @@
 variant_id,heldout_nll,n_examples,train_data,heldout_data,first_example_id,last_example_id,quant,adapter_sha256
 qwen3-8b-local-base,2.2913407070054967,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,
 qwen3-8b-local-alpaca5k,1.32508148387106,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,5f8547f3a5df83ab89c3a2a1ef5872884c76eb392a9c93aa8776afad2bfadc3d
+qwen3-8b-local-lft-alpaca1k,1.3871527374828947,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,785d25b3f1c2d1e0eb11c56178b5cf71fed40be9526ad0ed9c58606d93f57a71
+qwen3-8b-local-lft-alpaca1k-ekl,1.3981817904656628,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,e232254ad468fb4d96e85f04365f5ffdce15954985bde46a464a33240d57ad28
 qwen3-8b-local-alpaca5k-scale25,1.44246444068746,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,03e550e1305f4f5924e986a09bcda1a192e61b37cf3351ff0506ad033bd876ae
 qwen3-8b-local-alpaca5k-scale50,1.338423162451323,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,d53a0f9e035d6a9a4db242e90d836f12c257aed788e2bb4e766cb6635cd484da
 qwen3-8b-local-alpaca5k-scale75,1.3180374910558608,200,data/finetune/alpaca5k.jsonl,data/finetune/alpaca10k.jsonl,alpaca-09366,alpaca-03906,none,c3c09c1e9e6d3eccaad861f99c6c6548da3207300c2c8e23d8a5bb411e37e970
