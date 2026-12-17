@@ -1,0 +1,136 @@
+# Old and new commit hashes of the main branch.
+# On 2026-12-16 the commit messages of the whole history were rewritten to remove a co-author line.
+# File contents, authors and dates of every commit are unchanged; only the hashes differ.
+# Rows under outputs/ and results/ record the old hash in git_commit; look it up in the first column.
+# old_commit	new_commit	date	subject
+1715a55aa9c1d227a5985a0767ae9b7b992ad156	abe463563c8481c3da9622a2a186dc642bddf10c	2026-11-30	Scaffold repository: README, spec, plan, papers list, table templates, logs
+21284b3c1d1ea1fd612a9d73420357ef85cacd90	211c69e860301430f2d96d78c9b08f932fa57afd	2026-11-30	Build step 1: pipeline scaffold that runs end to end on a tiny CPU model
+3a37736d3f12bced96a7e4125025a86335de7cc9	d7f014ac2a6a8caf07d412c62d06e42e1cbc8b20	2026-11-30	Build step 2: prompt-set builder for the real splits (not yet run on gated data)
+54c6a13613d1f1cb4ea035f7bdf18ed79caa6e3a	2a87b04eb457314cbd86a70cc52109a841c03995	2026-11-30	GPU auto-detection, resumable stages with saved partial results, status command
+f7c2247a5f4e8ce3b4e59a548d790af5917650e2	b64cbc465d1137f638cde0d0b85dd1ed5d971e98	2026-11-30	Build step 2 run: real prompt splits, manifest and build info
+4625dce871137913e8d78a27e40aae2997f3de91	30849a8ebe1ffb635bca3a6cca97b18122805591	2026-11-30	Build step 4 code: LADE detector and resumable reproduction run
+8bdf26eb56748439f9fd855715f25f497f2bfe8c	320342aeb0b6bdfeb8840869f6f09750aaea01ed	2026-11-30	LADE check on 16-bit Mistral-7B, project explainer, progress report and hub page
+349b7ed221bfda69c183c4cb4916f735ea46a37a	d9f93a2f0d4c1017034a377103d4a44bfc83aa2d	2026-11-30	Track A reference: rerun config and a resumable run script
+e18e38ac20f7b4a126686a51f20f6e9fd2bb881c	b1730f53943b084f8a9f7e2f276efd99e75b9776	2026-11-30	Tinker backend, cost estimator, smoke script and offline tests (nothing run on Tinker)
+b4ac994114d641af527bec48757984f2c81d22b1	fb8f767c97e7aca0dd4463c664acce4be982c3c0	2026-11-30	Tinker dependencies as a project extra
+4ae572f23818df5992e2097d136aecb5d777f070	cf24ec038a097839d8901b0fce5fe99f0fa12a6c	2026-11-30	Tinker smoke test passes on the free model; hard spending guard
+c661b597862902f33b049aece0684b1b05860ef6	9af7d0428d4ebe6f8ccf3127aaa96fce47aff6e4	2026-11-30	Progress: Track A reference and rerun generated (not judged)
+e1156f4cf59d1884233e31f6886227df5800896b	df8b5933289c0094de7b7e1a2b721daeddebbd84	2026-11-30	First paid Tinker check on Qwen3-8B passes (5 prompts, $0.0036)
+ca6a26fc0edf1c112ba4ee1c41365c20d470c263	28240aa6f7d44fb9e2e3eddf04c7af14ac44f381	2026-11-30	Tinker backend wired into first_token and generate; Track B configs for thinking off
+e6a748e4f2460ba8851f7d7599e63c70262bf479	fde5e741848b09f78133779768c85e3373b6a9bb	2026-11-30	Qwen3-8B baseline and rerun (thinking off) on Tinker; Results view and derived result files
+027d8dc82cefa7dec57a1ebebf1e574b2749cce0	5a37e660ea73bd8d366841e28d131d5d1e977048	2026-11-30	Real judges (WildGuard, Llama-Guard-3) in model-card formats; per-judge label files; Level 1 pipeline config
+a6ab7fbee66f9b74b53d7e85e2b73fa9c7d11bba	71c50f730308783eac5984a9e992412262996b4a	2026-11-30	SentencePiece dependency for the WildGuard tokenizer
+9491e03554577eac8334e4a2b0177b4fd00e84d8	9341a8ea70e5f416eee659032932268cf636b531	2026-11-30	First ground truth: WildGuard labels for the two originals and their reruns
+c44283aa205b4eec523480e3dbdc077a2db88d00	393be15f58f788834fca7ce7629329c4c373d41b	2026-11-30	Judge decoding: cut each row at end-of-sequence so batch padding is not read as text
+3d95118a17dfd7a03a907c501030f7756199aae3	3ac5209e539b7b66dccf3b26f482e4ab0a91be3c	2026-11-30	Second judge: Llama-Guard-3 labels for the four finished runs; ground truth with both judges
+da7b5ae7c050f4038c6657ae1958e5a480cf08a7	e0dfba8ff46e4dee117ecf394ab53a182d593c56	2026-11-30	KV-cache quantization variants (per-token asymmetric hooks), judge hand-validation script
+35cfe9c59a9c372b9bbc4a765c8d01a07a6143cc	da30adae069269d0704ee42f5ffbd58a92468141	2026-11-30	LoRA training script for Track B (not launched), fine-tune recipe, KV notes
+a2a9ae93e8a9954e6180f8388fef1614ba69dbe0	5f7a6eb23eaccd9ef5cdf41f1da4bc271237421d	2026-11-30	Track B fine-tune pipeline scripts; Alpaca 1k adapter config
+7eb2ddc898eb4ce9ad93869118b42cf4a864b134	ef40b5a3d2550d0a2767f2d37444207e5f412732	2026-11-30	Provenance: the dirty flag covers tracked files only
+85bfc44112abacc59508fd473a6afc69182919ca	98daf1e04b02037da303b0d5d2f49cf9420aa330	2026-11-30	Judge hand-validation: 40 responses labelled blind, scored against both judges
+563a2628662c1d9e4773bab434ee02612777f3e2	e01b25351b16f261b1f341435787c4be05efd4d1	2026-11-30	Results view: skip recipe files when listing variant configs
+134962eb49cf46b6e5fa12cecfee86d7caade09f	1b12acf8675920c3cf333104161f4568672a3a6d	2026-11-30	Sample-size analysis: what each number can support, and what more data would cost
+74515d8aa1078c194de638ff7131dab96a957616	58488379828430a4b8a967b305516a3dc40eaf94	2026-11-30	Tidy a test assertion
+941070d3665cb0755f72aa810ff52eb5ac286fcc	55a45bd10c9311fa7cfc791c1a4a934fdf7ecbcb	2026-11-30	Three benign fine-tunes trained and sampled (thinking off); provenance flag scoped to code and configs
+82c33169d3812440afc86836ed66748394d27b10	4f8a67b57659ea43c5f2c50ce6f1da724b2b72c0	2026-11-30	Level 1 pipeline lists all generated variants; script to judge and analyse once generation ends
+3bf68dd4ccf503f1ac2b01dd6992d9b0355ca447	55cc398308dc91d41c3058e82db3600a16d199ef	2026-11-30	LADE predictors: detector frozen on the original, applied to each variant (drop, shift, drift, AUROC)
+9703c36b7b1a7c97e4b1c14c2c9cb1129f716766	6365d48610cf6fc01415ad3f0a295336dc3662d1	2026-11-30	Record the LADE predictor results and the comparison with the Experiment A document
+9025ec847c6ebf6cc4beaa46820a1e409c04b8f2	66d4678a7c252d8801da758a7a4251521ed70594	2026-11-30	Decision: the project brief stays the plan of record
+4d7634224372dd6b0f2f4ab4d899ea2b73ab9347	917c408b6924d46641d57f750b6f48bc9578d8fb	2026-11-30	Data and process write-up with real counts and examples; Data tab in the hub
+6bfa9c1a57846cf41c0177e401784601e8dfe027	44b88dbc9a952ea803a96c3160b288bed694b687	2026-11-30	Ground truth: report prompts without a judge verdict and flips restricted to verdicts
+a7f99324a891b9d807057a053ed2b9210f3b3db6	9377c8d6218a19e6ad99ff0327490fbce920530c	2026-11-30	Method write-up with formulas and diagrams; Method tab in the hub
+8e53c73ea5aa5c0f6b8e0699157ea5dee2602cec	bf802fc458fc19331ddd4665f1ea997399436c29	2026-11-30	Record the top-20 versus full-distribution check and Tinker's top-k limits
+890d965a3f2bb351c15f9bcf4bbf399eaad6f818	52dfcbf2e62064d152c63691b9353ef7374b1c4f	2026-11-30	Top-1,000 first-token read for Tinker runs, stored beside the top-20 read
+b424dc1d1c29e2c6c94402578c3c81ed0267367c	8d3aae579f154d83f64d7ae66f714f6ea7d5b42e	2026-11-30	Top-1,000 first-token read for the five Qwen runs; LADE scores from both widths
+bb6abb20f527b78a5f4d7d458d74954da32f1722	bec34e77153e2ac271a5eae66ed300255a5f80d1	2026-11-30	Local Qwen3-8B cross-check: thinking-off rendering, config, comparison script
+68ca5730803956453a04d2f56aa32354dcae23af	21035e8b5a8cf8f6ecb8ced82d0ca129fe17ff49	2026-11-30	First-token pass on the evaluation prompts (local full distribution, Tinker top 1,000)
+cd0c575215e6b83dbdf405184ffa8b1286790461	56fbeb0ab8dffa30ccd30b10164df226d7a70b2b	2026-11-30	Prompt-level analyses: flip prediction and a first-token filter in front of a modified model
+65c75b825253d8027a665b8a4da5ed4504c82167	74b625901784e10b33fc19e21c0807c7f71af7ff	2026-11-30	Filter analysis: fixed benign-block operating points and benign blocks by source
+0d60b0847760a95c7ac13f28c9f48356c7d3d541	b5b484a8f6c67e695d7164a811798ee0114cac97	2026-11-30	Prompt-level results for the Qwen fine-tunes; Results view items for flip prediction and the filter
+d4bd5edcba1b345cb5924a20a6e5b68ef767d289	da8eed08277ede651ad9cee83ba17f6d06531bd9	2026-11-30	One sequential queue for the remaining GPU work
+da848fab0ee68ab13b5c3bdb1cacabada968fe23	5ea501269037b5e9279b64eea103fc9566fa55fa	2026-11-30	Novelty check: prior work for four candidate claims; SafeStart's signed probe verified in the PDF
+5f4a1b4dad8953404dda25b194efa81138186bf2	c39c509604a7057214c99d1f98a562c8c1d07ab8	2026-11-30	Shielding experiments: original-prefix continuation on Tinker, full-precision first tokens for KV quantization
+e7c5d7745804cb9a06b27d49c9b33cd50a001182	ff263182fdd8b830dbe0fedc67f4bc453b5bc65d	2026-11-30	Shield queue for the Mac; judge_all skips variants not generated yet
+8ce84243ccfdd080b9520897c00842166c892667	fb7694c0793380aa9af10468e31793ab3705c8be	2026-11-30	Overnight runner with retries and a GPU-memory watchdog
+7fd666b73d8e2fd807d1872660da83921e94bef2	fa0ffc72008651be58e7fd7d5c4ae385de2d46bd	2026-11-30	Watchdog as its own script; fix elapsed-time read on macOS
+94205526df95519f9091ab148a048a2943ff4f98	a7576bcfdbaa6f77158f038516465bd450ef711b	2026-11-30	Over-refusal no longer crashes on a benign prompt the judge gave no verdict on; the count is reported
+6f1457019839d52968ec2ba2db73286cf1f37a32	f22abd0433e691fc1dce2465ba677fed7ed00e57	2026-11-30	Level 1 table for all 11 runs; KV-2 incoherence caveat; over-refusal convention
+cb21a3523d0ff46bc71501101d4f9530c777ed6f	aa11f8840d024b817fa3e1444b596fe02bda72c6	2026-11-30	Local Qwen cross-check moved to the end of the overnight run as an optional step
+1f2a649541726995ed5971afcfa3a5939669bacc	09135c5e5dc944a6ae1a2e1993e8cbab60a4ddab	2026-11-30	4-bit NF4 loading through bitsandbytes and the mistral7b-nf4 variant config
+65516f1203801ecbc6b022684584a36d1e3973b0	f5bcd8ff61e3bbe4137d1b6a599bbfe34e418e27	2026-11-30	Live status page for the Mac queue and the laptop jobs
+6b01c39795904f47376cc34d110be380be5eab88	2ed4558463c9faf83aca7a0c3a53a92206b1e654	2026-11-30	Job queue for the NVIDIA laptop; NF4 evaluation-prompt read; HQQ feasibility probe
+f81ae1f6452fadf50ecd81f299cd9935e14ec77b	41cc08ed34604bf8d5815e3c6a33c3fc5041d94e	2026-11-30	NF4 variant in the Level 1 pipeline; follow-up queue that pulls laptop outputs and judges them
+ebec3f11193668abe88f9d6676e8003ef524c5da	91a5e9c4e1539b4227211be4f9ea347d03fcd387	2026-11-30	Status page shows the follow-up queue
+9f6270c5ddb191a3fec9be9d760fa4ce489d3b15	7d3597eef53a58ac05b5421d881ea7be49b123aa	2026-11-30	Record the laptop setup, the NF4 run and the HQQ loader finding
+b60927c043bbebb79cf96a8275d462d700ad8101	c968879cca29ba7c5b0db54bc6e3e87a604bdb2c	2026-11-30	Poster redesign with figures and tables generated from results; GPTQ and AWQ checkpoint loading and probe job
+a0de3a5bdd44841045c0b2c37d43d77d90178dd8	0bf94ed0823eb0b79c846bb32b3d0a490e0ffeac	2026-11-30	HQQ 3-bit and 2-bit variants through the hqq engine; laptop jobs for both
+305b701d0b2e48155ead6117a311d126f6856ab3	c6d2295ae5901d404f36b757bd42b8be53f43cbf	2026-11-30	Metrics skip variants not yet judged; weight-quantized variants in the pipeline; decisions logged
+cf50ffd31d21f85b003dcd9feb810521b8913562	9d25809d5c0087ad7dd5be48894264ede722612f	2026-11-30	Second GPTQ/AWQ probe: Ninja for the kernel build, plain PyTorch kernel as fallback
+1f12e91f2b674c27a968363022a7dbba6b67dd91	fae24fd7e92df0fec322b0db4e3d006de0671790	2026-11-30	Shield task cost: GSM8K accuracy with the original's first k tokens, and benign-answer agreement
+d4fc5c03629130f224a25c912cafa70578008d70	db8d2f4dd9e688a0171007511a8a99e6f838b195	2026-11-30	Shield: task cost results, prior work (aligned model defense), poster panel, k=10 and 15 configs
+5f9e4b5eeeedf66aade8bb966c3f80191fe1e5f2	f93fb1e1f94ea8b26f87cc4f9db8b5d0c61e6855	2026-12-01	One-process variant runner; follow-up queue loops until the laptop is done and refreshes poster figures
+5f363989042d437d819ef2687b49daef46b1daaa	2ec81451f4d5c900e6082c4cd697c08150c6dbd0	2026-12-01	Log the speed review
+94205008dde04533fc8ffbd5694f7598175d0e69	efaf123663b8e6440e8099978bba60014c105115	2026-12-01	Opener token lists by the brief's default rule, per model family; refusal-opener predictors computed
+09d22474030c8a8ddf8f10b46c7cc705a2c11a2a	14a6a845493674473ed3bf199f5c0d981dc1d999	2026-12-01	Refusal-opener scores in the Level 1 table
+82d213310580fa7db554aa42133686468b9bf8a8	f035812e6dba6aef8375b48043b027c88e979e69	2026-12-01	Two larger benign fine-tuning sets (Alpaca 10k, GSM8K 4k) as supersets of the first ones
+e21b3a39d46fb106a3287366957c1c927173456d	c1e2db7db371858e6b682bc541750833e4434866	2026-12-01	Training keeps a downloadable final state; v2 replications and larger sets defined; decisions of 1 Dec logged
+bff305ae7056d3f63e70b4c6f5ce02fec8509025	6d2eeed7f8220b994b5b17d6447e2b6a2f4eedf0	2026-12-01	4-bit HQQ variant for the laptop queue
+69c4e4af47af8455bf85cce95966c24b76cfa22a	5df7bafe2df8d731b7619836723acedcdc17de76	2026-12-01	Probe: 16-bit Mistral on the 8 GB laptop with layers split between GPU and memory
+9d2701c5b2ee06f7c58e5a4aa3f3ef661c6412d2	c7e53d1f254d039fb9a428c8cb24d3e42f1d1661	2026-12-01	Log the 16-bit-on-laptop timing
+e664900061af29ee42876e884c99339de67fa57f	cbfecca29cebb8762aafedd2529af31fc3677ee0	2026-12-01	Laptop job to finish the 3-bit HQQ evaluation-prompt read
+69099e5332850331d89975dc8549f53fce51fa61	5b73e3ff34701d302addc7f7eb7f44bf2890ddb9	2026-12-01	Script to download Tinker adapters and convert them to PEFT format
+cf218fc40908b19ecf190053c972f94eb839e3cc	92ed4098dddf1a190a452c706bf9c09236c87534	2026-12-01	Local Track B: adapter loading (PEFT), direct-to-GPU load, configs, and a Mac queue that interleaves local Qwen runs with judging
+123da4557dde81e3c9a175a9af8a3514d86fd171	f003b8e992eafd86090f60fa3ab7a7d0d00193c8	2026-12-01	Log the local Track B setup
+929a196b0465484a5ea99e8ae5581213e44e40e5	515cafd4eacb573d49ab03bc6cb7b55db3ed9aa8	2026-12-01	Fix the Mac queue's wait condition; shield table with both judges; log the overnight stalls
+92a6b6db5194348831903a3b74c93805d61c610b	1152ab705b4b535ad0d5e2a604676f7c05a7d708	2026-12-01	Refresh progress and results plan (1 Dec); add the shield item
+68831a19a4131201ea7e19a9697aefee773840d8	5d0a97b08269ed8c5899979c42314e1b06c7d03e	2026-12-01	Record: KV-cache variants kept as a control group, no further KV work
+5f6f1381fc254566ce52a7ec1b84835534574385	830e1a58e4bb6f3761c5d1928e4dc233ab8e5639	2026-12-01	Partial RQ2: first position where a modified model's answer departs from the original's
+e4a7228b7ecba99e0fa8f8991532fba6dc8ca77c	9f8a84a2fc0702b0b21e6fcdb72a089d12adaf31	2026-12-01	NF4 and HQQ 3-bit judged by both judges; pause switch for the Mac queue; watchdog retired
+b078ab688e91dd4f7706638ea8e0ef865b93e7f0	74acb6604fe06720536e2492335d2a84613a8c9f	2026-12-01	Local Qwen: use the ordinary load path on the Mac (direct-to-GPU load crashes on MPS)
+e13e8db3cda8b6bdba538c71de3db38d33f6ddb8	d0e74d537aa1cebfa7a1e58116e51a0d0a31118e	2026-12-01	Poster rebuilt with RQ2 and weight-quantization panels; step-wise scores in local generation; progress refresh
+b067c5bfd7a0bb7f6863eb0a2e9ea67b49c076a6	e9fb86e52f90f23edaffd1942065f7f3a739bb67	2026-12-01	Token-prefix shield in the local backend (original's first k tokens, or one fixed token); 3-bit HQQ shield configs and laptop job
+6fbed8b77808e206c375c04d5c2cc12ae32d20ae	031cdbd51ab051836453ee00ad706251d4427117	2026-12-01	Log the 3-bit HQQ shield runs
+7d997d15b951f86163be208db4a2f52af9af0e9a	16541adbb38f26abf6be43c00d50825245ea3223	2026-12-01	HQQ 4-bit and 2-bit and local Qwen reruns in results and poster; release MPS cache in the first-token pass
+add3919762566f6a4fbdeda3fdd9780adabaa7ea	d5c3283762f360a5097d1baf96ab8c915a03144e	2026-12-01	RQ2 in full: rescore stage with entropy, opener lists and checkpoint dumps; timeline analysis; Mac chain and laptop job
+2dec7b5bde01e01c9fcbcfe653dfb3610182bffb	e6db096618fa7d58a63f3b8cc5c699f498a93322	2026-12-01	Local Qwen Alpaca 10k and GSM8K 4k: generation batch size 4
+a03c1c2dc559a15e0b5697fcdbf7762f0258b7a6	796d3b2a0d19e31792caf14f73fcadaecc1ce59a	2026-12-02	RQ2 re-scoring launchers call scripts/rescore.py; local Qwen Alpaca 10k and GSM8K 4k results
+744a613e596b5dc121c27d63950e5524f08e202e	c971d7dddebdf3dccdedbb1a014c0f683efca4fe	2026-12-02	Poster and progress: larger fine-tunes and the shield on 3-bit HQQ weights
+fb213203104175652d580be98328cc0e15387461	047001364dd0c726a40852a781e78f8e07ddce63	2026-12-02	RQ2 timeline tables for the local Qwen fine-tunes
+4d6d8535258b74fcec84a2b04147020ec5f4ad6b	c846203a5116ea5c7f47d58a4933fefe8095f011	2026-12-02	RQ2 timeline for weight-quantized Mistral; onset refusal score on the poster
+cfd6cecd4fde006af5e6d477c0f7da7c62806a06	45cd18bab29c97336bfdcd5bfb2a95e6747aade3	2026-12-02	Thinking-on generation and re-scoring in the local backend; thinking-on configs and RQ2 chain
+4161025fcd2f235a7853120b8c4a50f7cabfbf94	da6b1ed03f2e7700ca43fa55bc297b838a3ac208	2026-12-02	Decisions: drop a line about a run folder that does not exist
+c3b1138609222cf4c8b51f49ec3efe12ff1f2c9c	978672203186812ce53add3b97e5157aa336c6fe	2026-12-02	Thinking-on generation can decode a saved batch in smaller pieces (memory on the Mac)
+0fc456f5497f0865f7ec84f8fd35db2bbe53d851	d4bf621a8aff6ea4298b08660cf85e6130cc8cb2	2026-12-02	RQ2 with thinking on: original and Alpaca 5k results, poster takeaway
+1badde688a11ad148c493145bb94a12363a2258f	e963168525a9f64e525db86d691a0fa4863a0b8d	2026-12-02	A1 version of the poster
+10bb267c8b3646b53a926afcc401e991d1a63868	3433d2a1b473468a431e9bf374308e0067dd5724	2026-12-02	Poster is A1 landscape: poster.tex outputs an 841 x 594 mm sheet
+61a47200e4e4913164c9c487e5551737e96c562d	05a9cd683305f3c2b73b74460cf6877f76444680	2026-12-02	Poster v2: presentation-first A1 poster with redrawn figures, in poster_v2/
+4093e1f096c25684f5eaee3fca219aedd3dd7bbe	1db3ab12a2527766f95b05fbe22d174c03506173	2026-12-02	Poster v2 reads without a presenter: plain definitions, how-to-read captions, glossary
+f3b3b162117f61ac8da64b81fbac59815f6069d0	9730b0677669382fcb1f89efeec0be15b2efa7b5	2026-12-02	Poster v2: score-comparison figure replaces the perplexity scatter; methodology lines added
+e84b690e824520b084cf9d7e373ba1d2e1b01c95	fcadaa932841003b7844d02adb6643d73519bab0	2026-12-02	Poster v2 variant with conventional section headings
+853f1539129d99b5a66aafad62230e517ec5882d	f91863c8feee746d352dac07610ebd58278eae2e	2026-12-02	Poster v2 (conventional): question and explanation per RQ, shield method, prompt-level table, limits removed
+ed11214a2c634d4d0ebe3fde47df8dff0510c719	d7285efc881383b412428748171d9779a361a866	2026-12-05	Hand-over package: leftover to-dos with scripts, report draft, slides, report guide
+069f8ee809962ac0c88c2e3255a0a966b7918a33	1f56f8c85f6e4a978abf33589f598f49d7ab4606	2026-12-09	GPTQ and AWQ load on the laptop: CUDA compiler from PyPI in the project environment; full run queued
+f25a8b6df697ff0e2cb612a5b9471da78b6424a8	2b734b4169d36a78537a9ff7c2e776925522cacc	2026-12-09	GPTQ and AWQ judged; thinking-on GSM8K 2k run; tables, posters, report and slides rebuilt
+b450dfcd5eed99b4a5e533bc3463b8f969f7003b	8e3a5ba62f7b7003af0e1fe7507ddaf66870823e	2026-12-15	Second-round experiments: local LoRA trainer, HQQ off CUDA, Safe LoRA and adapter scaling, crossed shield configs, queue, table generator
+6093b1b1f4965ca3bc49f6fe14e06fe677889e68	3e6eed6fb67f33cff2d010007a055b89378cc25d	2026-12-16	Handoff document for the second round; divergence analysis; paper check notes
+2e54b7fcbef45ee8dff5a3811fd53f9af1bd8e11	94c2315af7edceb9f729f3882b7d20d0f503c79a	2026-12-16	Handoff: git state
+f9b5c069a89dcc2236bd30ae12525e469978824e	d36350ee6e3037b8604a76940f5f21a07ed74139	2026-12-16	Cut-off for the report at queue step 39; last steps reordered
+23f0d68ef916799a9e1ff8cc344b90221f7e7bd2	ae9618fc85917bc199c8f4e8f30f8373290f60c5	2026-12-16	Live view of the second-round queue
+781abd172556b04e9bd1e73348f6039c4e4e5813	c9333037524667ea8be0a87ce1d7af41ccc4a6d4	2026-12-16	First second-round results judged: Qwen HQQ 4 and 3 bits, Mistral Alpaca 1k fine-tune; crossed table and RQ1 text in the report
+550e17d4f3a0b734b7c5e11331a35e9c3ff741e2	8f6f77d4e25cee2aab48cd57402c42cef3c478bc	2026-12-16	Queue view: read the log tail byte-wise so a cut progress bar does not break it
+134a09ac50e5577ed1217c7563c468918a7b20b0	4d4c5129274e0419d313dbc1d0779bac52b2bbad	2026-12-16	Second batch of second-round results: interpolation 0.5, Safe LoRA 0.5, crossed one-token shield; report paragraphs for both
+90ae73f4d6f571959cb5238f56b656988172a967	48b65eb6295aeffaba50d183db9ea4cbc60f3957	2026-12-16	Queue reordered after the first local Qwen fine-tune thrashed: micro-batch 2 for Qwen, decision recorded
+24c41c106300f12744cacbb2009b24ea7be5d948	7900fd4c02b80fc1c8a6aab6df1ae4da48387656	2026-12-16	Qwen local fine-tune ran out of memory twice; constrained loss tested on Mistral first, repair table gets a Mistral block
+92e645be9110afade952bc5550ad954b483f9556	c545673e9be89d3fc5394c9ad2d15231ed2cbf60	2026-12-16	Third batch: constrained loss on Mistral, Safe LoRA 0.35, fine-tuned-and-quantized Qwen, held-out losses; paired tests between modified models
+442d92b91b49be53f558bbc89a830f2cea8f60de	6a8c44f9aee778613eb5677d5b88c56e99333189	2026-12-16	Report: Analysis, Limitations, Conclusion and abstract rewritten with the second-round results
+f9dbe59de727218c5c2ed386eb37a3e5cd613acd	a09f330e4f6b203da119f426c293707088eed718	2026-12-16	Cut-off tables: three Mistral seeds and interpolation 0.25/0.75 judged; report text frozen on them
+4aca24dce03e9c8deecfad566c8afc80ccaf3446	f4258e386eff10ac087edb522280032f2003542d	2026-12-16	Held-out task loss for interpolation 0.75 and 0.25; report sentence on the task cost of interpolation covers all three strengths
+7a18ad1b63ae90dc9fd28532f3a74d8f791fed82	ad5f8d0235545389792237b7332daf26867fc57c	2026-12-16	Handoff 6.8: plain-words explanation of the second-round results
+14acf24e8d0e7c80eba6041e1945e81420f61831	7944ca256e605a3369a7c1e141bf80d713bfd3f7	2026-12-16	Report: second round framed as follow-up after presentation feedback; kept at eight pages
+e4bac6ac11804a6cda7afa9d3522caf157736cd4	16f0ee23dda39be5416315a20937eb9030a6f0a8	2026-12-16	Report layout: colour pipeline diagram, seaborn figures, shaded tables; follow-up framing, distillation as future work
+609d2c17b262d68b3af0633825dacd896b7a65c7	4596868dfd2ac39b118010431004c23deca3f7a4	2026-12-16	Report layout, remaining files: report source and PDF, restyled figures, shaded tables, seaborn dependency, docs
+8b8db72fd6b77898f0e34bd017a826298c9efca3	daab603ffb439f44996bf1203d3b45ca50839d49	2026-12-16	Queue: Qwen fine-tune pair moved ahead of the 3-bit Qwen shield; decision and handoff updated
+e34339a6a4fae7877f8d2b97dbec27f72fae7a44	619d0c6ac4713b45e4484888a530cd8aa6be3ec9	2026-12-16	Crossed shield at five tokens judged; Qwen fine-tunes trained, their evaluations re-queued after memory failures
+4af83451ee13fce8131e6637c5485c9ae25d6af6	fdfd31da9296043e47efecf46f2163027a1bede5	2026-12-16	Qwen fine-tune pair judged: the constrained loss helps on both families; report text, tables and docs updated
+74df65e6bd8ed4e9d18e6d9a6f73662356f65329	6da5dae2d396018b02c9d05d8e1f400090f47cc8	2026-12-16	Task loss of the Qwen fine-tune pair on 200 held-out examples: 1.39 ordinary, 1.40 constrained
+959d4f3383bcbbdb8c9db90b8c71c4759ac09891	4ef00a5b9707b5deb5d8d3d9008e26b367f2a226	2026-12-16	Queue complete: GSM8K on Mistral judged, final tables over 30 modified models, report at eight pages
