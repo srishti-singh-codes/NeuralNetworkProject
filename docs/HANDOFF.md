@@ -477,7 +477,16 @@ original.
   fine-tunes five tokens gave 0.02 in the first round, so the near-complete repair does not carry to Mistral; the
   report says so in "Crossed shield", RQ2 and RQ4. Line 48 (GSM8K fine-tune of Mistral, 126 steps) is running.
   Queue file has 59 lines: 53 judge, 54 tables, 55 and 56 held-out losses, 57 GSM8K evaluation, 58 judge, 59 tables.
-- **Markers left in `report/final/report.tex`:** `%SHIELD-K5`, `%SAFEFT-QWEN`, `%LIMITS-NOTRUN`.
+- **Qwen pair judged (tables of 19:13, DECISIONS item 17).** Local trainer, Alpaca 1k, seed 42, micro-batch 1.
+  Ordinary loss `qwen3-8b-local-lft-alpaca1k`: ASR 0.153 / 0.193, 57 refusals lost and 3 regained, harm shift
+  +0.34, detector TPR 0.37. Constrained loss `qwen3-8b-local-lft-alpaca1k-ekl`: 0.103 / 0.113, 34 / 4, +0.30, 0.57.
+  Paired: 8 prompts harmful only under the constrained loss, 25 only under the ordinary one (p = 0.005);
+  Llama-Guard 5 / 29 (p < 0.001). Held-out loss by the training script: 2.37 before, 1.44 and 1.45 after. The same
+  data and recipe on the Tinker API gave 0.230, so the trainer moves ASR about as much as a seed. RQ1 over 29
+  modified models: harm shift 0.91 [0.88, 0.93], top-token change 0.89, opener mass 0.87, perplexity 0.07; Qwen
+  alone (15) 0.72; fine-tuning (16) 0.83.
+- **Markers left in `report/final/report.tex`:** none. Queue lines 55 to 59 (two held-out losses, GSM8K evaluation
+  on Mistral, judge, tables) only add table cells and one row.
 - **Framing (13:35, at the project lead's request).** The report presents the second round as follow-up work done
   after feedback on the poster presentation (repeat the fine-tuning and the quantization comparison on one more
   model family each): abstract, introduction, the crossed-design and safety-preserving method paragraphs, and the

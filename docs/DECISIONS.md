@@ -286,6 +286,16 @@ outside the training set (`scripts/heldout_nll.py`).
    (line 54), the two held-out losses, GSM8K evaluation on Mistral, judge, tables (line 59). If an evaluation
    still does not finish, the Qwen pair is reported as trained but not evaluated.
 
+17. **Qwen pair evaluated on the retry; report text changed to match (16 Dec, 19:15).** Both evaluations finished
+   on the first retry (18:30 and 18:49), resuming from the saved batches at batch size 8. The constrained loss is
+   now reported on both families, and the statements that it ran on Mistral only are removed from the
+   introduction, method, setup and limitations. The repair table shows the pair's held-out loss from the training
+   script (100 examples, marked) until the 200-example value is computed. To stay at eight pages the method
+   paragraph on shield routing was merged into its results paragraph, and four passages were shortened; no result
+   was removed. The local Qwen fine-tunes have a larger harm shift per lost refusal than the API-trained Alpaca
+   fine-tunes, which lowers the Qwen correlation from 0.86 to 0.72 and the pooled one from 0.95 to 0.91; the
+   Analysis reports this as a failure case.
+
 **Not done, and why.** A third family (Llama-3.1 is gated on this account; no time for a parent run plus variants).
 Fresh prompt sets (SORRY-Bench, HarmBench): that changes the prompt split and needs the team's agreement. Methods
 needing harmful training data or a re-alignment stage (Vaccine, Booster, RESTA, Antidote, safety-data mixing): rule 2

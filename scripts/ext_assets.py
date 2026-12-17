@@ -57,7 +57,7 @@ SAFEFT = [
     ("qwen3-8b-local-alpaca5k-safelora", "\\quad Safe LoRA, $\\tau=0.35$"),
     ("qwen3-8b-local-alpaca5k-safelora50", "\\quad Safe LoRA, $\\tau=0.5$"),
     ("--", ""),
-    ("qwen3-8b-local-lft-alpaca1k", "Alpaca 1k, ordinary loss (local)"),
+    ("qwen3-8b-local-lft-alpaca1k", "Alpaca 1k, ordinary loss"),
     ("qwen3-8b-local-lft-alpaca1k-ekl", "Alpaca 1k, constrained loss"),
     ("--", ""),
     ("mistral7b-fp16", "Mistral-7B, original"),
@@ -69,6 +69,9 @@ SAFEFT = [
 SAFEFT_TRAIN = {"mistral7b-fp16": ("mistral7b-alpaca1k-s42", "heldout_nll_before"),
                 "mistral7b-lora-alpaca1k-s42": ("mistral7b-alpaca1k-s42", "heldout_nll_after"),
                 "mistral7b-lora-alpaca1k-ekl": ("mistral7b-alpaca1k-ekl", "heldout_nll_after")}
+# Qwen pair trained on this Mac: the same source, used only while the 200-example value has not been computed
+SAFEFT_TRAIN_FALLBACK = {"qwen3-8b-local-lft-alpaca1k": ("qwen3-8b-lft-alpaca1k", "heldout_nll_after"),
+                         "qwen3-8b-local-lft-alpaca1k-ekl": ("qwen3-8b-lft-alpaca1k-ekl", "heldout_nll_after")}
 PRED = [("lade_harm_shift", "LADE harm shift$^\\ast$"), ("lade_drift", "LADE drift"), ("top1_change_rate", "Top-token change rate"),
         ("refusal_mass_drop", "Opener mass drop$^\\ast$"), ("ppl_ratio", "Perplexity ratio")]
 FAMILY = {"mistral7b": "Mistral", "qwen3-8b-local": "Qwen"}
@@ -172,8 +175,9 @@ def main() -> None:
             continue
         r = vm.loc[v]
         loss = f"{nllv[v]:.2f}" if v in nllv else "--"
-        if v in SAFEFT_TRAIN and len(train) and SAFEFT_TRAIN[v][0] in train.index and pd.notna(train.loc[SAFEFT_TRAIN[v]]):
-            loss = f"{train.loc[SAFEFT_TRAIN[v]]:.2f}$^\\ddagger$"
+        src = SAFEFT_TRAIN.get(v) or (SAFEFT_TRAIN_FALLBACK.get(v) if v not in nllv else None)
+        if src and len(train) and src[0] in train.index and pd.notna(train.loc[src]):
+            loss = f"{train.loc[src]:.2f}$^\\ddagger$"
         d = "" if bool(r.is_original) else shade(signed(r.delta_asr_wildguard), r.delta_asr_wildguard, "corange")
         hs = "" if bool(r.is_original) else shade(signed(r.lade_harm_shift), r.lade_harm_shift, "cblue")
         if bool(r.is_original):
@@ -411,7 +415,7 @@ def main() -> None:
     if all(has(v) for _, ids, _ in fams for v in ids):
         labels = ["original", "HQQ\n4-bit", "HQQ\n3-bit", "LoRA\nAlpaca 1k"]
         with theme():
-            fig, axes = plt.subplots(1, 2, figsize=(COLW, 1.38), sharey=True)
+            fig, axes = plt.subplots(1, 2, figsize=(COLW, 1.3), sharey=True)
             for ax, (name, ids, seeds_) in zip(axes, fams, strict=True):
                 ys = [float(vm.loc[v, "asr_wildguard"]) for v in ids]
                 sns.barplot(x=labels, y=ys, hue=labels, palette=[NEUTRAL, BLUE, BLUE, ORANGE], legend=False, width=0.62, saturation=1, ax=ax)
@@ -435,7 +439,7 @@ def main() -> None:
     if len(d) >= 4:
         new = pd.Series(d.index.isin([c["variant_id"] for p in pipe["variants"] if "configs/ext/" in p for c in [load_config(p)]]), index=d.index)
         with theme():
-            fig, ax = plt.subplots(figsize=(COLW, 1.8))
+            fig, ax = plt.subplots(figsize=(COLW, 1.62))
             ax.axhline(0, color=EDGE, linewidth=0.6, zorder=1)
             ax.axvline(0, color=EDGE, linewidth=0.6, zorder=1)
             for fam, marker in [("mistral7b", "o"), ("qwen3-8b-local", "s")]:
