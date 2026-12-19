@@ -843,4 +843,9 @@ The course report is finished; this round adds evidence a reviewer would ask for
   3-bit HQQ evaluation up to 110, judging 15 to 40; the whole queue is about a day and a half.
 - **Not written yet.** Paired tests and figures for round three (round two used `scripts/ext_pairs.py` and
   `scripts/ext_assets.py`, which write into the report folder and are not run here).
+- **Memory on the Mac (19 Dec).** A fine-tuned 8B model's generation must start in a fresh process: run after the
+  first-token pass in the same process it swapped without finishing a batch. `scripts/r3_step.sh eval` therefore runs
+  one process per stage. If a step shows no new log line for 25 minutes, look at `top -o mem`: a python process in
+  state `stuck` with most of its memory compressed is thrashing; stop that python process (not the queue) and the
+  step's second attempt takes over. Closing Chrome and other large apps leaves the runs more room.
 

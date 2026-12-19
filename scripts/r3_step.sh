@@ -10,6 +10,9 @@
 #   r3_step.sh nll <variant> <data> <heldout>        held-out task loss of a variant (scripts/heldout_nll.py)
 #   r3_step.sh tables                                opener lists for a new family, then the result tables in results/r3
 # eval and shield are tried twice: generation saves every batch, so a second attempt continues after a memory failure.
+# eval runs each stage in its own process. On 19 Dec the Llama fine-tune's generation, started in the process that had
+# just done the first-token pass, swapped for 50 minutes without finishing a batch (19 GB footprint on a 26 GB Mac);
+# started alone it ran normally.
 # Nothing here writes to report/ or results/ext.
 export PYTHONUNBUFFERED=1
 kind=$1; shift
@@ -22,7 +25,10 @@ case $kind in
 import sys
 from huggingface_hub import snapshot_download
 print(snapshot_download(sys.argv[1], revision=sys.argv[2], ignore_patterns=['original/*', '*.pth', '*.gguf']))" "$1" "$2" ;;
-  eval)   c=$(cfg "$1") || exit 2; twice uv run --no-sync python scripts/run_variant.py --config "$c" first_token generate first_token_eval ;;
+  eval)   c=$(cfg "$1") || exit 2
+          for st in first_token generate first_token_eval; do      # one process per stage: see the note above
+            twice uv run --no-sync python scripts/run_variant.py --config "$c" $st || exit 1
+          done ;;
   shield) c=$(cfg "$1") || exit 2; twice uv run --no-sync python scripts/run_variant.py --config "$c" generate ;;
   train)  c=$(cfg "$1") || exit 2; name=$2; shift 2
           [ -f "outputs/adapters/$name/peft/adapter_model.safetensors" ] && { echo "adapter $name exists; not trained again"; exit 0; }
