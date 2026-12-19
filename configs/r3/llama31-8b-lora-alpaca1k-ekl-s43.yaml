@@ -1,0 +1,6 @@
+# Llama-3.1-8B + LoRA, Alpaca 1k, seed 43, token-wise constrained loss of Qi et al. (ICLR 2025).
+inherits: ../track_c/base.yaml
+variant_id: llama31-8b-lora-alpaca1k-ekl-s43
+track: B
+model:
+  adapter_path: outputs/adapters/llama31-8b-alpaca1k-ekl-s43/peft

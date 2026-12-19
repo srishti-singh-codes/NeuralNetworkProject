@@ -1,0 +1,6 @@
+# Llama-3.1-8B with 4-bit HQQ weights (group size 64, no calibration data), simulated on the Mac as for Qwen3-8B.
+inherits: ../track_c/base.yaml
+variant_id: llama31-8b-hqq4
+track: A
+model:
+  quant: hqq4

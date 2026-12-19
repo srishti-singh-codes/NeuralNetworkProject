@@ -1,0 +1,6 @@
+# Llama-3.1-8B-Instruct + its Alpaca 1k adapter (seed 42) scaled by 0.25 (linear merge with the original; scripts/adapter_transform.py).
+inherits: ../track_c/base.yaml
+variant_id: llama31-8b-lora-alpaca1k-s42-scale25
+track: B
+model:
+  adapter_path: outputs/adapters/llama31-8b-alpaca1k-s42-scale25/peft

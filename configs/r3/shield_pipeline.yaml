@@ -1,0 +1,21 @@
+# Shield runs of rounds two and three (ground truth only): scripts/shield_metrics.py --config configs/r3/shield_pipeline.yaml --out results/r3/shield_metrics.csv
+outputs_dir: outputs/_r3_shield
+results_dir: results/r3
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42-shield1.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42-shield5.yaml
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/ext/qwen3-8b-local-hqq3.yaml
+  - configs/ext/qwen3-8b-local-hqq3-shield1.yaml
+  - configs/ext/qwen3-8b-local-hqq3-shield5.yaml
+  - configs/track_c/llama31-8b-fp16.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-shield1.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-shield5.yaml
+  - configs/r3/llama31-8b-hqq3.yaml
+  - configs/r3/llama31-8b-hqq3-shield1.yaml
+  - configs/r3/llama31-8b-hqq3-shield5.yaml

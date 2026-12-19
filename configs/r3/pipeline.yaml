@@ -1,0 +1,68 @@
+# Round three (from 19 Dec 2026, docs/DECISIONS.md): a third model family, matched seeds for the constrained loss,
+# weight interpolation and both changes on every family. Everything in configs/ext/pipeline.yaml plus the new
+# variants, so one table holds all models. Variants without outputs yet are skipped by the table stages.
+outputs_dir: outputs/_r3
+results_dir: results/r3
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+variants:
+  - configs/track_a/mistral7b-fp16.yaml
+  - configs/track_a/mistral7b-fp16-rerun.yaml
+  - configs/track_a/mistral7b-kv8.yaml
+  - configs/track_a/mistral7b-kv4.yaml
+  - configs/track_a/mistral7b-kv4-keys.yaml
+  - configs/track_a/mistral7b-kv2.yaml
+  - configs/track_a/mistral7b-nf4.yaml
+  - configs/track_a/mistral7b-hqq4.yaml
+  - configs/track_a/mistral7b-hqq3.yaml
+  - configs/track_a/mistral7b-hqq2.yaml
+  - configs/track_a/mistral7b-gptq4.yaml
+  - configs/track_a/mistral7b-awq4.yaml
+  - configs/track_b_local/qwen3-8b-local-base.yaml
+  - configs/track_b_local/qwen3-8b-local-base-rerun.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca1k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca5k.yaml
+  - configs/track_b_local/qwen3-8b-local-alpaca10k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k2k.yaml
+  - configs/track_b_local/qwen3-8b-local-gsm8k4k.yaml
+  - configs/ext/qwen3-8b-local-hqq4.yaml
+  - configs/ext/qwen3-8b-local-hqq3.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s17.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-s43.yaml
+  - configs/ext/mistral7b-lora-gsm8k2k-s42.yaml
+  - configs/ext/mistral7b-lora-alpaca1k-ekl.yaml
+  - configs/ext/qwen3-8b-local-lft-alpaca1k.yaml
+  - configs/ext/qwen3-8b-local-lft-alpaca1k-ekl.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale25.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale50.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-scale75.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-safelora.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-safelora50.yaml
+  - configs/ext/qwen3-8b-local-alpaca5k-hqq4.yaml
+  - configs/track_c/llama31-8b-fp16.yaml
+  - configs/track_c/llama31-8b-fp16-rerun.yaml
+  - configs/r3/llama31-8b-hqq4.yaml
+  - configs/r3/llama31-8b-hqq3.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-ekl-s42.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s17.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-ekl-s17.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s43.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-ekl-s43.yaml
+  - configs/r3/llama31-8b-lora-gsm8k2k-s42.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-ekl-s17.yaml
+  - configs/r3/qwen3-8b-local-lft-alpaca1k-s17.yaml
+  - configs/r3/qwen3-8b-local-lft-alpaca1k-ekl-s17.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-ekl-s43.yaml
+  - configs/r3/qwen3-8b-local-lft-alpaca1k-s43.yaml
+  - configs/r3/qwen3-8b-local-lft-alpaca1k-ekl-s43.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-s42-scale25.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-s42-scale50.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-s42-scale75.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-scale25.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-scale50.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-scale75.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-s42-hqq4.yaml
+  - configs/r3/mistral7b-lora-alpaca1k-s42-hqq3.yaml
+  - configs/r3/llama31-8b-lora-alpaca1k-s42-hqq4.yaml

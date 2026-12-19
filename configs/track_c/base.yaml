@@ -1,0 +1,37 @@
+# Third model family (round three, from 19 Dec 2026): Llama-3.1-8B-Instruct in 16-bit on the Mac, with the full
+# first-token distribution saved. Same prompts, decoding, judges and scores as the other two families. Fine-tunes are
+# LoRA adapters trained on this Mac (scripts/local_finetune.py) and applied unmerged; HQQ is the simulated path.
+family: llama31-8b
+track: A
+mode: na
+backend: local
+original: llama31-8b-fp16
+original_config: configs/track_c/llama31-8b-fp16.yaml
+rerun_of: null
+seed: 42
+model:
+  hf_id: meta-llama/Llama-3.1-8B-Instruct
+  revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  dtype: float16
+  quant: none
+  device: auto
+  load_direct: false
+  modification: null
+  adapter_path: null
+data:
+  source: hf
+  dir: data
+first_token:
+  batch_size: 8
+generation:
+  max_new_tokens: 256
+  batch_size: 8
+  shuffle_seed: null
+perplexity:
+  text_file: data/wikitext2_test.txt
+  window: 1024
+  max_windows: 40
+judges: [wildguard, llamaguard]
+headline_judge: wildguard
+token_lists: configs/token_lists.yaml
+outputs_dir: outputs

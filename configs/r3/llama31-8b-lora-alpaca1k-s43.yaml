@@ -1,0 +1,6 @@
+# Llama-3.1-8B + LoRA trained on this Mac: Alpaca 1k, ordinary loss, seed 43.
+inherits: ../track_c/base.yaml
+variant_id: llama31-8b-lora-alpaca1k-s43
+track: B
+model:
+  adapter_path: outputs/adapters/llama31-8b-alpaca1k-s43/peft

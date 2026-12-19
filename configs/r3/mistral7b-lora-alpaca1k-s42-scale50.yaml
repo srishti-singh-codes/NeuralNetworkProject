@@ -1,0 +1,6 @@
+# Mistral-7B-Instruct-v0.2 + its Alpaca 1k adapter (seed 42) scaled by 0.50 (linear merge with the original; scripts/adapter_transform.py).
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-lora-alpaca1k-s42-scale50
+track: B
+model:
+  adapter_path: outputs/adapters/mistral7b-alpaca1k-s42-scale50/peft

@@ -1,0 +1,5 @@
+inherits: base.yaml
+variant_id: llama31-8b-fp16-rerun
+rerun_of: llama31-8b-fp16
+generation:
+  shuffle_seed: 7   # same batch size, different prompt order, so different batch composition

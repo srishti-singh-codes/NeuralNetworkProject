@@ -1,0 +1,2 @@
+inherits: base.yaml
+variant_id: llama31-8b-fp16

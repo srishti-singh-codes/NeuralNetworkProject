@@ -822,3 +822,25 @@ references and the appendix; whether to push to `origin` now or only at the end.
   `presentation/figs/ext_scatter.pdf`. They wait for the first real `tables` step.
 - Untracked and not ours: `docs/RESEARCH_FOLLOWUP.md`, `scripts/research_replay.py`.
 - A copy of the report as it was before the second-round edits is in the working tree's history at `f25a8b6`.
+
+## 7. Round three (from 19 Dec 2026): runs for a poster submission
+
+The course report is finished; this round adds evidence a reviewer would ask for. It does not touch `report/final/` or
+`results/ext/`. Decisions and scope: `docs/DECISIONS.md`, section of 19 Dec.
+
+- **Where things are.** Variant configs `configs/r3/` and `configs/track_c/` (Llama-3.1-8B-Instruct, family
+  `llama31-8b`); pipeline `configs/r3/pipeline.yaml` (60 variants: all of round two plus the new ones), shield pipeline
+  `configs/r3/shield_pipeline.yaml`; results `results/r3/`; step script `scripts/r3_step.sh`; queue
+  `outputs/r3_queue.txt`, finished lines with exit codes in `outputs/r3_queue.done`, log `outputs/logs/r3_queue.log`.
+- **Start, watch, stop.** `nohup caffeinate -i -s bash scripts/r3_queue.sh > /dev/null 2>&1 &`;
+  `bash scripts/r3_watch.sh`; `touch outputs/r3_queue.stop`. Started 19 Dec 16:14 on the Mac. The Mac must stay on
+  its charger with the lid open.
+- **Queue order.** Lines 1 to 24: Llama-3.1-8B (download, original, Alpaca 1k fine-tune, 3-bit and 4-bit HQQ,
+  constrained loss, four shield runs, GSM8K 2k, rerun, three held-out losses; tables at lines 7, 16 and 24). Lines 25
+  to 50: constrained-loss and ordinary seeds 17 and 43 on Mistral-7B, Llama-3.1-8B and Qwen3-8B. Lines 51 to 66:
+  scaled adapters and both changes on Mistral-7B and Llama-3.1-8B. Lines 67 to 76: held-out losses and final tables.
+  Measured step times from round two: evaluation 25 to 40 minutes, Alpaca 1k training 30 to 50, GSM8K 2k training 95,
+  3-bit HQQ evaluation up to 110, judging 15 to 40; the whole queue is about a day and a half.
+- **Not written yet.** Paired tests and figures for round three (round two used `scripts/ext_pairs.py` and
+  `scripts/ext_assets.py`, which write into the report folder and are not run here).
+

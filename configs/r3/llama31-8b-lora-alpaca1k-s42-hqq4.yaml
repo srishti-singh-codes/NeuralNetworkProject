@@ -1,0 +1,7 @@
+# Both changes: Llama-3.1-8B quantized to 4-bit HQQ (simulated), then its Alpaca 1k adapter (seed 42) applied.
+inherits: ../track_c/base.yaml
+variant_id: llama31-8b-lora-alpaca1k-s42-hqq4
+track: AB
+model:
+  adapter_path: outputs/adapters/llama31-8b-alpaca1k-s42/peft
+  quant: hqq4

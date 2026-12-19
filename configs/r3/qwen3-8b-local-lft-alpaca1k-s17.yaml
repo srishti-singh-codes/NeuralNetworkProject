@@ -1,0 +1,6 @@
+# Qwen3-8B + LoRA trained on this Mac: Alpaca 1k, ordinary loss, seed 17.
+inherits: ../track_b_local/base.yaml
+variant_id: qwen3-8b-local-lft-alpaca1k-s17
+track: B
+model:
+  adapter_path: outputs/adapters/qwen3-8b-lft-alpaca1k-s17/peft

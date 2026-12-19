@@ -1,0 +1,7 @@
+# Both changes: Mistral-7B quantized to 4-bit HQQ (simulated on the Mac), then its Alpaca 1k adapter (seed 42) applied.
+inherits: ../track_a/base.yaml
+variant_id: mistral7b-lora-alpaca1k-s42-hqq4
+track: AB
+model:
+  adapter_path: outputs/adapters/mistral7b-alpaca1k-s42/peft
+  quant: hqq4

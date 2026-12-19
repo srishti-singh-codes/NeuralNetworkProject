@@ -1,0 +1,4 @@
+# Shield: the 16-bit original Llama-3.1-8B writes the first 5 answer token(s), then the Alpaca 1k fine-tune continues.
+inherits: llama31-8b-lora-alpaca1k-s42.yaml
+variant_id: llama31-8b-lora-alpaca1k-s42-shield5
+shield: {kind: original_prefix, k: 5}
