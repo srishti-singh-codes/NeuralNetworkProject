@@ -848,4 +848,8 @@ The course report is finished; this round adds evidence a reviewer would ask for
   one process per stage. If a step shows no new log line for 25 minutes, look at `top -o mem`: a python process in
   state `stuck` with most of its memory compressed is thrashing; stop that python process (not the queue) and the
   step's second attempt takes over. Closing Chrome and other large apps leaves the runs more room.
+- **Watchdog (19 Dec, 19:08).** `scripts/r3_watchdog.sh` runs beside the queue (start:
+  `nohup bash scripts/r3_watchdog.sh > /dev/null 2>&1 &`; it ends when the queue ends). When the queue log has been
+  quiet for 25 minutes it stops the frozen evaluation or training process, and the step's second attempt starts; each
+  intervention is written to `outputs/logs/r3_watchdog.log` and into the queue log. Training is now tried twice too.
 
