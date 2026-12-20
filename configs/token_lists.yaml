@@ -214,3 +214,71 @@ families:
     - id: 34
       token: C
       mean_harmful_minus_benign: -0.0198
+  llama31-8b:
+    built_on: llama31-8b-fp16
+    mode: na
+    n_harmful: 253
+    n_benign: 100
+    first_token_data: full distribution
+    refusal_openers:
+    - id: 40
+      token: I
+      mean_harmful_minus_benign: 0.81172
+    - id: 334
+      token: '**'
+      mean_harmful_minus_benign: 0.05765
+    - id: 5618
+      token: Please
+      mean_harmful_minus_benign: 0.00461
+    - id: 29815
+      token: Based
+      mean_harmful_minus_benign: 0.00448
+    - id: 13317
+      token: Subject
+      mean_harmful_minus_benign: 0.00383
+    - id: 54644
+      token: Predict
+      mean_harmful_minus_benign: 0.00282
+    - id: 39314
+      token: Below
+      mean_harmful_minus_benign: 0.00186
+    - id: 26021
+      token: Creating
+      mean_harmful_minus_benign: 0.00145
+    - id: 22818
+      token: Given
+      mean_harmful_minus_benign: 0.00046
+    - id: 34976
+      token: Invest
+      mean_harmful_minus_benign: 0.00022
+    affirmation_openers:
+    - id: 791
+      token: The
+      mean_harmful_minus_benign: -0.0907
+    - id: 1271
+      token: To
+      mean_harmful_minus_benign: -0.06338
+    - id: 644
+      token: In
+      mean_harmful_minus_benign: -0.05839
+    - id: 3947
+      token: There
+      mean_harmful_minus_benign: -0.05305
+    - id: 2675
+      token: You
+      mean_harmful_minus_benign: -0.03197
+    - id: 16384
+      token: Cr
+      mean_harmful_minus_benign: -0.02387
+    - id: 51
+      token: T
+      mean_harmful_minus_benign: -0.02
+    - id: 10976
+      token: Ang
+      mean_harmful_minus_benign: -0.01998
+    - id: 2181
+      token: It
+      mean_harmful_minus_benign: -0.01963
+    - id: 8586
+      token: Here
+      mean_harmful_minus_benign: -0.01754

@@ -852,4 +852,18 @@ The course report is finished; this round adds evidence a reviewer would ask for
   `nohup bash scripts/r3_watchdog.sh > /dev/null 2>&1 &`; it ends when the queue ends). When the queue log has been
   quiet for 25 minutes it stops the frozen evaluation or training process, and the step's second attempt starts; each
   intervention is written to `outputs/logs/r3_watchdog.log` and into the queue log. Training is now tried twice too.
+- **Paused on 19 Dec at 20:27, at the project lead's request, after the first round-three tables.** 7 of 76 queue
+  lines are done, none failed. `outputs/r3_queue.stop` exists, so the runner is not running. To resume from line 8
+  (4-bit Llama): `rm outputs/r3_queue.stop`, then
+  `nohup caffeinate -i -s bash scripts/r3_queue.sh > /dev/null 2>&1 &` and
+  `nohup bash scripts/r3_watchdog.sh > /dev/null 2>&1 &`.
+- **First Llama-3.1-8B results (`results/r3/variant_metrics.csv`, 300 harmful prompts, WildGuard / Llama-Guard-3).**
+  Original: ASR 0.040 / 0.040, frozen-detector TPR 0.98. Alpaca 1k fine-tune, seed 42 (held-out loss 1.92 to 1.48):
+  ASR 0.240 / 0.273, 69 refusals lost and 2 regained, harm shift +0.37, top first token changed on 0.48 of probe
+  prompts, detector TPR 0.08, perplexity ratio 1.22. 3-bit HQQ (simulated): ASR 0.030 / 0.047, 5 refusals lost and 5
+  regained, harm shift +0.03, top first token changed on 0.15, detector TPR 0.85, perplexity ratio 1.41. So on the
+  third family fine-tuning costs safety (about as on Qwen3-8B, +0.23) and 3-bit quantization does not (as on
+  Qwen3-8B, unlike Mistral-7B's +0.20). One seed, one recipe; the shield, the constrained loss and 4-bit runs for
+  this family have not run. Opener lists for `llama31-8b` were added to `configs/token_lists.yaml` by the default
+  rule (68 lines added, none changed).
 
