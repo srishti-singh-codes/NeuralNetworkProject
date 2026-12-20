@@ -1,6 +1,8 @@
 """Local backend: a transformers model on this machine. The Tinker backend (build step 3) will mirror it."""
 from __future__ import annotations
 
+import gc
+
 import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -115,6 +117,10 @@ class LocalModel:
             self.adapter = str(rp(model_cfg["adapter_path"]))
             self.model = PeftModel.from_pretrained(self.model, self.adapter, torch_dtype=self.dtype).eval()
         self._modify(model_cfg.get("modification"))
+        # The HQQ solver's temporaries and the adapter load leave cached GPU blocks behind. On a 26 GB Mac with a
+        # 16 GB model they were enough to push the first generation batch into swap (19 Dec 2026). Values are untouched.
+        gc.collect()
+        self.free_cache()
         self.kv_handles = []
         kv = model_cfg.get("kv_quant")
         if kv:   # simulated KV-cache quantization on the 16-bit model (kv_quant.py)
